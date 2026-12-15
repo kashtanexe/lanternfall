@@ -309,20 +309,20 @@ const WORLDS=[
    hills:[['#a8505e','#e48a5c'],['#7a3052','#b8564f'],['#4a1d48','#7a2e4a']],
    lake:[[0,'#f2a35e'],[.12,'#b8525a'],[.42,'#5a2250'],[1,'#1a0c30']],
    aur:['#ffd06a','#ff8a5a','#ff6aa8','#ffe08a'],moon:['#fffaf0','#fff0b8','#ffc870'],glint:'#fff0c0'},
-  {name:'Crystal Night',power:'floor',peg:'f',pw:2,label:'Crystal floor',
-   intro:'Crystal lantern: a bouncy floor saves your pearl, it breaks after 5 hits',
+  {name:'Crystal Night',power:'floor',peg:'g',pw:2,label:'Crystal floor',
+   intro:'Green lantern: a bouncy crystal floor saves your pearl, it breaks after 5 hits',
    sky:[[0,'#050a26'],[.28,'#0c1d4e'],[.52,'#173f7c'],[.72,'#2b6ea4'],[.88,'#5bb4d4'],[1,'#b4f4f0']],
    hills:[['#3a74a8','#6ab4d0'],['#24507e','#3a80a8'],['#13305a','#1f4c78']],
    lake:[[0,'#8ad8e8'],[.1,'#3a7aa8'],[.4,'#173a6e'],[1,'#050c2c']],
    aur:['#7affe8','#6ab0ff','#a8f0ff','#4ae0ff'],moon:['#ffffff','#e8f6ff','#b8dcff'],glint:'#e0f8ff'},
-  {name:'Festival Sky',power:'fireworks',peg:'k',pw:3,label:'Fireworks',
-   intro:'Red lantern: fireworks light every lantern around it',
+  {name:'Festival Sky',power:'fireworks',peg:'g',pw:2,label:'Fireworks',
+   intro:'Green lantern turns on Fireworks for 3 shots: every orange lantern you hit explodes and lights the lanterns around it',
    sky:[[0,'#12052a'],[.25,'#2e0a44'],[.5,'#5e1452'],[.7,'#a02a54'],[.86,'#e0584a'],[1,'#ffb060']],
    hills:[['#8a2a5a','#d0504f'],['#5e1a4c','#9a2e4c'],['#36103c','#5e1a44']],
    lake:[[0,'#f07a5a'],[.12,'#a02a54'],[.42,'#4a0f44'],[1,'#12041e']],
    aur:['#ff6a8a','#ffb24a','#ff4ad0','#ffd86a'],moon:['#fff8f0','#ffe0c8','#ffb4a0'],glint:'#ffd8c8'},
-  {name:'Aurora Deep',power:'vacuum',peg:'v',pw:2,label:'Pull',
-   intro:'Violet lantern fills your pull meter: hold the screen to pull the pearl',
+  {name:'Aurora Deep',power:'vacuum',peg:'g',pw:2,label:'Pull',
+   intro:'Green lantern fills your pull meter: hold the screen to pull the pearl',
    sky:[[0,'#020c1c'],[.25,'#05223a'],[.5,'#0a3e52'],[.7,'#14645e'],[.86,'#2aa07a'],[1,'#9af0b0']],
    hills:[['#1e6a62','#3aa088'],['#124a4c','#1e7068'],['#082c36','#104a4c']],
    lake:[[0,'#5ad8a0'],[.1,'#1e7a70'],[.4,'#0a3446'],[1,'#020a16']],
@@ -665,7 +665,7 @@ function hud(){
   if(WD.power==='aim'&&sight>0){on=true;txt=sight}
   else if(WD.power==='floor'&&floor){on=true;txt=floor.hp}
   else if(WD.power==='vacuum'&&energy>0){on=true;bar=energy}
-  else if(WD.power==='split'&&(splitOn||splitLeft>0)){on=true;txt=orbs.length>1?'×'+orbs.length:splitLeft+(splitOn?1:0)}
+  else if((WD.power==='split'||WD.power==='fireworks')&&(splitOn||splitLeft>0)){on=true;txt=WD.power==='split'&&orbs.length>1?'×'+orbs.length:splitLeft+(splitOn?1:0)}
   pc.classList.toggle('on',on);pc.style.setProperty('--pc',COL[WD.peg][0]);if(pt.textContent!==String(txt))pt.textContent=txt;
   pb.style.display=bar>=0?'block':'none';if(bar>=0)pb.firstChild.style.transform=`scaleX(${bar})`;
   $('progFill').style.transform=`scaleX(${(TOR-oLeft)/TOR})`;
@@ -741,7 +741,7 @@ function light(p,o,viaFw){
     rings.push({x:W/2,y:H/2,r:20,vr:900,l:1,d:.6,c:'#ffd98a'})}
   if(p.t==='p')banner('Moon bonus!','#ffc4f4');
   if(p.t===WD.peg)power(p,o);
-  if(p.t==='o'&&WD.power==='split'&&splitOn)splitOrb(o,p);
+  if(p.t==='o'&&splitOn&&o){if(WD.power==='split')splitOrb(o,p);else if(WD.power==='fireworks')firework(p)}
   if(p.t==='o'&&oLeft===0)winHit(p);
   if([10,20,30,40,50,75,100].includes(hits)){sfx.milestone(hits);ringAt(p.x,p.y,'#ffffff',260);hype=1;if(hits>=20){flash=.25;flashC='200,230,255'}}
   chainUI();hud();
@@ -753,7 +753,7 @@ function power(p,o){
     case 'aim':sight=3;banner('Long aim ×3',c[1]);sfx.power();break;
     case 'split':splitOn=true;splitLeft=2;banner('Split ×3 shots!',c[1]);sfx.power();break;
     case 'floor':floor={hp:5,hit:0,flash:1,cracks:[]};banner('Crystal floor!',c[1]);sfx.power();ringAt(W/2,FLOORY,'#e8f6ff',300);break;
-    case 'fireworks':firework(p);break;
+    case 'fireworks':splitOn=true;splitLeft=2;banner('Fireworks ×3 shots!',c[1]);sfx.power();break;
     case 'vacuum':energy=Math.min(1,energy+1);banner('Pull power!',c[1]);sfx.power();
       if(!save.pullTut){hint('<b>Hold</b> the screen while the pearl flies to pull it',6000)}break;
   }
@@ -764,9 +764,9 @@ function splitOrb(o,p){const src=o||orbs[0];if(!src||orbs.length>=MAXORBS)return
   burst(p.x,p.y,'#fff3c4',14,240);ringAt(p.x,p.y,'#3fe07f',180);sfx.split(orbs.length);if(orbs.length===2||orbs.length%4===0)banner(`Split ×${orbs.length}!`,'#d4ffd0');hud()}
 // fireworks: a big burst, then lanterns light up in a wave from the center
 function firework(p){
-  const R=118,cols=['#ffd98a','#ff5fd2','#5fe0ff','#ff8a24','#5dffa0','#ffffff'];
+  const R=105,cols=['#ffd98a','#ff5fd2','#5fe0ff','#ff8a24','#5dffa0','#ffffff'];
   for(let i=0;i<6;i++)burst(p.x,p.y,cols[i],26,300+i*30);for(let i=0;i<3;i++)rings.push({x:p.x,y:p.y,r:PR,vr:520+i*220,l:1,d:.7,c:cols[i]});
-  flash=.4;flashC='255,210,170';shake=Math.max(shake,10);buzz(40);sfx.firework();banner('Fireworks!','#ffb0c0');
+  flash=.4;flashC='255,210,170';shake=Math.max(shake,10);buzz(40);sfx.firework();pops.push({x:p.x,y:p.y-26,t:'Boom!',l:1.2,c:'#ffd0d8',s:24});
   const near=pegs.filter(q=>!q.gone&&!q.lit&&q!==p&&Math.hypot(q.x-p.x,q.y-p.y)<R).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
   near.forEach((q,i)=>fx.push({t:.12+Math.hypot(q.x-p.x,q.y-p.y)/420+i*.012,p:q,c:cols[i%cols.length],sx:p.x,sy:p.y}));
 }
@@ -888,7 +888,7 @@ function show(id){$('menu').classList.toggle('on',id==='menu');$('res').classLis
 let tab=0;
 function grid(){
   const tot=w=>{let s=0;for(let i=w*10;i<w*10+10;i++)s+=save.stars[i]||0;return s};
-  $('wTabs').innerHTML=WORLDS.map((w,i)=>{const lock=i*10+1>save.un;return `<button class="wt${i===tab?' on':''}" data-w="${i}" ${lock?'disabled':''} style="--pc:${COL[w.peg][0]}" aria-label="${w.name}${lock?', locked':''}"><i></i><span>${i+1}</span></button>`}).join('');
+  $('wTabs').innerHTML=WORLDS.map((w,i)=>{const lock=i*10+1>save.un;return `<button class="wt${i===tab?' on':''}" data-w="${i}" ${lock?'disabled':''} style="--pc:${w.aur[0]}" aria-label="${w.name}${lock?', locked':''}"><i></i><span>${i+1}</span></button>`}).join('');
   const w=WORLDS[tab];
   $('wHead').innerHTML=`<b>${w.name}</b><small><i style="--pc:${COL[w.peg][0]}"></i>${w.label} · ${tot(tab)}/30 ★</small>`;
   let h='';for(let i=tab*10;i<tab*10+10;i++){const lock=i+1>save.un,st=save.stars[i]||0;
@@ -997,7 +997,7 @@ const dbgAllowed=!(window.LANTERNFALL_ADS&&window.LANTERNFALL_ADS.allowDebug===f
 app.insertAdjacentHTML('beforeend',`<button id="dbgBtn" aria-label="Debug panel">DEBUG</button><div id="fps"></div>
 <div id="dbg" role="dialog" aria-label="Debug panel"><h3>Debug</h3>
 <div class="r"><span>Lake</span><button data-d="prev">◀</button><input id="dbgLv" type="number" min="1" max="50" value="1"><button data-d="next">▶</button><button data-d="go">Play</button></div>
-<div class="r">${WORLDS.map((w,i)=>`<button class="w" data-d="world" data-w="${i}" style="border-color:${COL[w.peg][0]}">W${i+1}</button>`).join('')}</div>
+<div class="r">${WORLDS.map((w,i)=>`<button class="w" data-d="world" data-w="${i}" style="border-color:${w.aur[0]}">W${i+1}</button>`).join('')}</div>
 <div class="r"><button class="t" data-d="inf" aria-pressed="false">Infinite pearls</button><button class="t" data-d="slow" aria-pressed="false">Slow ×0.35</button><button class="t" data-d="aim" aria-pressed="false">Long aim always</button><button class="t" data-d="fps" aria-pressed="false">FPS</button></div>
 <div class="r"><button data-d="power">Trigger power</button><button data-d="pearls">+5 pearls</button><button data-d="one">Leave 1 ember</button></div>
 <div class="r"><button data-d="win">Win now</button><button data-d="lose">Lose now</button><button data-d="unlock">Unlock all</button><button data-d="reset">Reset progress</button></div>
