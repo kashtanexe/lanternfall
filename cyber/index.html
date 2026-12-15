@@ -154,6 +154,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
 .thr{display:flex;flex-direction:column;gap:8px;text-align:left;margin:6px 0 12px;max-height:56vh;overflow:auto}
 .thr div{display:flex;gap:12px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
 .thr img{width:44px;height:44px;flex:none}.thr b{display:block;font-size:15px}.thr span{font-size:13px;opacity:.85;line-height:1.3}.thr .ico{width:44px;text-align:center;font-size:26px;flex:none}
+.foot .mus{display:inline-flex;align-items:center;gap:6px}.foot .mus input{width:90px;accent-color:#36e0ff}
 .hand{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .deck{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:300px;overflow-y:auto;padding:2px}
 .card2{min-height:74px;padding:8px 7px;border-radius:12px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:4px;cursor:pointer;
@@ -212,7 +213,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
     <div id="wHead"></div>
     <div id="lvList"></div>
     <div class="how"><span><b>Drag</b> anywhere to aim</span><span><b>Tap</b> to fire</span><span>Catch the <b>sandbox</b> for a free packet</span><span><b>Green patch</b> arms a defense tool</span><span><b>Burst</b>: rapid fire after a lost try</span></div>
-    <div class="foot"><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
+    <div class="foot"><button class="sm" id="sndBtn">Sound on</button><label class="sm mus">Music <input type="range" id="musVol" min="0" max="100" step="5" aria-label="Music volume"></label><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
   </div></div>
   <div class="ov" id="res"><div class="card" id="resCard"></div></div>
   <div id="sab"></div>
@@ -235,7 +236,7 @@ try{const s=JSON.parse(localStorage.getItem('packetdrop-v1'));if(s)save=Object.a
 if(!save.seen)save.seen={};if(!save.lost)save.lost={};
 const store=()=>{try{localStorage.setItem('packetdrop-v1',JSON.stringify(save))}catch(e){}};
 
-/* ---------- audio (all synthesized): soft mallets, airy whooshes, a little room reverb ---------- */
+/* ---------- audio (all synthesized): glass bells, airy whooshes, a little room reverb ---------- */
 let AC=null,master=null,dry=null,wet=null,nbuf=null,PANX=0;
 function audio(){
   if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();
@@ -249,6 +250,7 @@ function audio(){
     const pre=AC.createBiquadFilter();pre.type='highpass';pre.frequency.value=260;wet.connect(pre);pre.connect(conv);conv.connect(master);
     nbuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){AC=null}}
   if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});
+  if(AC)musicSet();
 }
 // route a node to the mix, with stereo position and reverb send
 function out(node,t,pan=0,rv=.2){
@@ -278,19 +280,24 @@ function pad(fs,d,{v=.05,when=0,rv=.6,open=2400}={}){
   lp.connect(g);out(g,t,0,rv);
   fs.forEach(f=>[-9,9].forEach(dt=>{const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=dt;o.connect(lp);o.start(t);o.stop(t+d+.05)}));
 }
-// piano: inharmonic partials that decay faster the higher they are, a felt-hammer knock, and a darkening low-pass
-function piano(f,{v=.2,when=0,pan=0,d=1.8,rv=.3,bright=1}={}){
-  if(!on())return;const t=AC.currentTime+when,lp=AC.createBiquadFilter(),g=AC.createGain();
-  lp.type='lowpass';lp.Q.value=.4;lp.frequency.setValueAtTime(Math.min(12000,f*7*bright),t);lp.frequency.exponentialRampToValueAtTime(Math.max(400,f*1.6),t+d*.8);
-  g.gain.value=1;lp.connect(g);out(g,t,pan,rv);
-  const hi=f>900?4:6;
-  for(let n=1;n<=hi;n++){const fn=f*n*Math.sqrt(1+.0004*n*n);if(fn>15000)break;const o=AC.createOscillator(),og=AC.createGain(),dn=d/(1+(n-1)*.55),a=v/Math.pow(n,1.35)*(n===2?1.25:1);
-    o.frequency.value=fn;if(n===1)o.detune.value=(Math.random()-.5)*3;
-    og.gain.setValueAtTime(.0001,t);og.gain.exponentialRampToValueAtTime(a,t+.004);og.gain.exponentialRampToValueAtTime(a*.35,t+.004+dn*.12);og.gain.exponentialRampToValueAtTime(.0001,t+dn);
-    o.connect(og);og.connect(lp);o.start(t);o.stop(t+dn+.05)}
-  hiss(.02,{v:v*.25,when,type:'bandpass',f0:Math.min(4000,f*3),q:1.2,att:.001,pan,rv:0})}
-// older calls to the mallet now play the piano, so every musical cue shares one instrument
-function mallet(f,{v=.2,when=0,pan=0,d=.55,rv=.25,bright=1}={}){piano(f,{v:v*.9,when,pan,d:Math.max(.8,d*2.2),rv:rv+.05,bright})}
+// glass bell: the partials of a struck metal bar (1, 2.76, 5.4, 8.93), each a pure sine that rings shorter the higher it is,
+// so the strike is bright and crisp and the tail is one clean tone. A tiny high tick gives the attack its edge.
+const BELLP=[[1,1,1],[2.756,.3,.42],[5.404,.17,.2],[8.933,.08,.1]];
+let BV=[];
+function bell(f,{v=.15,when=0,pan=0,d=1,rv=.16,bright=1,parts=4,tick=1}={}){
+  if(!on())return;const now=AC.currentTime,t=now+when;
+  // voice limiter: when many bells already ring, new ones get fewer partials and shorter tails
+  BV=BV.filter(e=>e>now);const n=BV.length;if(n>30)return;if(n>18){parts=Math.min(parts,2);d*=.6}else if(n>10){parts=Math.min(parts,3);d*=.8}
+  BV.push(t+d*.5);
+  v*=Math.min(1.1,Math.pow(700/f,.15));
+  const g=AC.createGain();g.gain.value=1;out(g,t,pan,rv);
+  for(let i=0;i<parts;i++){const r=BELLP[i][0],fn=f*r;if(fn>12500)break;
+    const a=v*BELLP[i][1]*(i?Math.pow(bright,i)*Math.min(1,4200/fn):1),dn=Math.max(.06,d*BELLP[i][2]),o=AC.createOscillator(),og=AC.createGain();
+    o.frequency.value=fn;og.gain.setValueAtTime(.0001,t);og.gain.exponentialRampToValueAtTime(a,t+.002);og.gain.exponentialRampToValueAtTime(.0001,t+dn);
+    o.connect(og);og.connect(g);o.start(t);o.stop(t+dn+.03)}
+  if(tick)hiss(.012,{v:Math.min(.08,v*.3*bright),when,type:'highpass',f0:7000,att:.001,pan,rv:0})}
+// older calls to the mallet now ring the bell, so every musical cue shares one instrument
+function mallet(f,{v=.2,when=0,pan=0,d=.55,rv=.25,bright=1}={}){bell(f,{v:v*.8,when,pan,d:Math.max(.7,d*1.5),rv:Math.min(.3,rv*.6),bright})}
 // C major pentatonic, rising with every lantern lit in a shot
 const PENTA=[0,2,4,7,9];
 const pf=k=>261.63*Math.pow(2,(PENTA[k%5]+12*Math.min(3,Math.floor(k/5)))/12);
@@ -318,22 +325,23 @@ function laser(f0,f1,d,{v=.1,when=0,pan=0,rv=.15,type='sawtooth',det=0}={}){if(!
   const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;g.connect(lp);out(lp,t,pan,rv);
   for(const dt of det?[-det,det]:[0]){const o=AC.createOscillator();o.type=type;o.detune.value=dt;o.frequency.setValueAtTime(Math.min(f0,12000),t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+d);o.connect(g);o.start(t);o.stop(t+d+.03)}}
 // per-style hit notes: still a rising scale with every node in the shot, but malware and assets sound different
-// rising piano scale with every node of the shot: assets are a single soft note, malware a fuller chord with a low knock
+// rising bell scale with every node of the shot: assets are one clean chime, malware adds a fifth, an octave sparkle and a soft knock
 const NOTE={
   holo(k,ty,f,pan){
-    if(ty==='b'){piano(f,{v:.2,pan,d:1.4});return}
-    if(ty==='o'){piano(f,{v:.22,pan,d:1.8,bright:1.3});piano(f*1.5,{v:.1,pan:pan*.6,when:.012,d:1.4});piano(f/2,{v:.12,pan,d:1.2});osc(95,.09,{v:.14,slide:.6,att:.002,pan,rv:0});return}
-    if(ty==='g'){[1,1.25,1.5,2].forEach((m,i)=>piano(f*m,{v:.13,when:i*.06,pan:pan+(i-1.5)*.2,d:1.6,rv:.45}));return}
-    [1,1.25,1.5,2,2.5].forEach((m,i)=>piano(f*m,{v:.12,when:i*.04,pan:pan+(i-2)*.2,d:1.8,rv:.5,bright:1.4}))}
+    if(ty==='b'){bell(f,{v:.15,pan,d:.95});return}
+    if(ty==='o'){bell(f,{v:.19,pan,d:1.25,bright:1.5,rv:.2});bell(f*1.5,{v:.06,pan:pan*.6,d:.8,parts:2,tick:0});bell(f*2,{v:.085,pan:pan*.6,when:.04,d:.9,parts:3,rv:.24});
+      osc(110,.07,{v:.1,slide:.6,att:.002,pan,rv:0});return}
+    if(ty==='g'){[1,1.25,1.5,2].forEach((m,i)=>bell(f*m,{v:.12,when:i*.06,pan:pan+(i-1.5)*.2,d:1.1,parts:3,rv:.24}));return}
+    [1,1.5,2,2.5,3,4].forEach((m,i)=>bell(f*m,{v:.105,when:i*.045,pan:pan+(i-2.5)*.16,d:1.2,parts:3,rv:.28,bright:1.3}))}
 };
 const PACK={
-  // launch: a neutral soft puff, no pitch
-  holo:{fire(){osc(150,.12,{v:.22,slide:.55,att:.003,rv:0});hiss(.09,{v:.09,type:'lowpass',f0:1400,f1:300,att:.004,rv:.05})},
-    pop(i){piano(1046.5*Math.pow(2,[0,2,4,7,9][i%5]/12),{v:.035,pan:PANX*.6,d:.5,rv:.2})},
-    ping(){piano(1568,{v:.04,pan:PANX*.6,d:.4,rv:.15})},
-    free(){[0,4,7,12,16].forEach((s,i)=>piano(523.25*Math.pow(2,s/12),{v:.12,when:i*.06,pan:(i-2)*.25,d:1.4,rv:.45}))},
-    splash(){piano(130.8,{v:.14,d:1.2,rv:.3,pan:PANX*.6});hiss(.18,{v:.05,type:'lowpass',f0:700,pan:PANX*.6,rv:.15})},
-    ui(){piano(1318.5,{v:.07,d:.4,rv:.15})}}
+  // launch: a neutral soft thup with a breath of air, no pitch to speak of
+  holo:{fire(){osc(140,.11,{v:.3,slide:.5,att:.003,rv:0});hiss(.14,{v:.13,type:'bandpass',f0:650,f1:1900,q:.7,att:.02,rv:.06})},
+    pop(i){bell(2093*Math.pow(2,[0,2,4,7,9][i%5]/12),{v:.1,pan:PANX*.6,d:.3,parts:2,tick:0,rv:.1})},
+    ping(){bell(2637,{v:.1,pan:PANX*.6,d:.25,parts:2,rv:.08})},
+    free(){[0,4,7,12,16].forEach((s,i)=>bell(523.25*Math.pow(2,s/12),{v:.12,when:i*.06,pan:(i-2)*.25,d:1.1,rv:.26}))},
+    splash(){const p=PANX*.6;bell(196,{v:.075,d:.8,pan:p,tick:0,parts:2});bell(146.83,{v:.075,when:.1,d:.9,pan:p,tick:0,parts:2});hiss(.16,{v:.04,type:'lowpass',f0:600,pan:p,rv:.1})},
+    ui(){bell(1568,{v:.13,d:.28,parts:2,rv:.08})}}
 };
 // short bit-crushed noise stutter: the sound of malicious code breaking apart
 function glitch(d,pan=0,v=.09){for(let i=0;i<4;i++){const w=i*d/4;hiss(d/5,{v,when:w,type:'bandpass',f0:800+Math.random()*4000,q:6,att:.001,pan,rv:.1});if(i%2)osc(200+Math.random()*1800,d/6,{type:'square',v:v*.35,when:w,pan,rv:0})}}
@@ -356,43 +364,72 @@ const sfx={
   splash(){const p=PANX*.6;osc(110,.22,{type:'square',v:.05,att:.003,pan:p,rv:.1});osc(220,.16,{type:'sawtooth',v:.03,slide:.6,att:.003,pan:p,rv:.1});hiss(.2,{v:.12,type:'lowpass',f0:2500,f1:400,q:.6,att:.003,pan:p,rv:.2})},
   // final ember: a swell, a sparkle cascade and a warm chord
   // last threat down: swell, access-granted arpeggio, warm chord
-  win(){osc(55,1.2,{v:.35,slide:.8,att:.01,rv:.1});hiss(1.4,{v:.08,f0:400,f1:8000,att:.25,rv:.6});
-        pad([261.63,329.63,392,523.25],2.6,{v:.045,when:.05});
-        [0,4,7,12,16,19,24].forEach((s,i)=>mallet(523.25*Math.pow(2,s/12),{v:.14,when:.12+i*.07,pan:(i-3)*.18,d:.9,rv:.6}));
-        pad([349.23,440,523.25,659.25],2.2,{v:.04,when:1.4})},
+  // victory: a quick rising bell fanfare, then a ringing major chord with a soft sine swell under it and a few high sparkles
+  win(){const C=523.25,st=[0,4,7,12,16,19,24];
+    st.forEach((x,i)=>bell(C*Math.pow(2,x/12),{v:.16,when:i*.06,pan:(i-3)*.2,d:.9,rv:.25,bright:1.1}));
+    [0,4,7,12].forEach((x,i)=>bell(C*Math.pow(2,x/12),{v:.13,when:.5+i*.008,pan:(i-1.5)*.35,d:2.4,rv:.35}));
+    osc(130.81,2.2,{v:.12,att:.35,when:.45,rv:.2});osc(196,2,{v:.06,att:.4,when:.5,rv:.25});
+    for(let i=0;i<6;i++)bell(C*4*Math.pow(2,[0,4,7,9,12,16][i]/12),{v:.04,when:.75+i*.11,pan:(Math.random()-.5)*1.4,d:.6,rv:.4,tick:0})},
   bin(){[0,2,4,7,9,12].forEach((s,i)=>mallet(392*Math.pow(2,s/12),{v:.13,when:i*.05,pan:(i-2.5)*.2,rv:.5}));osc(98,.6,{v:.2,slide:.7,rv:.2})},
   // fireworks: far-off thump and crackle
   boom(){const pan=(Math.random()-.5)*1.4;osc(70+Math.random()*30,.5,{v:.24,slide:.5,att:.004,pan,rv:.5});
          hiss(.9,{v:.05,type:'highpass',f0:2500,f1:6000,att:.1,when:.05,pan,rv:.6})},
   // out of pearls: gentle, not sad
   // out of packets: a gentle system-error descent
-  lose(){pad([220,261.63,329.63],1.8,{v:.035,open:1400});[523.25,440,392,329.63].forEach((f,i)=>mallet(f,{v:.1,when:i*.14,d:.6,rv:.5}));osc(98,.5,{type:'square',v:.03,when:.55,rv:.2})},
+  lose(){pad([220,261.63,329.63],1.8,{v:.035,open:1400});[523.25,440,392,329.63].forEach((f,i)=>mallet(f,{v:.1,when:i*.14,d:.6,rv:.5}));osc(98,.5,{v:.05,when:.55,slide:.8,rv:.1})},
   combo(){hiss(.35,{v:.08,f0:600,f1:6000,q:1.2,att:.2,rv:.3});[0,4,7,11].forEach((s,i)=>mallet(659.25*Math.pow(2,s/12),{v:.11,when:.18+i*.04,pan:(i-1.5)*.3,rv:.5}))},
   // buttons: a soft round pop
   ui(){hiss(.018,{v:.22,type:'bandpass',f0:3200,q:2.5,att:.001,rv:0});osc(1320,.05,{type:'triangle',v:.12,rv:.05})}
 };
+/* ---------- background music: slow generative lo-fi (72 BPM), minor 7th chords, soft drums, sparse random melody ---------- */
+let MUS=null;
+function musVol(){return save.snd?(save.mus??.45):0}
+function musicSet(){if(!AC)return;if(!MUS){const g=AC.createGain();g.gain.value=0;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.3;g.connect(lp);lp.connect(master);
+    MUS={g,step:0,next:AC.currentTime+.2,bar:0,timer:setInterval(musicTick,90)}}
+  MUS.g.gain.setTargetAtTime(musVol()*.55,AC.currentTime,.4)}
+const CH=[[220,261.63,329.63,392],[174.61,220,261.63,329.63],[130.81,164.81,196,246.94],[164.81,196,246.94,293.66]]; // Am7 Fmaj7 Cmaj7 Em7
+const MEL=[440,523.25,587.33,659.25,783.99,880,1046.5];
+function mv(node,t,pan=0){let n=node;if(AC.createStereoPanner&&pan){const p=AC.createStereoPanner();p.pan.value=pan;n.connect(p);n=p}n.connect(MUS.g)}
+function mTone(f,t,d,{v=.05,type='sine',att=.01,pan=0,det=0}={}){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;o.detune.value=det;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);mv(g,t,pan);o.start(t);o.stop(t+d+.05)}
+function mNoise(t,d,{v=.03,f=6000,type='highpass',q=.7}={}){const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=nbuf;fl.type=type;fl.frequency.value=f;fl.Q.value=q;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);mv(g,t);s.start(t,Math.random()*.5);s.stop(t+d+.05)}
+function musicTick(){if(!AC||!MUS||musVol()<=0.001||document.hidden){if(MUS)MUS.next=AC.currentTime+.2;return}
+  const e=60/72/2; // eighth notes at 72 BPM
+  while(MUS.next<AC.currentTime+.4){const t=MUS.next,s=MUS.step%16,ch=CH[Math.floor(MUS.step/16)%4];
+    if(s===0){ch.forEach((f,i)=>{mTone(f,t,e*15,{v:.022,type:'triangle',att:.5,pan:(i-1.5)*.3,det:(i%2?7:-7)})});mTone(ch[0]/2,t,e*7,{v:.07,att:.05})}
+    if(s===8)mTone(ch[0]/2,t,e*7,{v:.06,att:.05});
+    if(s===0||s===10){mTone(110,t,.25,{v:.16,att:.003});const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(45,t+.2);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g);mv(g,t);o.start(t);o.stop(t+.35)}
+    if(s===4||s===12)mNoise(t+.01,.16,{v:.035,f:1800,type:'bandpass',q:.8});
+    if(s%2===0||Math.random()<.3)mNoise(t+(s%2?.03:0),.04,{v:s%4===2?.014:.008,f:7000});
+    if(Math.random()<.22){const f=MEL[Math.floor(Math.random()*MEL.length)];mTone(f,t,1.4,{v:.03,att:.005,pan:(Math.random()-.5)*.8});mTone(f*2.756,t,.25,{v:.006,att:.002})}
+    if(Math.random()<.05){for(let i=0;i<4;i++)mTone(1500+Math.random()*1500,t+i*.05,.04,{v:.006,type:'square'})} // data blips
+    MUS.step++;MUS.next+=e}}
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
 // extra sounds for the powers and the big moments
 Object.assign(sfx,{
   multi(m){const base=[0,0,392,440,0,523.25,0,0,0,0,659.25][m]||523.25;hiss(.5,{v:.1,f0:500,f1:7000,q:1,att:.3,rv:.3});
     [0,4,7,12].forEach((s,i)=>mallet(base*Math.pow(2,s/12),{v:.14,when:.25+i*.05,pan:(i-1.5)*.3,rv:.5}));osc(base/4,.7,{v:.2,when:.25,att:.01,rv:.2})},
-  milestone(n){const k=Math.min(5,Math.floor(n/10));[0,7,12,16].forEach((s,i)=>osc(587.33*Math.pow(2,(s+k)/12),.5,{v:.07,when:i*.03,type:'triangle',pan:(i-1.5)*.3,rv:.6}));hiss(.3,{v:.05,type:'highpass',f0:6000,rv:.5})},
+  milestone(n){const k=Math.min(5,Math.floor(n/10));[0,7,12,16].forEach((s,i)=>bell(587.33*Math.pow(2,(s+k)/12),{v:.09,when:i*.04,pan:(i-1.5)*.3,d:.9,parts:3,rv:.28}))},
   power(){hiss(.45,{v:.08,f0:500,f1:6000,q:2,att:.08,rv:.4});[0,7,12,19].forEach((s,i)=>mallet(392*Math.pow(2,s/12),{v:.12,when:.04+i*.06,pan:(i-1.5)*.3,rv:.55}))},
-  split(n){const f=660*Math.pow(2,Math.min(n,12)/12);osc(f,.25,{v:.12,slide:1.5,att:.003,pan:PANX*.6,rv:.4});osc(f*1.5,.3,{v:.08,slide:1.5,when:.04,pan:-PANX*.6,rv:.4});hiss(.15,{v:.05,type:'highpass',f0:5000,rv:.3})},
+  split(n){const f=660*Math.pow(2,Math.min(n,12)/12),p=PANX*.6;bell(f,{v:.1,pan:p,d:.6,parts:3,rv:.22});bell(f*1.5,{v:.08,when:.05,pan:-p,d:.7,parts:3,rv:.22})},
   floor(hp){const f=[1568,1318,1175,1047,880,784][hp]||784;mallet(f,{v:.18,d:.5,pan:PANX*.6,rv:.5,bright:1.6});osc(120,.18,{v:.25,slide:.5,att:.002,rv:.1});
     if(hp<3)hiss(.12,{v:.08,type:'highpass',f0:3500,att:.001,pan:PANX*.6,rv:.2})},
-  shatter(){for(let i=0;i<9;i++)osc(1800+Math.random()*2600,.18+Math.random()*.3,{v:.05,when:i*.025,pan:(Math.random()-.5)*1.6,rv:.5});hiss(.6,{v:.2,type:'highpass',f0:2500,att:.002,rv:.4});osc(90,.4,{v:.25,slide:.5,rv:.2})},
+  shatter(){for(let i=0;i<9;i++)bell(1800+Math.random()*2600,{v:.045,when:i*.025,pan:(Math.random()-.5)*1.6,d:.3+Math.random()*.4,parts:2,tick:0,rv:.3});hiss(.5,{v:.16,type:'highpass',f0:2500,att:.002,rv:.3});osc(90,.4,{v:.25,slide:.5,rv:.2})},
   firework(){osc(900,.35,{v:.06,slide:2.2,att:.05,rv:.3,type:'triangle'});osc(60,.6,{v:.4,slide:.5,att:.003,when:.3,rv:.4});hiss(.9,{v:.22,type:'lowpass',f0:3000,f1:300,att:.002,when:.3,rv:.5});
     for(let i=0;i<10;i++)hiss(.04,{v:.05,type:'highpass',f0:5000,when:.45+Math.random()*.7,pan:(Math.random()-.5)*1.6,rv:.3})},
-  crackle(){hiss(.05,{v:.06,type:'highpass',f0:4500,pan:PANX*.6,rv:.25});osc(1200+Math.random()*900,.08,{v:.03,pan:PANX*.6,rv:.3})},
-  empty(){osc(440,.25,{v:.08,slide:.5,rv:.2,type:'triangle'})},
+  crackle(){hiss(.04,{v:.05,type:'highpass',f0:4500,pan:PANX*.6,rv:.15});bell(2200+Math.random()*1400,{v:.025,pan:PANX*.6,d:.2,parts:1,tick:0,rv:.2})},
+  empty(){bell(440,{v:.09,d:.5,parts:2,tick:0});bell(329.63,{v:.09,when:.11,d:.6,parts:2,tick:0})},
   // hitmarker: the short sharp tick of a hit that did not break the shell yet
   hit(){const p=PANX*.6;hiss(.03,{v:.32,type:'highpass',f0:4500,q:.7,att:.001,pan:p,rv:.05});osc(2600,.035,{type:'square',v:.05,pan:p,rv:0});osc(140,.06,{v:.2,slide:.6,att:.001,pan:p,rv:0})},
   kill(){const p=PANX*.6;sfx.hit();hiss(.04,{v:.3,type:'highpass',f0:3500,when:.06,att:.001,pan:p,rv:.1});osc(1900,.05,{type:'square',v:.05,when:.06,pan:p,rv:.1});glitch(.2,p,.1)},
+  // malware destroyed: a short soft digital crumble under the bell, quieter than the hitmarker
+  derez(){const p=PANX*.6;hiss(.14,{v:.07,type:'bandpass',f0:3200,f1:500,q:2.5,att:.002,pan:p,rv:.12,when:.015});osc(950,.09,{type:'square',v:.018,slide:.25,att:.002,pan:p,rv:.05,when:.015});
+    osc(1800,.025,{type:'square',v:.012,when:.07,pan:p,rv:0});osc(1300,.025,{type:'square',v:.01,when:.1,pan:p,rv:0})},
   thud(){const p=PANX*.6;osc(90,.09,{v:.18,slide:.7,att:.001,pan:p,rv:.05});hiss(.03,{v:.08,type:'lowpass',f0:900,pan:p,rv:0})},
   worm(){glitch(.35,PANX*.6,.08);osc(300,.4,{type:'sawtooth',v:.04,slide:1.8,att:.02,rv:.3})},
-  burst(){osc(220,.5,{type:'sawtooth',v:.06,slide:4,att:.01,rv:.3});hiss(.5,{v:.1,f0:400,f1:7000,q:1.5,att:.05,rv:.3});[0,12,24].forEach((s,i)=>osc(440*Math.pow(2,s/12),.12,{type:'square',v:.04,when:.35+i*.05,rv:.2}))},
+  burst(){hiss(.5,{v:.09,f0:400,f1:7000,q:1.5,att:.25,rv:.3});osc(110,.5,{v:.12,slide:2,att:.05,rv:.1});[0,7,12,19,24].forEach((s,i)=>bell(440*Math.pow(2,s/12),{v:.1,when:.32+i*.045,pan:(i-2)*.25,d:.9,parts:3,rv:.26}))},
   star(i){mallet(783.99*Math.pow(2,[0,4,7][i]/12),{v:.2,d:.9,rv:.6,bright:1.3});hiss(.4,{v:.05,f0:4000,f1:9000,rv:.5,att:.05})}
 });
 // the pull: a held, breathy whoosh that rises while active
@@ -833,7 +870,7 @@ function draw(){
 
 /* ---------- state ---------- */
 const BW=W/5,BINS=[10000,25000,50000,25000,10000],POSTS=[1,2,3,4].map(i=>({x:i*BW,y:FLOORY+16,vx:0,vy:0}));
-const BASE={b:10,o:100,p:500,g:50,y:50,f:50,k:50,v:50};
+const BASE={b:10,o:100,p:10,g:50,y:50,f:50,k:50,v:50};
 const ENERGY_S=5,MAXORBS=24;
 let L=0,LV=null,WD=WORLDS[0],pegs=[],pearls=10,score=0,dispScore=0,shotScore=0,hits=0,oLeft=0,TOR=1,state='menu',orbs=[],aim=0,sight=0,T=0;
 let slow=false,slowHold=0,ts=1,zoom=1,camX=W/2,camY=H/2,finale=false,won=false,binsY=0,order=[],clearT=0,purple=null,slowOrb=null;
@@ -971,6 +1008,7 @@ function light(p,o,viaFw){
   const m=mult()*bountyX,pts=(p.val||BASE[p.t])*m;addShot(pts);hype=Math.min(1,hype+(p.t==='b'?.035:.09));
   if(p.boss){banner('Boss down!','#ff8a96');score+=0;flash=.5;flashC='255,80,90'}
   if(p.val===250||p.boss){hms.push({x:p.x,y:p.y,l:1.3,kill:1});sfx.kill();shake=Math.max(shake,7);buzz(30);flash=.18;flashC='255,60,80';pops.push({x:p.x,y:p.y-30,t:'DECRYPTED',l:1.2,c:'#ff8a96',s:15})}
+  if(p.t==='o'&&!(p.val===250||p.boss))sfx.derez();
   if(p.worm)pops.push({x:p.x,y:p.y-30,t:'WORM KILLED',l:1.2,c:'#ff8a96',s:15});
   pops.push({x:p.x,y:p.y-16,t:'+'+money(pts),l:1,c:COL[p.t][1],s:p.t==='b'?13:p.t==='o'?18:17});
   burst(p.x,p.y,COL[p.t][0],p.t==='b'?5:12,150);burst(p.x,p.y,COL[p.t][1],p.t==='b'?2:5,90);ringAt(p.x,p.y,COL[p.t][1],p.t==='b'?80:150);
@@ -1170,7 +1208,7 @@ function update(dt){
   // pull power drains in real seconds
   if(suck&&state==='fly'&&energy>0){energy=Math.max(0,energy-dt/(ENERGY_S+1.5*BOOST));suckSound(true);if(Math.random()<.9)suckParts();if(energy<=0){suck=null;stopSuck();sfx.empty();banner('Honeypot empty','#c9b8ff')}hud()}
   else stopSuck();
-  if(state==='aim'||state==='fly'||state==='clear'||state==='won'||state==='lost')stepWorld(gdt);
+  if(state==='aim'||state==='fly'||state==='clear'||state==='won'||state==='lost')stepWorld(gdt*.8); // the whole board runs 20% slower (user ask), paths stay the same
   // fireworks wave
   if(fx.length){for(const f of fx){f.t-=gdt;if(f.t<=0&&!f.done){f.done=1;const q=f.p;if(!q.gone&&!q.lit&&q.t!=='x'){if(q.hp>1)armorHit(q);else light(q,null,true);burst(q.x,q.y,f.c,14,200);
       for(let i=0;i<4;i++)parts.push({x:f.sx+(q.x-f.sx)*i/4,y:f.sy+(q.y-f.sy)*i/4,vx:0,vy:0,l:1,d:.25,c:f.c,z:1.6,g:0});if(Math.random()<.5)sfx.crackle()}}}
@@ -1428,6 +1466,7 @@ $('wTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&
 // switching style swaps the sound pack and the look, and plays a short preview so they can be compared by ear
 const sndTxt=()=>$('sndBtn').textContent='Sound '+(save.snd?'on':'off');sndTxt();
 $('sndBtn').onclick=()=>{save.snd=!save.snd;store();sndTxt();audio();sfx.ui()};
+$('musVol').value=Math.round((save.mus??.45)*100);$('musVol').oninput=e=>{save.mus=e.target.value/100;store();audio()};
 $('privBtn').onclick=()=>{sfx.ui();ADS&&ADS.showPrivacy()};privTxt();
 /* ---------- debug mode: tap the title 5 times to switch it on or off ---------- */
 const DBG={on:!!save.debug,inf:false,slow:1,aim:false,fps:false};
@@ -1491,7 +1530,7 @@ function resize(){cw=app.clientWidth;ch=app.clientHeight;if(!cw||!ch)return;dpr=
 new ResizeObserver(resize).observe(app);
 // a live lake behind the title screen
 DBG.noIntro=1;startLevel(Math.min(save.un,LEVELS.length)-1);DBG.noIntro=0;resize();paused=true;state='menu';bq.length=0;$('banner').classList.remove('go');hint(null);openMenu();livesUI();
-window.__game={skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
+window.__game={get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
   get orbs(){return orbs},get energy(){return energy},get floor(){return floor},get level(){return LV},setSuck:(x,y)=>{suck=x==null?null:{x,y}},
   forceOne:()=>{pegs.filter(p=>p.t==='o'&&!p.lit).slice(1).forEach(p=>p.gone=true);oLeft=1;hud()},
   lightPower:()=>{power({t:WD.peg,x:W/2,y:320},orbs[0]);hud()},get armed(){return armed},get duel(){return duel},winNow:()=>{for(const p of pegs)if(p.t==='o'&&!p.lit)p.lit=true;oLeft=0;orbs=[];fx=[];won=true;finale=true;state='won';hud();showWin()},get BOOST(){return BOOST},get WD(){return WD},preview:()=>preview(),loseNow:()=>{pearls=0;orbs=[];fx=[];state='lost';hud();showLose()},get T(){return T},armorHit:p=>armorHit(p),get hms(){return hms}};
