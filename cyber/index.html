@@ -195,7 +195,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
     <div id="wHead"></div>
     <div id="lvList"></div>
     <div class="how"><span><b>Drag</b> anywhere to aim</span><span><b>Tap</b> to fire</span><span>Catch the <b>sandbox</b> for a free packet</span><span><b>Green patch</b> arms a defense tool</span><span><b>Burst</b>: rapid fire after a lost try</span></div>
-    <div class="foot"><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
+    <div class="foot"><button class="sm" id="styBtn">Style: Neon</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
   </div></div>
   <div class="ov" id="res"><div class="card" id="resCard"></div></div>
   <div id="sab"></div>
@@ -274,11 +274,60 @@ const PENTA=[0,2,4,7,9];
 const pf=k=>261.63*Math.pow(2,(PENTA[k%5]+12*Math.min(3,Math.floor(k/5)))/12);
 function note(k,type){
   const f=pf(k),pan=PANX*.6;
+  if(NOTE[STY])return NOTE[STY](k,type,f,pan);
   if(type==='b'){mallet(f,{v:.26,pan});return}
   if(type==='o'){mallet(f,{v:.24,pan,d:.7});osc(f*1.5,.5,{type:'square',v:.03,pan,rv:.5,att:.01,slide:.5});glitch(.12,pan)}
   if(type==='p'){[1,1.25,1.5,2].forEach((m,i)=>mallet(f*m,{v:.13,when:i*.045,pan:pan+(i-1.5)*.2,d:.9,rv:.5}));hiss(.5,{v:.05,f0:3000,f1:9000,pan,rv:.5,att:.05})}
   if(type==='g'){mallet(f,{v:.2,pan});osc(f*.5,.5,{type:'triangle',v:.08,slide:2,att:.02,rv:.4});hiss(.4,{v:.06,f0:800,f1:5000,q:1.5,att:.05,rv:.3})}
 }
+/* ---------- styles: each one is a sound pack + a look. Neon wireframe, Pixel glitch, Holo HUD ---------- */
+const STYLES={neon:'Neon',pixel:'Pixel',holo:'Holo'};
+let STY=STYLES[save.style]?save.style:'neon';
+// FM voice: a modulator bends the carrier's pitch, for bells, zaps and crunchy digital tones
+function fm(f,{ratio=2,idx=2,d=.3,v=.15,when=0,pan=0,rv=.2,type='sine',drop=1,att=.002}={}){
+  if(!on())return;const t=AC.currentTime+when,c=AC.createOscillator(),m=AC.createOscillator(),mg=AC.createGain(),g=AC.createGain();
+  c.type=type;c.frequency.setValueAtTime(f,t);if(drop!==1)c.frequency.exponentialRampToValueAtTime(Math.max(20,f*drop),t+d);
+  m.frequency.setValueAtTime(f*ratio,t);mg.gain.setValueAtTime(f*idx,t);mg.gain.exponentialRampToValueAtTime(Math.max(1,f*idx*.02),t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  m.connect(mg);mg.connect(c.frequency);c.connect(g);out(g,t,pan,rv);c.start(t);m.start(t);c.stop(t+d+.05);m.stop(t+d+.05)}
+// per-style hit notes: still a rising scale with every node in the shot, but malware and assets sound different
+const NOTE={
+  neon(k,ty,f,pan){ // chiptune terminal
+    if(ty==='b'){osc(f,.07,{type:'square',v:.06,pan,rv:.15});osc(f/2,.08,{type:'triangle',v:.12,pan,rv:.1});return}
+    if(ty==='o'){[1,1.5,2].forEach((m,i)=>osc(f*m,.06,{type:'square',v:.08,when:i*.032,pan,rv:.25}));hiss(.04,{v:.14,type:'bandpass',f0:2500,q:2,pan,rv:0});osc(f*2,.18,{type:'triangle',v:.1,when:.09,slide:.5,pan,rv:.3});return}
+    if(ty==='g'){osc(f,.3,{type:'square',v:.07,slide:2,pan,rv:.4});osc(f*1.5,.3,{type:'square',v:.05,slide:2,when:.06,pan,rv:.4});return}
+    [1,1.25,1.5,2,2.5].forEach((m,i)=>osc(f*m,.06,{type:'square',v:.06,when:i*.04,pan,rv:.4}))},
+  pixel(k,ty,f,pan){ // glitchy FM crunch
+    if(ty==='b'){hiss(.05,{v:.22,type:'bandpass',f0:f*2,q:14,att:.001,pan,rv:.1});osc(f,.04,{v:.1,pan,rv:0});return}
+    if(ty==='o'){fm(f,{ratio:3.5,idx:4,d:.32,v:.16,pan,rv:.3});glitch(.12,pan,.08);osc(f/2,.08,{type:'square',v:.06,pan,rv:0,slide:.5});return}
+    if(ty==='g'){fm(f,{ratio:2,idx:6,d:.5,v:.14,drop:2,pan,rv:.4});return}
+    [1,1.5,2].forEach((m,i)=>fm(f*m,{ratio:1.41,idx:3,d:.25,v:.1,when:i*.05,pan,rv:.4}))},
+  holo(k,ty,f,pan){ // sci-fi HUD: sonar for assets, laser + metal for malware
+    if(ty==='b'){osc(f*2,.22,{v:.12,pan,rv:.3});osc(f*2,.18,{v:.04,when:.11,pan:-pan,rv:.4});return}
+    if(ty==='o'){osc(f*3,.16,{type:'sawtooth',v:.06,slide:.25,pan,rv:.3});[2.76,5.4,8.9].forEach((m,i)=>osc(f*m,.25-i*.05,{v:.05,pan,rv:.4}));osc(90,.12,{v:.22,slide:.6,pan,rv:0});return}
+    if(ty==='g'){osc(f,.6,{v:.1,slide:2,att:.03,pan,rv:.6});osc(f*1.5,.6,{v:.07,slide:2,att:.03,when:.05,pan:-pan,rv:.6});return}
+    [1,1.33,1.5,2].forEach((m,i)=>osc(f*m*2,.3,{v:.07,when:i*.05,pan:pan+(i-1.5)*.2,rv:.6}))}
+};
+const PACK={
+  neon:{fire(){osc(220,.12,{type:'square',v:.08,slide:4,att:.002,rv:.1});osc(110,.15,{type:'triangle',v:.25,slide:.5,rv:0});hiss(.03,{v:.15,type:'highpass',f0:4000,att:.001,rv:0})},
+    pop(i){osc(1400-Math.min(i,30)*12,.035,{type:'square',v:.05,pan:PANX*.6,rv:.1})},
+    ping(){osc(2400,.025,{type:'square',v:.03,pan:PANX*.6,rv:0})},
+    free(){[0,4,7,12,16,19].forEach((s,i)=>osc(523.25*Math.pow(2,s/12),.07,{type:'square',v:.07,when:i*.045,pan:(i-2.5)*.2,rv:.3}))},
+    splash(){hiss(.12,{v:.18,type:'lowpass',f0:1500,att:.002,pan:PANX*.6,rv:.1});osc(80,.14,{type:'square',v:.05,pan:PANX*.6,rv:0})},
+    ui(){osc(1200,.03,{type:'square',v:.05,rv:0});osc(600,.04,{type:'triangle',v:.1,rv:0})}},
+  pixel:{fire(){fm(300,{ratio:1.5,idx:6,d:.22,v:.2,drop:.3,rv:.1});hiss(.05,{v:.15,type:'bandpass',f0:3000,q:3,att:.001,rv:0})},
+    pop(i){fm(900+Math.random()*900,{ratio:3.1,idx:5,d:.04,v:.06,pan:PANX*.6,rv:.05})},
+    ping(){hiss(.02,{v:.1,type:'bandpass',f0:5000,q:10,pan:PANX*.6,rv:0})},
+    free(){[0,7,12,19].forEach((s,i)=>fm(659.25*Math.pow(2,s/12),{ratio:3.5,idx:2,d:.4,v:.1,when:i*.06,pan:(i-1.5)*.3,rv:.4}))},
+    splash(){glitch(.22,PANX*.6,.1);osc(70,.2,{type:'square',v:.05,slide:.6,rv:0})},
+    ui(){fm(1000,{ratio:2.5,idx:3,d:.05,v:.08,rv:0})}},
+  holo:{fire(){osc(130,.3,{v:.35,slide:.35,att:.003,rv:.1});hiss(.3,{v:.1,type:'bandpass',f0:400,f1:4000,q:2,att:.01,rv:.3})},
+    pop(i){osc(500*Math.pow(2,Math.min(i,24)/24),.07,{v:.1,slide:1.6,att:.002,pan:PANX*.6,rv:.3})},
+    ping(){osc(3000,.05,{v:.03,pan:PANX*.6,rv:.3})},
+    free(){[0,5,7,12].forEach((s,i)=>osc(659.25*Math.pow(2,s/12),.5,{v:.09,when:i*.07,pan:(i-1.5)*.3,rv:.7}))},
+    splash(){osc(60,.3,{v:.2,slide:.7,att:.01,pan:PANX*.6,rv:.2});hiss(.25,{v:.06,type:'lowpass',f0:800,pan:PANX*.6,rv:.3})},
+    ui(){osc(1760,.05,{v:.06,rv:.2});osc(880,.07,{v:.08,rv:.1})}}
+};
 // short bit-crushed noise stutter: the sound of malicious code breaking apart
 function glitch(d,pan=0,v=.09){for(let i=0;i<4;i++){const w=i*d/4;hiss(d/5,{v,when:w,type:'bandpass',f0:800+Math.random()*4000,q:6,att:.001,pan,rv:.1});if(i%2)osc(200+Math.random()*1800,d/6,{type:'square',v:v*.35,when:w,pan,rv:0})}}
 const sfx={
@@ -349,6 +398,8 @@ function suckSound(on){if(!on||!AC||!save.snd){stopSuck();return}
 function stopSuck(){if(!SUCK)return;const t=AC.currentTime;SUCK.g.gain.cancelScheduledValues(t);SUCK.g.gain.setTargetAtTime(.0001,t,.05);SUCK.og.gain.cancelScheduledValues(t);SUCK.og.gain.setTargetAtTime(.0001,t,.05);
   SUCK.s.stop(t+.3);SUCK.o.stop(t+.3);SUCK=null}
 
+const SFX0={};for(const k of ['fire','pop','ping','free','splash','ui'])SFX0[k]=sfx[k];
+function applyPack(){for(const k in SFX0)sfx[k]=(PACK[STY]&&PACK[STY][k])||SFX0[k]}applyPack();
 /* ---------- worlds: one power and one sky per ten lakes ---------- */
 const WORLDS=[
   {name:'Phishing',power:'aim',peg:'g',pw:2,label:'Threat Intel',em:'mail',
@@ -537,10 +588,40 @@ function mkPeg(t,lit){
     icon(g,t,m,R,lit?c[2]+'dd':air?'#e4ecf8ee':t==='b'?'#24324ee0':'#ffffffee');
     if(!air){g.fillStyle='#ffffff90';g.beginPath();g.ellipse(m-R*.4,m-R*.5,R*.2,R*.1,-.6,0,7);g.fill()}
   })}
-const SPR={};for(const t in COL)SPR[t]=[mkPeg(t,0),mkPeg(t,1)];
-const PEARL=mk(120,(g,m,S)=>{const R=BR*3;let h=g.createRadialGradient(m,m,R*.6,m,m,m);h.addColorStop(0,'#c8faffcc');h.addColorStop(.4,'#36e0ff55');h.addColorStop(1,'#36e0ff00');g.fillStyle=h;g.fillRect(0,0,S,S);
-  h=g.createRadialGradient(m-R*.35,m-R*.4,1,m,m,R);h.addColorStop(0,'#fff');h.addColorStop(.5,'#c8faff');h.addColorStop(1,'#1aa8d8');g.fillStyle=h;g.beginPath();g.arc(m,m,R,0,7);g.fill();
-  g.strokeStyle='#ffffffaa';g.lineWidth=2;g.beginPath();g.arc(m,m,R-1,0,7);g.stroke()});
+// Neon: hexagon wireframe, no glow halo
+function mkNeon(t,lit){const c=COL[t],k=3;return mk(64*k,(g,m)=>{const R=PR*k*1.05,air=t==='x',col=t==='b'?'#c8d6ee':air?'#8a96ac':c[0];
+  g.beginPath();for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;g.lineTo(m+Math.cos(a)*R,m+Math.sin(a)*R)}g.closePath();
+  g.fillStyle=lit?col:air?'#0b0f18':t==='o'?'#4a0814':t==='g'?'#063a22':'#06122aee';g.fill();g.lineWidth=k*(t==='o'?2.2:1.5);g.strokeStyle=lit?'#ffffff':t==='o'?'#ff5a6a':col;g.stroke();
+  icon(g,t,m,PR*k*.95,lit?'#06122a':t==='o'?'#ffd0d6':col)})}
+// Pixel: drawn tiny then blown up without smoothing, for chunky retro pixels
+function mkPixel(t,lit){const c=COL[t],k=3,n=12,sm=document.createElement('canvas');sm.width=sm.height=n;const g=sm.getContext('2d'),m=n/2,R=5.6,air=t==='x';
+  g.fillStyle=lit?c[1]:air?'#1a1f2a':c[2];g.beginPath();g.arc(m,m,R,0,7);g.fill();g.fillStyle=lit?'#ffffff':c[0];g.beginPath();g.arc(m,m,R-1.2,0,7);g.fill();
+  g.fillStyle=lit?c[2]:air?'#c8d2e4':t==='b'?'#24324e':'#ffffff';const px=(pts)=>pts.forEach(([x,y])=>g.fillRect(m+x,m+y,1,1));
+  if(t==='o')px([[-2,-2],[1,-2],[-1,-1],[0,-1],[-1,0],[0,0],[-2,1],[1,1],[-1,1],[0,1]]);
+  else if(t==='b'){g.fillRect(m-2,m-2,4,1);g.fillRect(m-2,m+1,4,1)}
+  else if(t==='g'){g.fillRect(m-1,m-3,2,6);g.fillRect(m-3,m-1,6,2)}
+  else if(t==='p'){g.fillRect(m-1,m-3,2,6);g.fillRect(m-2,m-2,4,1);g.fillRect(m-2,m+1,4,1)}
+  else if(t==='x'){for(let i=-2;i<2;i++)g.fillRect(m+i,m-i-1,1,1)}
+  const d=g.getImageData(0,0,n,n).data;for(let i=3;i<d.length;i+=4)d[i]=d[i]>110?255:0;
+  return mk(64*k,(G,M)=>{const o=document.createElement('canvas');o.width=o.height=n;const og=o.getContext('2d'),id=og.createImageData(n,n);id.data.set(d);og.putImageData(id,0,0);
+    G.imageSmoothingEnabled=false;const S=n*k*2;G.drawImage(o,M-S/2,M-S/2,S,S)})}
+// Holo: glassy sphere with a thin HUD reticle instead of a glow
+function mkHolo(t,lit){const c=COL[t],k=3;return mk(64*k,(g,m)=>{const R=PR*k,air=t==='x';
+  const b=g.createRadialGradient(m-R*.3,m-R*.35,R*.05,m,m,R);
+  if(lit){b.addColorStop(0,'#ffffff');b.addColorStop(.35,c[1]);b.addColorStop(1,c[0])}else{b.addColorStop(0,air?c[1]:c[0]+'');b.addColorStop(.6,air?c[0]:c[0]+'cc');b.addColorStop(1,c[2])}
+  g.fillStyle=b;g.beginPath();g.arc(m,m,R,0,7);g.fill();
+  if(t!=='b'&&!air){g.strokeStyle=lit?'#ffffff':c[1];g.lineWidth=k*.8;g.beginPath();g.arc(m,m,R+k*2.2,0,7);g.setLineDash([k*3,k*2.2]);g.stroke();g.setLineDash([])}
+  icon(g,t,m,R,lit?c[2]+'dd':air?'#e4ecf8ee':t==='b'?'#24324ee0':'#ffffffee');
+  g.fillStyle='#ffffff80';g.beginPath();g.ellipse(m-R*.38,m-R*.48,R*.2,R*.09,-.6,0,7);g.fill()})}
+const SPR={};
+let PEARL;
+function buildSprites(){const f=STY==='neon'?mkNeon:STY==='pixel'?mkPixel:mkHolo;for(const t in COL)SPR[t]=[f(t,0),f(t,1)];
+  PEARL=mk(120,(g,m)=>{const R=BR*3;
+    if(STY==='neon'){g.fillStyle='#ffffff';g.beginPath();g.arc(m,m,R*.62,0,7);g.fill();g.strokeStyle='#36e0ff';g.lineWidth=4;g.beginPath();g.arc(m,m,R,0,7);g.stroke()}
+    else if(STY==='pixel'){g.imageSmoothingEnabled=false;g.fillStyle='#36e0ff';const p=R/3;for(let y=-3;y<3;y++)for(let x=-3;x<3;x++)if(Math.abs(x+.5)+Math.abs(y+.5)<3.6)g.fillRect(m+x*p,m+y*p,p,p);g.fillStyle='#ffffff';g.fillRect(m-p,m-p,p*2,p*2)}
+    else{const h=g.createRadialGradient(m-R*.35,m-R*.4,1,m,m,R);h.addColorStop(0,'#fff');h.addColorStop(.5,'#c8faff');h.addColorStop(1,'#1aa8d8');g.fillStyle=h;g.beginPath();g.arc(m,m,R,0,7);g.fill();
+      g.strokeStyle='#ffffffaa';g.lineWidth=2;g.beginPath();g.arc(m,m,R+5,0,7);g.stroke()}})}
+buildSprites();
 const STREAK=mk(64,(g,m,S)=>{const h=g.createLinearGradient(0,0,0,S);h.addColorStop(0,'#ffffffff');h.addColorStop(1,'#ffffff00');g.fillStyle=h;g.fillRect(0,0,S,S);
   g.globalCompositeOperation='destination-in';const w=g.createLinearGradient(0,0,S,0);w.addColorStop(0,'#fff0');w.addColorStop(.5,'#ffff');w.addColorStop(1,'#fff0');g.fillStyle=w;g.fillRect(0,0,S,S)});
 const tint={};function streak(c){return tint[c]||(tint[c]=mk(64,(g,m,S)=>{g.drawImage(STREAK,0,0);g.globalCompositeOperation='source-in';g.fillStyle=c;g.fillRect(0,0,S,S)}))}
@@ -623,8 +704,8 @@ function draw(){
   const X=ctx;X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;X.globalCompositeOperation='source-over';if(bg)X.drawImage(bg,0,0);
   const wy=oy+WATER*sc,AU=aurora(WD.aur);
   X.setTransform(dpr,0,0,dpr,0,0);X.globalCompositeOperation='lighter';
-  X.globalAlpha=Math.min(1,.3+.1*Math.sin(AT*.31)+hype*.45);X.drawImage(AU,-cw*.25+Math.sin(AT*.07+hype)*cw*.12,-ch*.02,cw*1.5,ch*.42);
-  X.globalAlpha=Math.min(1,.16+.08*Math.sin(AT*.23+2)+hype*.3);X.drawImage(AU,-cw*.1-Math.sin(AT*.05)*cw*.15,ch*.1,cw*1.4,ch*.36);
+  if(STY==='holo'){  X.globalAlpha=Math.min(1,.3+.1*Math.sin(AT*.31)+hype*.45);X.drawImage(AU,-cw*.25+Math.sin(AT*.07+hype)*cw*.12,-ch*.02,cw*1.5,ch*.42);
+  X.globalAlpha=Math.min(1,.16+.08*Math.sin(AT*.23+2)+hype*.3);X.drawImage(AU,-cw*.1-Math.sin(AT*.05)*cw*.15,ch*.1,cw*1.4,ch*.36);}
   X.fillStyle=WD.glint;for(const s of twinkle){const a=.5+.5*Math.sin(AT*s.v*(1+hype*2)+s.p);X.globalAlpha=a*a*.7;X.fillRect(s.x-s.s/2,s.y-s.s/2,s.s,s.s)}
   for(const l of rackLeds){const a=Math.sin(AT*l.v+l.p)>(-.2+hype*.6)?1:.15;X.globalAlpha=a*.9;X.fillStyle=l.c;X.fillRect(l.x,l.y,3*sc,2*sc)}
   // falling bits of data
@@ -685,7 +766,8 @@ function draw(){
     if(p.boss&&!p.lit){X.globalCompositeOperation='lighter';X.globalAlpha=.35+.2*Math.sin(AT*4);X.drawImage(glow('#ff3b4e'),p.x-50,p.y-50,100,100);X.globalAlpha=1;X.globalCompositeOperation='source-over'}}
   X.globalCompositeOperation='lighter';
   for(const p of pegs){if(p.gone||p.lit||p.t==='b'||p.t==='x'||p.cloak)continue;const a=.5+.5*Math.sin(AT*2.6+p.x*.05+p.y*.03);
-    X.globalAlpha=.07+.08*a+(p.t===WD.peg?.08:0);const k=15+a*3+(p.t===WD.peg?4:0);X.drawImage(glow(COL[p.t][0]),p.x-k,p.y-k,k*2,k*2);
+    if(STY==='holo'&&p.t==='o'){X.globalAlpha=.5+.3*a;X.strokeStyle=COL.o[0];X.lineWidth=1.2;const r0=PR+5,sp=AT*1.5+p.x;X.beginPath();for(let i=0;i<3;i++){X.moveTo(p.x+Math.cos(sp+i*2.094)*r0,p.y+Math.sin(sp+i*2.094)*r0);X.arc(p.x,p.y,r0,sp+i*2.094,sp+i*2.094+.9)}X.stroke()}
+    else if(STY==='neon'&&p.t==='o'){X.globalAlpha=.25+.35*a;X.strokeStyle=COL.o[0];X.lineWidth=1;const R=PR*1.05+3+a*2;X.beginPath();for(let i=0;i<6;i++){const an=Math.PI/6+i*Math.PI/3;X.lineTo(p.x+Math.cos(an)*R,p.y+Math.sin(an)*R)}X.closePath();X.stroke()}
     if(p.t==='p'||p.t===WD.peg){X.globalAlpha=.9;X.fillStyle='#fff';for(let i=0;i<3;i++){const an=AT*2.2+i*2.094;X.fillRect(p.x+Math.cos(an)*14-1,p.y+Math.sin(an)*14-1,2,2)}}}
   X.globalAlpha=1;X.globalCompositeOperation='source-over';
   // ransomware shell (hits left) and worm halo
@@ -695,7 +777,7 @@ function draw(){
       const ly=p.y-(p.r||PR)-9;X.fillStyle='#ffd6dc';X.fillRect(p.x-3,ly,6,4.5);X.strokeStyle='#ffd6dc';X.lineWidth=1.4;X.beginPath();X.arc(p.x,ly,2.2,Math.PI,0);X.stroke()}
     if(p.worm){const k=.5+.5*Math.sin(AT*5+p.x);X.globalAlpha=.35+.4*k;X.strokeStyle='#ff6a7a';X.lineWidth=1.5;X.setLineDash([3,3]);X.lineDashOffset=-AT*20;X.beginPath();X.arc(p.x,p.y,PR+5+k*3,0,7);X.stroke();X.setLineDash([])}}
   X.globalCompositeOperation='lighter';
-  for(const r of rings){X.globalAlpha=Math.max(0,r.l)*.5;X.strokeStyle=r.c;X.lineWidth=.6+2.4*r.l;X.beginPath();if(r.flat)X.ellipse(r.x,r.y,r.r,r.r*.16,0,0,7);else X.arc(r.x,r.y,r.r,0,7);X.stroke()}
+  for(const r of rings){X.globalAlpha=Math.max(0,r.l)*.5;X.strokeStyle=r.c;X.lineWidth=.6+2.4*r.l;X.beginPath();if(r.flat)X.ellipse(r.x,r.y,r.r,r.r*.16,0,0,7);else if(STY==='neon'){for(let i=0;i<6;i++){const an=Math.PI/6+i*Math.PI/3;X.lineTo(r.x+Math.cos(an)*r.r,r.y+Math.sin(an)*r.r)}X.closePath()}else if(STY==='pixel'){X.rect(r.x-r.r,r.y-r.r,r.r*2,r.r*2)}else X.arc(r.x,r.y,r.r,0,7);X.stroke()}
   X.globalAlpha=1;X.globalCompositeOperation='source-over';
 
   // aim guide: dots that flow along the predicted path
@@ -728,20 +810,24 @@ function draw(){
 
   // particles
   X.globalCompositeOperation='lighter';
-  for(const p of parts){const k=p.z*(1.3+p.l*2);X.globalAlpha=Math.min(.85,p.l*1.3);X.drawImage(glow(p.c),p.x-k,p.y-k,k*2,k*2)}
+  if(STY==='neon'){X.lineCap='round';for(const p of parts){X.globalAlpha=Math.min(1,p.l*1.4);X.strokeStyle=p.c;X.lineWidth=1.2+p.z*.4;X.beginPath();X.moveTo(p.x,p.y);X.lineTo(p.x-p.vx*.035-.5,p.y-p.vy*.035);X.stroke()}}
+  else if(STY==='pixel'){X.globalCompositeOperation='source-over';for(const p of parts){X.globalAlpha=Math.min(1,p.l*1.6);X.fillStyle=p.c;const k=Math.max(1.5,Math.round(p.z*1.3*(.4+p.l)));X.fillRect(Math.round(p.x)-k/2,Math.round(p.y)-k/2,k,k)}}
+  else for(const p of parts){X.globalAlpha=Math.min(.9,p.l*1.3);X.fillStyle=p.c;const k=p.z*(.6+p.l*.9);X.beginPath();X.moveTo(p.x,p.y-k);X.lineTo(p.x+k*.6,p.y);X.lineTo(p.x,p.y+k);X.lineTo(p.x-k*.6,p.y);X.fill()}
   X.globalAlpha=1;X.globalCompositeOperation='source-over';
   // pearls and their light trails
   X.globalCompositeOperation='lighter';const tc=trailCol();
   for(const o of orbs){if(!(finale||o.y<WATER+4))continue;const tg=glow(tc),n=o.trail.length;
+    if(STY==='pixel'){X.globalCompositeOperation='source-over';X.fillStyle=tc;for(let i=0;i<n;i+=4){const a=(i+2)/n,k=Math.round(2+a*4);X.globalAlpha=a*.9;X.fillRect(Math.round(o.trail[i])-k/2,Math.round(o.trail[i+1])-k/2,k,k)}X.globalCompositeOperation='lighter';continue}
+    if(STY==='neon')continue;
     for(let i=0;i<n;i+=2){const a=(i+2)/n,k=BR*(.6+a*1.9);X.globalAlpha=a*a*.6;X.drawImage(tg,o.trail[i]-k,o.trail[i+1]-k,k*2,k*2)}}
   X.globalAlpha=1;X.globalCompositeOperation='source-over';
   // a crisp line along the trail keeps the path readable over bright lanterns
-  X.lineCap='round';X.lineJoin='round';for(const o of orbs){const t=o.trail,n=t.length;if(n<6||!(finale||o.y<WATER+4))continue;
-    for(let i=2;i<n;i+=2){const a=i/n;X.globalAlpha=a*.7;X.strokeStyle=tc;X.lineWidth=1+a*3;X.beginPath();X.moveTo(t[i-2],t[i-1]);X.lineTo(t[i],t[i+1]);X.stroke()}}
+  X.lineCap='round';X.lineJoin='round';for(const o of orbs){const t=o.trail,n=t.length;if(n<6||!(finale||o.y<WATER+4)||STY==='pixel')continue;
+    for(let i=2;i<n;i+=2){const a=i/n;X.globalAlpha=a*(STY==='neon'?.95:.7);X.strokeStyle=tc;X.lineWidth=1+a*3;X.beginPath();X.moveTo(t[i-2],t[i-1]);X.lineTo(t[i],t[i+1]);X.stroke()}}
   X.globalAlpha=1;
   for(const o of orbs){if(!(finale||o.y<WATER+4))continue;X.fillStyle='rgba(18,8,48,.6)';X.beginPath();X.arc(o.x,o.y,BR+2.6,0,7);X.fill()}
   for(const o of orbs){if(!(finale||o.y<WATER+4))continue;const k=40*(1+o.hit*.25);X.drawImage(PEARL,o.x-k/2,o.y-k/2,k,k);
-    if(o.hit>0||o.fast){X.globalCompositeOperation='lighter';X.globalAlpha=Math.max(o.hit*.8,o.fast?.5:0);X.drawImage(glow(o.fast?'#bfefff':'#ffffff'),o.x-22,o.y-22,44,44);X.globalCompositeOperation='source-over';X.globalAlpha=1}}
+    if(STY==='holo'&&(o.hit>0||o.fast)){X.globalCompositeOperation='lighter';X.globalAlpha=Math.max(o.hit*.8,o.fast?.5:0);X.drawImage(glow(o.fast?'#bfefff':'#ffffff'),o.x-22,o.y-22,44,44);X.globalCompositeOperation='source-over';X.globalAlpha=1}}
   // score popups
   X.textAlign='center';X.lineJoin='round';X.strokeStyle='rgba(0,10,30,.9)';
   for(const p of pops){const age=(p.big?1.6:1)-p.l,s=age<.12?.5+age/.12*.7:1.2-Math.min(.2,(age-.12)*2);X.globalAlpha=Math.min(1,p.l*2.5);X.font=`700 ${p.s*s}px 'Chakra Petch',Outfit,sans-serif`;X.lineWidth=p.big?5:3.5;X.strokeText(p.t,p.x,p.y);X.fillStyle=p.c;X.fillText(p.t,p.x,p.y)}
@@ -1334,6 +1420,10 @@ $('playBtn').onclick=()=>{audio();sfx.ui();tryStart(Math.min(save.un,LEVELS.leng
 $('resumeBtn').onclick=()=>{audio();sfx.ui();paused=false;show(null)};
 $('lvList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){audio();sfx.ui();tryStart(+b.dataset.l)}});
 $('wTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){sfx.ui();tab=+b.dataset.w;grid()}});
+const styTxt=()=>$('styBtn').textContent='Style: '+STYLES[STY];styTxt();
+// switching style swaps the sound pack and the look, and plays a short preview so they can be compared by ear
+$('styBtn').onclick=()=>{const ks=Object.keys(STYLES);STY=ks[(ks.indexOf(STY)+1)%ks.length];save.style=STY;store();applyPack();buildSprites();styTxt();audio();
+  [['b',0],['b',1],['o',2],['b',3],['o',4],['o',5]].forEach(([t,k],i)=>setTimeout(()=>note(k,t),i*130));banner('Style: '+STYLES[STY],'#9ff3ff')};
 const sndTxt=()=>$('sndBtn').textContent='Sound '+(save.snd?'on':'off');sndTxt();
 $('sndBtn').onclick=()=>{save.snd=!save.snd;store();sndTxt();audio();sfx.ui()};
 $('privBtn').onclick=()=>{sfx.ui();ADS&&ADS.showPrivacy()};privTxt();
