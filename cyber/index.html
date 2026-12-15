@@ -166,7 +166,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
 .intel.newc{border-color:var(--fc)}.intel .cn{font-family:var(--tech);font-size:17px;color:var(--fc)}.intel i{opacity:.75}
 #gauge span,#gauge em{display:none}#gauge.x2 b{background:linear-gradient(0deg,#ffcc1a,#fff4b0)}
 #gauge{position:absolute;z-index:3;width:12px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;transition:opacity .3s}
-#gauge div{flex:1;width:10px;border-radius:9px;background:rgba(255,255,255,.1);border:1px solid rgba(54,224,255,.3);overflow:hidden;display:flex;align-items:flex-end}
+#gauge div{flex:1;width:6px;border-radius:9px;background:rgba(255,255,255,.1);border:1px solid rgba(54,224,255,.3);overflow:hidden;display:flex;align-items:flex-end}
 #gauge b{display:block;width:100%;height:100%;background:linear-gradient(0deg,#36e0ff,#3dffa0 70%,#d8ff7a);transform-origin:50% 100%;transform:scaleY(0);transition:transform .25s cubic-bezier(.2,.9,.3,1);border-radius:9px}
 #gauge i{font-style:normal;font-family:var(--tech);font-weight:700;font-size:11px;color:#0a2a2a;background:#3dffa0;border-radius:8px;padding:2px 5px;white-space:nowrap;text-align:center;line-height:1.1}
 #gauge span{font-family:var(--tech);font-size:11px;font-weight:700;color:#bff8ff;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1528,7 +1528,7 @@ function resize(){cw=app.clientWidth;ch=app.clientHeight;if(!cw||!ch)return;dpr=
   // the board and the free-packet gauge on its right side are centred together
   sc=Math.min(cw/W,avail/H);ox=(cw-W*sc)/2;oy=top;
   // free-packet gauge sits inside the board, glued to the bottom right corner
-  const g=$('gauge');g.style.left=(ox+W*sc-15*sc-6)+'px';g.style.top=(oy+H*sc*.62)+'px';g.style.height=(H*sc*.3)+'px';buildBg()}
+  const g=$('gauge');g.style.left=(ox+W*sc-15*sc-6)+'px';g.style.top=(oy+H*sc*.74)+'px';g.style.height=(H*sc*.18)+'px';buildBg()}
 new ResizeObserver(resize).observe(app);
 // a live lake behind the title screen
 DBG.noIntro=1;startLevel(Math.min(save.un,LEVELS.length)-1);DBG.noIntro=0;resize();paused=true;state='menu';bq.length=0;$('banner').classList.remove('go');hint(null);openMenu();livesUI();
