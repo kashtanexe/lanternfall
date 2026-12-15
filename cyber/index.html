@@ -297,7 +297,15 @@ function bell(f,{v=.15,when=0,pan=0,d=1,rv=.16,bright=1,parts=4,tick=1}={}){
     o.connect(og);og.connect(g);o.start(t);o.stop(t+dn+.03)}
   if(tick)hiss(.012,{v:Math.min(.08,v*.3*bright),when,type:'highpass',f0:7000,att:.001,pan,rv:0})}
 // older calls to the mallet now ring the bell, so every musical cue shares one instrument
-function mallet(f,{v=.2,when=0,pan=0,d=.55,rv=.25,bright=1}={}){bell(f,{v:v*.8,when,pan,d:Math.max(.7,d*1.5),rv:Math.min(.3,rv*.6),bright})}
+// every sound except node hits: a warm analog synth (detuned saws + sub through a sweeping low-pass), so only hits ring like bells
+function synth(f,{v=.15,when=0,pan=0,d=.6,rv=.16,bright=1,parts=3,tick=1}={}){
+  if(!on())return;const t=AC.currentTime+when,lp=AC.createBiquadFilter(),g=AC.createGain(),dd=Math.min(d,1.6);
+  lp.type='lowpass';lp.Q.value=4;lp.frequency.setValueAtTime(Math.min(9000,f*5*bright),t);lp.frequency.exponentialRampToValueAtTime(Math.max(200,f*1.1),t+dd*.7);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v*.55,t+.006);g.gain.exponentialRampToValueAtTime(v*.3,t+dd*.25);g.gain.exponentialRampToValueAtTime(.0001,t+dd);
+  lp.connect(g);out(g,t,pan,rv);
+  const vs=[['sawtooth',-8],['sawtooth',8]];if(parts>2)vs.push(['sine',0,.5]);
+  for(const [ty,dt,m] of vs){const o=AC.createOscillator();o.type=ty;o.frequency.value=f*(m||1);o.detune.value=dt;if(m){const og=AC.createGain();og.gain.value=1.4;o.connect(og);og.connect(lp)}else o.connect(lp);o.start(t);o.stop(t+dd+.05)}}
+function mallet(f,{v=.2,when=0,pan=0,d=.55,rv=.25,bright=1}={}){synth(f,{v:v*.8,when,pan,d:Math.max(.7,d*1.5),rv:Math.min(.3,rv*.6),bright})}
 // C major pentatonic, rising with every lantern lit in a shot
 const PENTA=[0,2,4,7,9];
 const pf=k=>261.63*Math.pow(2,(PENTA[k%5]+12*Math.min(3,Math.floor(k/5)))/12);
@@ -337,11 +345,11 @@ const NOTE={
 const PACK={
   // launch: a neutral soft thup with a breath of air, no pitch to speak of
   holo:{fire(){osc(140,.11,{v:.3,slide:.5,att:.003,rv:0});hiss(.14,{v:.13,type:'bandpass',f0:650,f1:1900,q:.7,att:.02,rv:.06})},
-    pop(i){bell(2093*Math.pow(2,[0,2,4,7,9][i%5]/12),{v:.1,pan:PANX*.6,d:.3,parts:2,tick:0,rv:.1})},
-    ping(){bell(2637,{v:.1,pan:PANX*.6,d:.25,parts:2,rv:.08})},
-    free(){[0,4,7,12,16].forEach((s,i)=>bell(523.25*Math.pow(2,s/12),{v:.12,when:i*.06,pan:(i-2)*.25,d:1.1,rv:.26}))},
-    splash(){const p=PANX*.6;bell(196,{v:.075,d:.8,pan:p,tick:0,parts:2});bell(146.83,{v:.075,when:.1,d:.9,pan:p,tick:0,parts:2});hiss(.16,{v:.04,type:'lowpass',f0:600,pan:p,rv:.1})},
-    ui(){bell(1568,{v:.13,d:.28,parts:2,rv:.08})}}
+    pop(i){synth(2093*Math.pow(2,[0,2,4,7,9][i%5]/12),{v:.1,pan:PANX*.6,d:.3,parts:2,tick:0,rv:.1})},
+    ping(){synth(2637,{v:.1,pan:PANX*.6,d:.25,parts:2,rv:.08})},
+    free(){[0,4,7,12,16].forEach((s,i)=>synth(523.25*Math.pow(2,s/12),{v:.12,when:i*.06,pan:(i-2)*.25,d:1.1,rv:.26}))},
+    splash(){const p=PANX*.6;synth(196,{v:.075,d:.8,pan:p,tick:0,parts:2});synth(146.83,{v:.075,when:.1,d:.9,pan:p,tick:0,parts:2});hiss(.16,{v:.04,type:'lowpass',f0:600,pan:p,rv:.1})},
+    ui(){synth(1568,{v:.13,d:.28,parts:2,rv:.08})}}
 };
 // short bit-crushed noise stutter: the sound of malicious code breaking apart
 function glitch(d,pan=0,v=.09){for(let i=0;i<4;i++){const w=i*d/4;hiss(d/5,{v,when:w,type:'bandpass',f0:800+Math.random()*4000,q:6,att:.001,pan,rv:.1});if(i%2)osc(200+Math.random()*1800,d/6,{type:'square',v:v*.35,when:w,pan,rv:0})}}
@@ -366,10 +374,10 @@ const sfx={
   // last threat down: swell, access-granted arpeggio, warm chord
   // victory: a quick rising bell fanfare, then a ringing major chord with a soft sine swell under it and a few high sparkles
   win(){const C=523.25,st=[0,4,7,12,16,19,24];
-    st.forEach((x,i)=>bell(C*Math.pow(2,x/12),{v:.16,when:i*.06,pan:(i-3)*.2,d:.9,rv:.25,bright:1.1}));
-    [0,4,7,12].forEach((x,i)=>bell(C*Math.pow(2,x/12),{v:.13,when:.5+i*.008,pan:(i-1.5)*.35,d:2.4,rv:.35}));
+    st.forEach((x,i)=>synth(C*Math.pow(2,x/12),{v:.16,when:i*.06,pan:(i-3)*.2,d:.9,rv:.25,bright:1.1}));
+    [0,4,7,12].forEach((x,i)=>synth(C*Math.pow(2,x/12),{v:.13,when:.5+i*.008,pan:(i-1.5)*.35,d:2.4,rv:.35}));
     osc(130.81,2.2,{v:.12,att:.35,when:.45,rv:.2});osc(196,2,{v:.06,att:.4,when:.5,rv:.25});
-    for(let i=0;i<6;i++)bell(C*4*Math.pow(2,[0,4,7,9,12,16][i]/12),{v:.04,when:.75+i*.11,pan:(Math.random()-.5)*1.4,d:.6,rv:.4,tick:0})},
+    for(let i=0;i<6;i++)synth(C*4*Math.pow(2,[0,4,7,9,12,16][i]/12),{v:.04,when:.75+i*.11,pan:(Math.random()-.5)*1.4,d:.6,rv:.4,tick:0})},
   bin(){[0,2,4,7,9,12].forEach((s,i)=>mallet(392*Math.pow(2,s/12),{v:.13,when:i*.05,pan:(i-2.5)*.2,rv:.5}));osc(98,.6,{v:.2,slide:.7,rv:.2})},
   // fireworks: far-off thump and crackle
   boom(){const pan=(Math.random()-.5)*1.4;osc(70+Math.random()*30,.5,{v:.24,slide:.5,att:.004,pan,rv:.5});
@@ -411,16 +419,16 @@ const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 Object.assign(sfx,{
   multi(m){const base=[0,0,392,440,0,523.25,0,0,0,0,659.25][m]||523.25;hiss(.5,{v:.1,f0:500,f1:7000,q:1,att:.3,rv:.3});
     [0,4,7,12].forEach((s,i)=>mallet(base*Math.pow(2,s/12),{v:.14,when:.25+i*.05,pan:(i-1.5)*.3,rv:.5}));osc(base/4,.7,{v:.2,when:.25,att:.01,rv:.2})},
-  milestone(n){const k=Math.min(5,Math.floor(n/10));[0,7,12,16].forEach((s,i)=>bell(587.33*Math.pow(2,(s+k)/12),{v:.09,when:i*.04,pan:(i-1.5)*.3,d:.9,parts:3,rv:.28}))},
+  milestone(n){const k=Math.min(5,Math.floor(n/10));[0,7,12,16].forEach((s,i)=>synth(587.33*Math.pow(2,(s+k)/12),{v:.09,when:i*.04,pan:(i-1.5)*.3,d:.9,parts:3,rv:.28}))},
   power(){hiss(.45,{v:.08,f0:500,f1:6000,q:2,att:.08,rv:.4});[0,7,12,19].forEach((s,i)=>mallet(392*Math.pow(2,s/12),{v:.12,when:.04+i*.06,pan:(i-1.5)*.3,rv:.55}))},
-  split(n){const f=660*Math.pow(2,Math.min(n,12)/12),p=PANX*.6;bell(f,{v:.1,pan:p,d:.6,parts:3,rv:.22});bell(f*1.5,{v:.08,when:.05,pan:-p,d:.7,parts:3,rv:.22})},
+  split(n){const f=660*Math.pow(2,Math.min(n,12)/12),p=PANX*.6;synth(f,{v:.1,pan:p,d:.6,parts:3,rv:.22});synth(f*1.5,{v:.08,when:.05,pan:-p,d:.7,parts:3,rv:.22})},
   floor(hp){const f=[1568,1318,1175,1047,880,784][hp]||784;mallet(f,{v:.18,d:.5,pan:PANX*.6,rv:.5,bright:1.6});osc(120,.18,{v:.25,slide:.5,att:.002,rv:.1});
     if(hp<3)hiss(.12,{v:.08,type:'highpass',f0:3500,att:.001,pan:PANX*.6,rv:.2})},
-  shatter(){for(let i=0;i<9;i++)bell(1800+Math.random()*2600,{v:.045,when:i*.025,pan:(Math.random()-.5)*1.6,d:.3+Math.random()*.4,parts:2,tick:0,rv:.3});hiss(.5,{v:.16,type:'highpass',f0:2500,att:.002,rv:.3});osc(90,.4,{v:.25,slide:.5,rv:.2})},
+  shatter(){for(let i=0;i<9;i++)synth(1800+Math.random()*2600,{v:.045,when:i*.025,pan:(Math.random()-.5)*1.6,d:.3+Math.random()*.4,parts:2,tick:0,rv:.3});hiss(.5,{v:.16,type:'highpass',f0:2500,att:.002,rv:.3});osc(90,.4,{v:.25,slide:.5,rv:.2})},
   firework(){osc(900,.35,{v:.06,slide:2.2,att:.05,rv:.3,type:'triangle'});osc(60,.6,{v:.4,slide:.5,att:.003,when:.3,rv:.4});hiss(.9,{v:.22,type:'lowpass',f0:3000,f1:300,att:.002,when:.3,rv:.5});
     for(let i=0;i<10;i++)hiss(.04,{v:.05,type:'highpass',f0:5000,when:.45+Math.random()*.7,pan:(Math.random()-.5)*1.6,rv:.3})},
-  crackle(){hiss(.04,{v:.05,type:'highpass',f0:4500,pan:PANX*.6,rv:.15});bell(2200+Math.random()*1400,{v:.025,pan:PANX*.6,d:.2,parts:1,tick:0,rv:.2})},
-  empty(){bell(440,{v:.09,d:.5,parts:2,tick:0});bell(329.63,{v:.09,when:.11,d:.6,parts:2,tick:0})},
+  crackle(){hiss(.04,{v:.05,type:'highpass',f0:4500,pan:PANX*.6,rv:.15});synth(2200+Math.random()*1400,{v:.025,pan:PANX*.6,d:.2,parts:1,tick:0,rv:.2})},
+  empty(){synth(440,{v:.09,d:.5,parts:2,tick:0});synth(329.63,{v:.09,when:.11,d:.6,parts:2,tick:0})},
   // hitmarker: the short sharp tick of a hit that did not break the shell yet
   hit(){const p=PANX*.6;hiss(.03,{v:.32,type:'highpass',f0:4500,q:.7,att:.001,pan:p,rv:.05});osc(2600,.035,{type:'square',v:.05,pan:p,rv:0});osc(140,.06,{v:.2,slide:.6,att:.001,pan:p,rv:0})},
   kill(){const p=PANX*.6;sfx.hit();hiss(.04,{v:.3,type:'highpass',f0:3500,when:.06,att:.001,pan:p,rv:.1});osc(1900,.05,{type:'square',v:.05,when:.06,pan:p,rv:.1});glitch(.2,p,.1)},
@@ -429,7 +437,7 @@ Object.assign(sfx,{
     osc(1800,.025,{type:'square',v:.012,when:.07,pan:p,rv:0});osc(1300,.025,{type:'square',v:.01,when:.1,pan:p,rv:0})},
   thud(){const p=PANX*.6;osc(90,.09,{v:.18,slide:.7,att:.001,pan:p,rv:.05});hiss(.03,{v:.08,type:'lowpass',f0:900,pan:p,rv:0})},
   worm(){glitch(.35,PANX*.6,.08);osc(300,.4,{type:'sawtooth',v:.04,slide:1.8,att:.02,rv:.3})},
-  burst(){hiss(.5,{v:.09,f0:400,f1:7000,q:1.5,att:.25,rv:.3});osc(110,.5,{v:.12,slide:2,att:.05,rv:.1});[0,7,12,19,24].forEach((s,i)=>bell(440*Math.pow(2,s/12),{v:.1,when:.32+i*.045,pan:(i-2)*.25,d:.9,parts:3,rv:.26}))},
+  burst(){hiss(.5,{v:.09,f0:400,f1:7000,q:1.5,att:.25,rv:.3});osc(110,.5,{v:.12,slide:2,att:.05,rv:.1});[0,7,12,19,24].forEach((s,i)=>synth(440*Math.pow(2,s/12),{v:.1,when:.32+i*.045,pan:(i-2)*.25,d:.9,parts:3,rv:.26}))},
   star(i){mallet(783.99*Math.pow(2,[0,4,7][i]/12),{v:.2,d:.9,rv:.6,bright:1.3});hiss(.4,{v:.05,f0:4000,f1:9000,rv:.5,att:.05})}
 });
 // the pull: a held, breathy whoosh that rises while active
@@ -1528,7 +1536,7 @@ function resize(){cw=app.clientWidth;ch=app.clientHeight;if(!cw||!ch)return;dpr=
   // the board and the free-packet gauge on its right side are centred together
   sc=Math.min(cw/W,avail/H);ox=(cw-W*sc)/2;oy=top;
   // free-packet gauge sits inside the board, glued to the bottom right corner
-  const g=$('gauge');g.style.left=(ox+(W-11)*sc-6)+'px';g.style.top=(oy+H*sc*.6)+'px';g.style.height=(H*sc*.32)+'px';buildBg()}
+  const g=$('gauge');g.style.left='auto';g.style.right='calc(var(--sr) + 3px)';g.style.top=(oy+H*sc*.6)+'px';g.style.height=(H*sc*.32)+'px';buildBg()}
 new ResizeObserver(resize).observe(app);
 // a live lake behind the title screen
 DBG.noIntro=1;startLevel(Math.min(save.un,LEVELS.length)-1);DBG.noIntro=0;resize();paused=true;state='menu';bq.length=0;$('banner').classList.remove('go');hint(null);openMenu();livesUI();
