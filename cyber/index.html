@@ -597,7 +597,8 @@ function genLevel(i){
   [[k%2?320:120,300],[k%2?120:320,470]].forEach(([x,y])=>{const q=near(x,y);if(q)q.role='g'});
   // black air-gaps: none before level 5, then 1 to 3, low on the board and spaced apart so they never wall off a shot
   const nB=k<4?0:Math.min(3,k-3),bl=[];
-  for(const q of free().sort((a,b)=>b.y-a.y)){if(bl.length>=nB)break;if(q.y<420)break;if(bl.every(o=>Math.hypot(o.x-q.x,o.y-q.y)>110)){q.role='x';bl.push(q)}}
+  const reds0=st.filter(p=>p.role==='o'),guard=q=>reds0.filter(r=>r.y>q.y+8&&Math.hypot(r.x-q.x,r.y-q.y)<60).length;
+  for(const q of free().filter(q=>q.y>230&&q.y<560).sort((a,b)=>guard(b)-guard(a)||Math.abs(a.y-400)-Math.abs(b.y-400))){if(bl.length>=nB)break;if(bl.every(o=>Math.hypot(o.x-q.x,o.y-q.y)>110)){q.role='x';bl.push(q)}}
   pegs=[...st,...pegs];
   // the world's own threat appears from level 2 and grows: 1, then 2 from level 5, 3 from level 8
   const spec=WSPEC[w],nS=k===0?0:k<=3?1:k<=6?2:3,reds=pegs.filter(p=>p.role==='o'&&!p.m);
@@ -1196,7 +1197,7 @@ function stepWorld(gdt){
 
 function update(dt){
   // slow motion when a pearl is about to light the last ember
-  if(state==='fly'&&!won&&oLeft===1&&orbs.length){const tgt=pegs.find(p=>p.t==='o'&&!p.lit);let w=null;if(tgt)for(const o of orbs)if(willHit(o,tgt)){w=o;break}
+  if(state==='fly'&&!won&&oLeft===1&&orbs.length){const tgt=pegs.find(p=>p.t==='o'&&!p.lit);let w=null;if(tgt)for(const o of orbs){const dx=tgt.x-o.x,dy=tgt.y-o.y,d=Math.hypot(dx,dy);if(d<(slow?125:95)&&(slow||d<50||dx*o.vx+dy*o.vy>0)){w=o;break}} // zoom as soon as a packet gets close to the last threat
     if(w&&!slow){slow=true;camX=w.x;camY=w.y}if(w)slowOrb=w;if(!w&&slow&&slowHold<=0)slow=false;if(w)tgt.pulse=Math.max(tgt.pulse,.5)}
   if(slowHold>0){slowHold-=dt;if(slowHold<=0)slow=false}
   ts+=((slow?.18:1)-ts)*Math.min(1,dt*(slow?10:4));zoom+=((slow?1.9:1)-zoom)*Math.min(1,dt*5);
