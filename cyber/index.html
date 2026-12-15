@@ -952,7 +952,7 @@ function chainUI(){const c=$('chain');if(hits<3||state!=='fly'){if(chainShown){c
 
 /* ---------- physics ---------- */
 function movePegs(h){for(const p of pegs){if(!p.m)continue;const q=mpos(p.m,T);p.vx=(q.x-p.x)/h;p.vy=(q.y-p.y)/h;p.x=q.x;p.y=q.y}}
-function integrate(b,h){b.vy+=G*h;const s=Math.hypot(b.vx,b.vy),mx=b.fast?1150:900;if(s>mx){b.vx*=mx/s;b.vy*=mx/s}b.x+=b.vx*h;b.y+=b.vy*h;
+function integrate(b,h){b.vy+=G*h;const s=Math.hypot(b.vx,b.vy),mx=b.fast?1300:900;if(s>mx){b.vx*=mx/s;b.vy*=mx/s}b.x+=b.vx*h;b.y+=b.vy*h;
   if(b.x<BR){b.x=BR;b.vx=Math.abs(b.vx)*.9}if(b.x>W-BR){b.x=W-BR;b.vx=-Math.abs(b.vx)*.9}if(b.y<BR){b.y=BR;b.vy=Math.abs(b.vy)*.9}}
 function collide(b,list,rad,cb){
   for(const p of list){if(p.gone)continue;const dx=b.x-p.x,dy=b.y-p.y,rr=BR+(p.r||rad),d2=dx*dx+dy*dy;if(d2>=rr*rr)continue;
@@ -1167,7 +1167,8 @@ function popPeg(p,i){p.gone=true;burst(p.x,p.y,COL[p.t][1],7,100);ringAt(p.x,p.y
 function splash(x){PANX=(x-W/2)/(W/2);sfx.splash();for(let i=0;i<12;i++){const a=-Math.PI/2+(Math.random()-.5)*1.2,v=60+Math.random()*150;parts.push({x,y:WATER,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,d:.35+Math.random()*.3,c:i%3?WD.glint:'#ff5a6a',z:1.2+Math.random()*1.4,g:1})}
   rings.push({x,y:WATER+1,r:4,vr:90,l:1,d:.6,c:WD.glint,flat:1});pops.push({x,y:WATER-14,t:'DROP',l:.8,c:'#ff8a96',s:11})}
 function floorHit(o){
-  o.y=FLOORY-BR;const sp=Math.max(Math.abs(o.vy)*1.08,640);o.vy=-sp;o.vx*=1.06;o.fast=1;
+  o.y=FLOORY-BR;const sp=Math.min(1060,Math.max(Math.abs(o.vy)*1.3,930));o.vy=-sp; // firewall: a hard kick back up and across to the other side
+  {const side=Math.abs(o.x-W/2)<30?(Math.random()<.5?-1:1):Math.sign(W/2-o.x);o.vx=side*(330+Math.random()*170)}o.fast=1;
   floor.hp--;floor.flash=1;shake=Math.max(shake,6);buzz(15);PANX=(o.x-W/2)/(W/2);sfx.floor(floor.hp);
   // a crack spreads from the impact
   const cr=[];let x=o.x,y=FLOORY;for(let i=0;i<5;i++){x+=(Math.random()-.5)*36;y+=(Math.random()-.4)*4;cr.push(x,Math.max(FLOORY-4,Math.min(FLOORY+5,y)))}
