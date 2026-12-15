@@ -1485,8 +1485,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!adOn&&!pa
 function resize(){cw=app.clientWidth;ch=app.clientHeight;if(!cw||!ch)return;dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);
   const top=$('prog').offsetTop+11,sab=$('sab').offsetHeight,avail=ch-top-sab-14;
   // the board and the free-packet gauge on its right side are centred together
-  sc=Math.min((cw-44)/W,avail/H);ox=(cw-W*sc-44)/2;oy=top;
-  const g=$('gauge');g.style.left=(ox+W*sc+3)+'px';g.style.top=(oy+H*sc*.3)+'px';g.style.height=(H*sc*.42)+'px';buildBg()}
+  sc=Math.min(cw/W,avail/H);ox=(cw-W*sc)/2;oy=top;
+  // free-packet gauge sits inside the board, glued to the bottom right corner
+  const g=$('gauge');g.style.left=(ox+W*sc-40)+'px';g.style.top=(oy+H*sc*.62)+'px';g.style.height=(H*sc*.3)+'px';buildBg()}
 new ResizeObserver(resize).observe(app);
 // a live lake behind the title screen
 DBG.noIntro=1;startLevel(Math.min(save.un,LEVELS.length)-1);DBG.noIntro=0;resize();paused=true;state='menu';bq.length=0;$('banner').classList.remove('go');hint(null);openMenu();livesUI();
