@@ -39,4 +39,9 @@ window.LANTERNFALL_ADS = {
 
   // Combien de fois par niveau on peut utiliser ce bouton.
   rewardedPerLevel: 1,
+
+  // ---- Mode debug (pas lié aux pubs) ----
+  // true = taper 5 fois sur le titre "Lanternfall" ouvre le panneau debug.
+  // Mets false avant la version publique si tu ne veux pas que les joueurs le trouvent.
+  allowDebug: true,
 };

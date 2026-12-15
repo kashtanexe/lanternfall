@@ -429,15 +429,15 @@ const GL={};
 function glow(c){return GL[c]||(GL[c]=mk(64,(g,m,S)=>{const h=g.createRadialGradient(m,m,0,m,m,m);h.addColorStop(0,'#ffffff');h.addColorStop(.18,c+'e0');h.addColorStop(.5,c+'50');h.addColorStop(1,c+'00');g.fillStyle=h;g.fillRect(0,0,S,S)}))}
 function mkPeg(t,lit){
   const c=COL[t],k=3;return mk(64*k,(g,m,S)=>{const R=PR*k;
-    let h=g.createRadialGradient(m,m,R*.5,m,m,m);
-    if(lit){h.addColorStop(0,c[1]+'ee');h.addColorStop(.3,c[0]+'88');h.addColorStop(.65,c[0]+'28');h.addColorStop(1,c[0]+'00')}
-    else{h.addColorStop(0,c[0]+'70');h.addColorStop(.42,c[0]+'22');h.addColorStop(.8,c[0]+'00');h.addColorStop(1,c[0]+'00')}
+    let h=g.createRadialGradient(m,m,R*.5,m,m,m*.62);
+    if(lit){h.addColorStop(0,c[1]+'90');h.addColorStop(.35,c[0]+'40');h.addColorStop(.7,c[0]+'10');h.addColorStop(1,c[0]+'00')}
+    else{h.addColorStop(0,c[0]+'40');h.addColorStop(.42,c[0]+'12');h.addColorStop(.8,c[0]+'00');h.addColorStop(1,c[0]+'00')}
     g.fillStyle=h;g.fillRect(0,0,S,S);
     const b=g.createRadialGradient(m-R*.32,m-R*.38,R*.05,m,m,R);
-    if(lit){b.addColorStop(0,'#ffffff');b.addColorStop(.5,'#ffffff');b.addColorStop(.8,c[1]);b.addColorStop(1,c[0])}
+    if(lit){b.addColorStop(0,'#ffffff');b.addColorStop(.3,c[1]);b.addColorStop(.85,c[0]);b.addColorStop(1,c[2])}
     else{b.addColorStop(0,c[1]);b.addColorStop(.45,c[0]);b.addColorStop(1,c[2])}
     g.fillStyle=b;g.beginPath();g.arc(m,m,R,0,7);g.fill();
-    g.lineWidth=k*1.1;g.strokeStyle=lit?'#ffffff':c[1]+'cc';g.beginPath();g.arc(m,m,R-k*.55,0,7);g.stroke();
+    g.lineWidth=k*1.1;g.strokeStyle=lit?c[1]+'aa':c[1]+'cc';g.beginPath();g.arc(m,m,R-k*.55,0,7);g.stroke();
     if(!lit){ // a little flame inside the glass, shaped per kind so colour is not the only cue
       const f=g.createRadialGradient(m,m+R*.1,0,m,m+R*.1,R*.6);f.addColorStop(0,'#fffffff0');f.addColorStop(.5,c[1]+'90');f.addColorStop(1,c[1]+'00');g.fillStyle=f;
       g.beginPath();
@@ -474,6 +474,7 @@ function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;AT+=dt;
   if(!paused)update(dt);
   if(dispScore!==score){dispScore+=(score-dispScore)*Math.min(1,dt*12);if(Math.abs(score-dispScore)<1)dispScore=score;const se=$('score');se.textContent=fmt(dispScore);se.classList.toggle('long',dispScore>=100000)}
+  if(DBG.fps){fpsN++;if(now-fpsT>500){$('fps').textContent=Math.round(fpsN*1000/(now-fpsT))+' fps · '+parts.length+' parts · '+orbs.length+' orbs';fpsN=0;fpsT=now}}
   draw();requestAnimationFrame(frame);
 }
 
@@ -568,12 +569,12 @@ function draw(){
   X.globalAlpha=1;
 
   // lanterns
-  for(const p of pegs){if(p.gone)continue;const s=64*(1+p.pulse*.32)*(p.lit?1.06:1);X.drawImage(SPR[p.t][p.lit?1:0],p.x-s/2,p.y-s/2,s,s)}
+  for(const p of pegs){if(p.gone)continue;const s=64*(1+p.pulse*.18);X.drawImage(SPR[p.t][p.lit?1:0],p.x-s/2,p.y-s/2,s,s)}
   X.globalCompositeOperation='lighter';
   for(const p of pegs){if(p.gone||p.lit||p.t==='b')continue;const a=.5+.5*Math.sin(AT*2.6+p.x*.05+p.y*.03);
-    X.globalAlpha=.16+.2*a+(p.t===WD.peg?.12:0);const k=20+a*4+(p.t===WD.peg?6:0);X.drawImage(glow(COL[p.t][0]),p.x-k,p.y-k,k*2,k*2);
+    X.globalAlpha=.07+.08*a+(p.t===WD.peg?.08:0);const k=15+a*3+(p.t===WD.peg?4:0);X.drawImage(glow(COL[p.t][0]),p.x-k,p.y-k,k*2,k*2);
     if(p.t==='p'||p.t===WD.peg){X.globalAlpha=.9;X.fillStyle='#fff';for(let i=0;i<3;i++){const an=AT*2.2+i*2.094;X.fillRect(p.x+Math.cos(an)*14-1,p.y+Math.sin(an)*14-1,2,2)}}}
-  for(const r of rings){X.globalAlpha=Math.max(0,r.l)*.8;X.strokeStyle=r.c;X.lineWidth=.6+2.4*r.l;X.beginPath();if(r.flat)X.ellipse(r.x,r.y,r.r,r.r*.16,0,0,7);else X.arc(r.x,r.y,r.r,0,7);X.stroke()}
+  for(const r of rings){X.globalAlpha=Math.max(0,r.l)*.5;X.strokeStyle=r.c;X.lineWidth=.6+2.4*r.l;X.beginPath();if(r.flat)X.ellipse(r.x,r.y,r.r,r.r*.16,0,0,7);else X.arc(r.x,r.y,r.r,0,7);X.stroke()}
   X.globalAlpha=1;X.globalCompositeOperation='source-over';
 
   // aim guide: dots that flow along the predicted path
@@ -603,17 +604,22 @@ function draw(){
     X.strokeStyle=COL.v[1];X.lineWidth=2;for(let i=0;i<3;i++){X.globalAlpha=.6;X.beginPath();X.arc(0,0,14+i*10+((AT*60)%10),AT*8+i*2,AT*8+i*2+2.2);X.stroke()}
     X.restore();X.globalAlpha=.25;X.strokeStyle=COL.v[1];X.lineWidth=1;X.setLineDash([3,6]);for(const o of orbs){X.beginPath();X.moveTo(o.x,o.y);X.lineTo(suck.x,suck.y);X.stroke()}X.setLineDash([]);X.globalAlpha=1}
 
+  // particles
+  X.globalCompositeOperation='lighter';
+  for(const p of parts){const k=p.z*(1.3+p.l*2);X.globalAlpha=Math.min(.85,p.l*1.3);X.drawImage(glow(p.c),p.x-k,p.y-k,k*2,k*2)}
+  X.globalAlpha=1;X.globalCompositeOperation='source-over';
   // pearls and their light trails
   X.globalCompositeOperation='lighter';const tc=trailCol();
   for(const o of orbs){if(!(finale||o.y<WATER+4))continue;const tg=glow(tc),n=o.trail.length;
     for(let i=0;i<n;i+=2){const a=(i+2)/n,k=BR*(.6+a*1.9);X.globalAlpha=a*a*.6;X.drawImage(tg,o.trail[i]-k,o.trail[i+1]-k,k*2,k*2)}}
   X.globalAlpha=1;X.globalCompositeOperation='source-over';
+  // a crisp line along the trail keeps the path readable over bright lanterns
+  X.lineCap='round';X.lineJoin='round';for(const o of orbs){const t=o.trail,n=t.length;if(n<6||!(finale||o.y<WATER+4))continue;
+    for(let i=2;i<n;i+=2){const a=i/n;X.globalAlpha=a*.7;X.strokeStyle=tc;X.lineWidth=1+a*3;X.beginPath();X.moveTo(t[i-2],t[i-1]);X.lineTo(t[i],t[i+1]);X.stroke()}}
+  X.globalAlpha=1;
+  for(const o of orbs){if(!(finale||o.y<WATER+4))continue;X.fillStyle='rgba(18,8,48,.6)';X.beginPath();X.arc(o.x,o.y,BR+2.6,0,7);X.fill()}
   for(const o of orbs){if(!(finale||o.y<WATER+4))continue;const k=40*(1+o.hit*.25);X.drawImage(PEARL,o.x-k/2,o.y-k/2,k,k);
     if(o.hit>0||o.fast){X.globalCompositeOperation='lighter';X.globalAlpha=Math.max(o.hit*.8,o.fast?.5:0);X.drawImage(glow(o.fast?'#bfefff':'#ffffff'),o.x-22,o.y-22,44,44);X.globalCompositeOperation='source-over';X.globalAlpha=1}}
-  // particles
-  X.globalCompositeOperation='lighter';
-  for(const p of parts){const k=p.z*(1.6+p.l*2.6);X.globalAlpha=Math.min(1,p.l*1.6);X.drawImage(glow(p.c),p.x-k,p.y-k,k*2,k*2)}
-  X.globalAlpha=1;X.globalCompositeOperation='source-over';
   // score popups
   X.textAlign='center';X.lineJoin='round';X.strokeStyle='rgba(24,8,64,.9)';
   for(const p of pops){const age=(p.big?1.6:1)-p.l,s=age<.12?.5+age/.12*.7:1.2-Math.min(.2,(age-.12)*2);X.globalAlpha=Math.min(1,p.l*2.5);X.font=`800 ${p.s*s}px Outfit,sans-serif`;X.lineWidth=p.big?5:3.5;X.strokeText(p.t,p.x,p.y);X.fillStyle=p.c;X.fillText(p.t,p.x,p.y)}
@@ -695,7 +701,7 @@ function newOrb(b){return Object.assign({trail:[],hit:0,wet:0,stuckT:0,stuckN:0,
 function preview(){
   const b=launch(aim),pts=[b.x,b.y],marks=[],h=1/120,ps=[];
   for(const p of pegs)if(!p.gone)ps.push({x:p.x,y:p.y,vx:0,vy:0,m:p.m});
-  let left=sight?3:1,last=null,t=T;const steps=sight?400:240;
+  const lng=sight||DBG.aim;let left=lng?3:1,last=null,t=T;const steps=lng?400:240;
   for(let i=0;i<steps;i++){t+=h;for(const q of ps)if(q.m){const n=mpos(q.m,t);q.vx=(n.x-q.x)/h;q.vy=(n.y-q.y)/h;q.x=n.x;q.y=n.y}
     integrate(b,h);pts.push(b.x,b.y);let hit=null;collide(b,ps,PR,q=>{hit=q;return true});
     if(hit){if(hit!==last){marks.push(b.x,b.y);last=hit;if(--left<=0)break}}
@@ -713,7 +719,7 @@ function willHit(o,tgt){
 /* ---------- gameplay ---------- */
 function fire(){
   if(state!=='aim'||pearls<=0||paused)return false;audio();
-  pearls--;orbs=[newOrb(launch(aim))];shotScore=0;hits=0;order=[];freeGiven=0;boatGiven=0;shotT=0;lastLight=0;lastMult=mult();
+  if(!DBG.inf)pearls--;orbs=[newOrb(launch(aim))];shotScore=0;hits=0;order=[];freeGiven=0;boatGiven=0;shotT=0;lastLight=0;lastMult=mult();
   if(sight>0)sight--;state='fly';sfx.fire();shake=3;recoil=1;const o=orbs[0];burst(o.x,o.y,'#ffd98a',12,150);ringAt(o.x,o.y,'#ffd98a',70);hud();buzz(10);
   if(!save.tut){save.tut=1;store();if(!save.seen[LV.w])setTimeout(()=>{if(state==='fly'||state==='aim')hint(WD.intro,9000)},1400);else hint(null)}
   return true;
@@ -727,7 +733,7 @@ function light(p,o,viaFw){
   p.lit=true;p.pulse=1;hits++;lastLight=shotT;order.push(p);if(p.t==='o')oLeft--;
   const m=mult(),pts=BASE[p.t]*m;score+=pts;shotScore+=pts;hype=Math.min(1,hype+(p.t==='b'?.035:.09));
   pops.push({x:p.x,y:p.y-16,t:'+'+fmt(pts),l:1,c:COL[p.t][1],s:p.t==='b'?13:p.t==='o'?18:17});
-  burst(p.x,p.y,COL[p.t][0],p.t==='b'?9:16,150);burst(p.x,p.y,COL[p.t][1],5,90);ringAt(p.x,p.y,COL[p.t][1],p.t==='b'?90:150);
+  burst(p.x,p.y,COL[p.t][0],p.t==='b'?5:12,150);burst(p.x,p.y,COL[p.t][1],p.t==='b'?2:5,90);ringAt(p.x,p.y,COL[p.t][1],p.t==='b'?80:150);
   PANX=(p.x-W/2)/(W/2);note(hits-1,p.t==='o'||p.t==='p'?p.t:p.t==='b'?'b':'g');
   if(p.t!=='b'){shake=Math.max(shake,4);buzz(8);if(!slow)hitStop=.045}
   if(p.t==='o'&&oLeft>0&&m!==mult()){const nm=mult();banner('Multiplier ×'+nm,nm>=5?'#ffb86b':'#ff9ee0');sfx.multi(nm);flash=.35;flashC='255,190,120';hype=1;
@@ -829,7 +835,7 @@ function update(dt){
   if(slow&&fo){const tgt=pegs.find(p=>p.t==='o'&&!p.lit)||fo;camX+=((fo.x+tgt.x)/2-camX)*Math.min(1,dt*6);camY+=((fo.y+tgt.y)/2-camY)*Math.min(1,dt*6)}
   if(slow&&!won){drumT-=dt;if(drumT<=0){drumT=.055;sfx.drum(Math.min(1,zoom-1))}}
   app.classList.toggle('slow',slow&&!won);
-  let gdt=dt*ts;if(hitStop>0){hitStop-=dt;gdt*=.15}
+  let gdt=dt*ts*DBG.slow;if(hitStop>0){hitStop-=dt;gdt*=.15}
   // pull power drains in real seconds
   if(suck&&state==='fly'&&energy>0){energy=Math.max(0,energy-dt/ENERGY_S);suckSound(true);if(Math.random()<.9)suckParts();if(energy<=0){suck=null;stopSuck();sfx.empty();banner('Pull empty','#c9b8ff')}hud()}
   else stopSuck();
@@ -969,8 +975,54 @@ $('wTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&
 const sndTxt=()=>$('sndBtn').textContent='Sound '+(save.snd?'on':'off');sndTxt();
 $('sndBtn').onclick=()=>{save.snd=!save.snd;store();sndTxt();audio();sfx.ui()};
 $('privBtn').onclick=()=>{sfx.ui();ADS&&ADS.showPrivacy()};privTxt();
-// tap the title 5 times to open every lake (handy to try all the powers)
-{let n=0,t=0;document.querySelector('#menu h1').addEventListener('click',()=>{const now=performance.now();n=now-t<600?n+1:1;t=now;if(n>=5){n=0;save.un=LEVELS.length;store();sfx.power();grid();banner('All lakes open!','#ffd98a')}})}
+/* ---------- debug mode: tap the title 5 times to switch it on or off ---------- */
+const DBG={on:!!save.debug,inf:false,slow:1,aim:false,fps:false};
+const dbgAllowed=!(window.LANTERNFALL_ADS&&window.LANTERNFALL_ADS.allowDebug===false);
+{const st=document.createElement('style');st.textContent=`
+#dbgBtn{position:absolute;z-index:8;left:calc(var(--sl) + 10px);bottom:calc(var(--sb) + 10px);height:36px;padding:0 12px;border-radius:12px;font-weight:800;font-size:13px;letter-spacing:.06em;color:#1a1030;background:#9fffb0;box-shadow:0 4px 14px #0006;display:none}
+#dbgBtn.on{display:block}
+#dbg{position:absolute;z-index:9;left:8px;right:8px;bottom:calc(var(--sb) + 54px);max-height:72%;overflow:auto;padding:14px;border-radius:20px;background:rgba(16,10,40,.94);border:1px solid #9fffb055;display:none;flex-direction:column;gap:10px;font-size:14px}
+#dbg.on{display:flex}
+#dbg h3{margin:0;font-size:15px;color:#9fffb0}
+#dbg .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#dbg button,#dbg input{height:38px;padding:0 11px;border-radius:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);font-weight:700;font-size:14px;color:#fff}
+#dbg input{width:64px;font:inherit;font-weight:700;text-align:center}
+#dbg button.t[aria-pressed=true]{background:#9fffb0;color:#1a1030}
+#dbg .w{min-width:44px}
+#fps{position:absolute;z-index:8;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 14px);font:700 12px monospace;color:#9fffb0;display:none;pointer-events:none}`;document.head.appendChild(st)}
+app.insertAdjacentHTML('beforeend',`<button id="dbgBtn" aria-label="Debug panel">DEBUG</button><div id="fps"></div>
+<div id="dbg" role="dialog" aria-label="Debug panel"><h3>Debug</h3>
+<div class="r"><span>Lake</span><button data-d="prev">◀</button><input id="dbgLv" type="number" min="1" max="50" value="1"><button data-d="next">▶</button><button data-d="go">Play</button></div>
+<div class="r">${WORLDS.map((w,i)=>`<button class="w" data-d="world" data-w="${i}" style="border-color:${COL[w.peg][0]}">W${i+1}</button>`).join('')}</div>
+<div class="r"><button class="t" data-d="inf" aria-pressed="false">Infinite pearls</button><button class="t" data-d="slow" aria-pressed="false">Slow ×0.35</button><button class="t" data-d="aim" aria-pressed="false">Long aim always</button><button class="t" data-d="fps" aria-pressed="false">FPS</button></div>
+<div class="r"><button data-d="power">Trigger power</button><button data-d="pearls">+5 pearls</button><button data-d="one">Leave 1 ember</button></div>
+<div class="r"><button data-d="win">Win now</button><button data-d="lose">Lose now</button><button data-d="unlock">Unlock all</button><button data-d="reset">Reset progress</button></div>
+<div class="r"><button data-d="off">Turn debug off</button><button data-d="close">Close</button></div></div>`);
+function dbgUI(){$('dbgBtn').classList.toggle('on',DBG.on);if(!DBG.on){$('dbg').classList.remove('on');$('fps').style.display='none'}
+  for(const b of document.querySelectorAll('#dbg .t'))b.setAttribute('aria-pressed',String(b.dataset.d==='slow'?DBG.slow<1:!!DBG[b.dataset.d]))}
+function dbgPower(){if(state==='aim'){aim=0;fire()}if(state!=='fly'&&state!=='aim')return;
+  const p=pegs.find(q=>q.t===WD.peg&&!q.lit&&!q.gone);if(p)light(p,orbs[0]);else power({t:WD.peg,x:W/2,y:320},orbs[0])}
+$('dbgBtn').onclick=()=>{sfx.ui();$('dbgLv').value=L+1;dbgUI();$('dbg').classList.toggle('on')};
+$('dbg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset.d,lv=()=>Math.max(1,Math.min(50,+$('dbgLv').value||1));audio();sfx.ui();
+  switch(d){
+    case 'prev':$('dbgLv').value=Math.max(1,lv()-1);break;case 'next':$('dbgLv').value=Math.min(50,lv()+1);break;
+    case 'go':startLevel(lv()-1);$('dbg').classList.remove('on');break;
+    case 'world':startLevel(+b.dataset.w*10);$('dbg').classList.remove('on');break;
+    case 'inf':DBG.inf=!DBG.inf;break;case 'slow':DBG.slow=DBG.slow<1?1:.35;break;case 'aim':DBG.aim=!DBG.aim;break;
+    case 'fps':DBG.fps=!DBG.fps;$('fps').style.display=DBG.fps?'block':'none';break;
+    case 'power':$('dbg').classList.remove('on');if(paused){paused=false;show(null)}dbgPower();break;
+    case 'pearls':pearls+=5;hud();break;
+    case 'one':pegs.filter(p=>p.t==='o'&&!p.lit&&!p.gone).slice(1).forEach(p=>{p.lit=true;oLeft--});hud();break;
+    case 'win':if(['aim','fly','clear'].includes(state)){for(const p of pegs)if(p.t==='o'&&!p.lit){p.lit=true}oLeft=0;orbs=[];fx=[];won=true;finale=true;state='won';hud();$('dbg').classList.remove('on');setTimeout(showWin,250)}break;
+    case 'lose':if(['aim','fly','clear'].includes(state)){pearls=0;orbs=[];fx=[];state='lost';hud();$('dbg').classList.remove('on');showLose()}break;
+    case 'unlock':save.un=LEVELS.length;store();grid();banner('All lakes open!','#ffd98a');break;
+    case 'reset':save.un=1;save.best={};save.stars={};save.seen={};save.tut=0;save.pullTut=0;store();grid();banner('Progress reset','#ffd98a');break;
+    case 'off':DBG.on=false;DBG.inf=false;DBG.slow=1;DBG.aim=false;DBG.fps=false;save.debug=0;store();break;
+    case 'close':$('dbg').classList.remove('on');break}
+  dbgUI()});
+{let n=0,t=0;document.querySelector('#menu h1').addEventListener('click',()=>{if(!dbgAllowed)return;const now=performance.now();n=now-t<600?n+1:1;t=now;
+  if(n>=5){n=0;DBG.on=!DBG.on;save.debug=DBG.on?1:0;if(DBG.on)save.un=LEVELS.length;store();sfx.power();grid();dbgUI();banner(DBG.on?'Debug mode on':'Debug mode off','#9fffb0')}})}
+let fpsN=0,fpsT=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!adOn&&!paused&&state!=='menu')openMenu()});
 
 function resize(){cw=app.clientWidth;ch=app.clientHeight;if(!cw||!ch)return;dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);
@@ -983,6 +1035,7 @@ window.__game={sfx,audio,note,back,openMenu,get state(){return state},get score(
   get orbs(){return orbs},get energy(){return energy},get floor(){return floor},get level(){return LV},setSuck:(x,y)=>{suck=x==null?null:{x,y}},
   forceOne:()=>{pegs.filter(p=>p.t==='o'&&!p.lit).slice(1).forEach(p=>p.gone=true);oLeft=1;hud()},
   lightPower:()=>{const p=pegs.find(q=>q.t===WD.peg&&!q.lit);if(p){if(state==='aim'){fire()}light(p,orbs[0])}}};
+dbgUI();
 requestAnimationFrame(frame);
 
 }
