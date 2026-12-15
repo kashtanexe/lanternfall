@@ -475,7 +475,7 @@ function genLevel(i){
   const w=Math.floor(i/10),k=i%10,r=rng(9001+i*7919);
   const ys=(n)=>{const c=[TOPY];for(let j=1;j<n;j++)c.push(TOPY+(BOTY-TOPY)*j/n);c.push(BOTY);return c};
   const pick=(mv)=>mv?(w===6&&r()<.7?'sliders':MOVING[Math.floor(r()*MOVING.length)]):STATIC[Math.floor(r()*STATIC.length)];
-  const moveP=Math.min(.75,.08+k*.06+(w%5)*.07+(w>=5?.1:0)+(w===6?.25:0));
+  const moveP=w===0&&k<3?0:Math.min(.75,.08+k*.06+(w%5)*.07+(w>=5?.1:0)+(w===6?.25:0));
   let plan=FIXED[i];
   if(!plan){const n=k<3?2:2+Math.floor(r()*2);plan=[];for(let j=0;j<n;j++){const mv=r()<moveP;plan.push([pick(mv),mv?1:0])}}
   const raw=[],cut=ys(plan.length),side=plan.length===2&&k>3&&r()<.35;
@@ -495,8 +495,9 @@ function genLevel(i){
   for(let tries=0;tries<2500&&still.length+moving.length<84;tries++){const x=XL+r()*(XR-XL),y=TOPY+r()*(BOTY-TOPY);
     if(Math.hypot(x-LX,y-LY)<92)continue;if(still.some(q=>Math.hypot(q.x-x,q.y-y)<32))continue;if(!clear(x,y,30))continue;still.push(P(x,y))}
   const pegs=[...still,...moving];
-  const n=pegs.length,or=Math.max(14,Math.min(30,Math.round(n*(i<3?.17:.23))));
-  return{w,k,name:NAMES[i],pegs,or,bs:Math.min(1.25,.75+k*.035+w*.03),pearls:10};
+  // difficulty climbs smoothly over the 100 levels: 10 threats on level 1, about 30 at the end
+  const n=pegs.length,D=i/99,or=Math.max(8,Math.min(Math.round(n*.32),Math.round(10+18*D+3*k/9)));
+  return{w,k,name:NAMES[i],pegs,or,bs:Math.min(1.25,.7+k*.03+w*.03),pearls:(w===0?12:w<3?11:10)+(k===9?2:0)};
 }
 const LEVELS=NAMES.map((name,i)=>({name,w:Math.floor(i/10)}));const NW=WORLDS.length;
 const BUILT={};const getLevel=i=>BUILT[i]||(BUILT[i]=genLevel(i));
@@ -786,7 +787,7 @@ function startLevel(i,dl){
   const nAir=[0,k>=5?3:0,k>=3?2+Math.floor(r()*3):0,6+Math.floor(r()*5),4+Math.floor(r()*5),2+Math.floor(r()*3),3+Math.floor(r()*3),3+Math.floor(r()*4),3+Math.floor(r()*4),5+Math.floor(r()*5)][w];
   const nCloak=w===7?3+Math.floor(k/2):w===9?2+Math.floor(k/3):0,nFake=w===8?1+(k>=4)+(k>=8):w===9?1:0;
   let q=0;const take=n=>reds.slice(q,q+=n);
-  take(nArm).forEach(p=>{p.hp=w>=2&&r()<.5||k>=7?3:2;p.val=250});
+  take(nArm).forEach(p=>{p.hp=w>=5&&k>=7||w>=3&&k>=5&&r()<.5?3:2;p.val=250});
   take(nWorm).forEach(p=>{p.worm=1;p.val=150});
   take(nCloak).forEach(p=>{p.cloak=1;p.val=150});
   const rest=idx.slice(TOR+WD.pw);let rq=0;
@@ -794,7 +795,7 @@ function startLevel(i,dl){
   rest.slice(rq,rq+=nFake).forEach(j=>{pegs[j].t='g';pegs[j].fake=1});
   // boss level: one big armored core, guarded by air-gaps
   if(k===9){const c=reds.filter(p=>!p.m&&p.y>220&&p.y<520).sort((a,b)=>Math.abs(a.x-W/2)-Math.abs(b.x-W/2))[0]||reds[0];
-    Object.assign(c,{boss:1,r:19,hp:5+Math.floor(w/2),val:2000,worm:0,cloak:0,m:null});
+    Object.assign(c,{boss:1,r:19,hp:3+Math.floor(w/2)+(w>=5?1:0),val:2000,worm:0,cloak:0,m:null});
     for(const p of pegs){if(p===c)continue;const d=Math.hypot(p.x-c.x,p.y-c.y);
       if(d<c.r+PR+8){p.gone=true;if(p.t==='o'){TOR--}}else if(d<c.r+PR+34&&p.t==='b'&&!p.m&&(Math.atan2(p.y-c.y,p.x-c.x)+7)%1.4<.8)p.t='x'}
     pegs=pegs.filter(p=>!p.gone)}
@@ -981,7 +982,7 @@ function openDuel(){audio();const base=Math.floor(Math.random()*50);startLevel(b
 window.openDuel=openDuel;
 function setupDuel(o){
   // no patches, no tricks except a couple of armored nodes; some boards are red + black only
-  for(const p of pegs){if(p.t==='g'||p.t==='p'){p.t='b';p.fake=0}p.worm=0;p.cloak=0;if(p.boss){p.boss=0;p.r=0;p.hp=3}}
+  for(const p of pegs){if(p.t==='g'||p.t==='p'){p.t='b';p.fake=0}p.worm=0;p.cloak=0;if(p.boss){p.boss=0;p.r=0}if(p.hp>2)p.hp=2}
   if(o.type==='black'){const nr=pegs.filter(p=>p.t!=='o');nr.forEach((p,i)=>{if(!p.m&&i%3===0)p.t='x';else p.gone=true});pegs=pegs.filter(p=>!p.gone)}
   else pegs.filter(p=>p.t==='b'&&!p.m).slice(0,4).forEach(p=>p.t='x');
   purple=null;pearls=1;
