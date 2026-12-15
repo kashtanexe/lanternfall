@@ -56,7 +56,7 @@ button:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
   text-shadow:0 0 22px var(--c,#7dfcc0),0 3px 0 rgba(0,10,30,.8),0 0 3px rgba(0,10,30,.9)}
 #banner.go{animation:banner 1.25s cubic-bezier(.2,.9,.3,1) both}
 #banner.quick{animation-duration:.75s}
-#hint{position:absolute;z-index:3;left:50%;bottom:calc(var(--sb) + 16px);transform:translateX(-50%);padding:10px 18px;border-radius:999px;font-size:15px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s;background:rgba(4,14,36,.78);border:1px solid rgba(54,224,255,.3)}
+#hint{position:absolute;z-index:3;left:50%;bottom:calc(var(--sb) + 40px);transform:translateX(-50%);padding:10px 18px;border-radius:999px;font-size:15px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s;background:rgba(4,14,36,.78);border:1px solid rgba(54,224,255,.3)}
 #hint.on{opacity:1;animation:bob 2.4s ease-in-out infinite}
 #hint b{color:var(--gold);font-weight:700}
 #slowv{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at 50% 50%,transparent 38%,rgba(40,0,10,.8) 100%)}
@@ -160,6 +160,19 @@ p{margin:0;opacity:.82;font-size:15.5px}
 .card2.empty,.card2.lockc{--fc:#6a7a9a;opacity:.45;justify-content:center;align-items:center;font-size:13px;cursor:default}
 .combo{font-size:13.5px}.combo b{color:var(--gold)}
 .intel.newc{border-color:var(--fc)}.intel .cn{font-family:var(--tech);font-size:17px;color:var(--fc)}.intel i{opacity:.75}
+#gauge{position:absolute;z-index:3;left:calc(var(--sl) + 14px);right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 10px);height:22px;display:flex;align-items:center;gap:8px;pointer-events:none;transition:opacity .3s}
+#gauge div{flex:1;height:8px;border-radius:9px;background:rgba(255,255,255,.1);border:1px solid rgba(54,224,255,.25);overflow:hidden}
+#gauge b{display:block;width:100%;height:100%;background:linear-gradient(90deg,#36e0ff,#3dffa0 70%,#d8ff7a);transform-origin:0 50%;transform:scaleX(0);transition:transform .2s cubic-bezier(.2,.9,.3,1);border-radius:9px}
+#gauge i{order:3;font-style:normal;font-family:var(--tech);font-weight:700;font-size:12px;color:#0a2a2a;background:#3dffa0;border-radius:8px;padding:2px 7px;white-space:nowrap}
+#gauge span{order:0;min-width:52px;font-family:var(--tech);font-size:13px;font-weight:700;color:#bff8ff;font-variant-numeric:tabular-nums}
+#gauge em{order:4;font-style:normal;font-family:var(--tech);font-size:13px;font-weight:700;color:#ffcc1a}
+#gauge div{order:2}
+#gauge.full div{animation:gfull .5s}#gauge.max b{background:#3dffa0;opacity:.5}
+@keyframes gfull{0%{box-shadow:0 0 0 #3dffa0}40%{box-shadow:0 0 16px #3dffa0}100%{box-shadow:0 0 0 #3dffa0}}
+.menuopen #gauge{opacity:0}
+#adph{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:rgba(0,4,14,.92)}
+#adph div{text-align:center;padding:28px;border-radius:20px;border:1px dashed rgba(54,224,255,.5);display:flex;flex-direction:column;gap:8px}
+#adph b{font-family:var(--tech);font-size:28px;color:var(--aqua)}#adph span{font-family:var(--tech);font-size:44px;font-weight:700}
 .livesRow{display:flex;flex-direction:column;align-items:center;gap:2px}
 .hearts{display:flex;gap:4px}.hearts i{width:22px;height:22px;display:block}.hearts svg{width:100%;height:100%;fill:rgba(255,255,255,.14)}
 .hearts i.f svg{fill:#ff3b4e;filter:drop-shadow(0 0 6px #ff3b4ecc)}.livesRow small{font-size:13px;opacity:.75;font-variant-numeric:tabular-nums}
@@ -181,6 +194,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
   <div id="prog"><b id="progFill"></b><i style="left:40%"></i><i style="left:60%"></i><i style="left:80%"></i><i style="left:90%"></i></div>
   <div id="banner"></div>
   <div id="chain"><span></span></div>
+  <div id="gauge" aria-label="Free packet gauge"><i>+1 packet</i><div><b></b></div><span>$0</span><em></em></div>
   <div id="duelBar"><div class="ds" id="dsYou"><b>YOU</b><span>$0</span><i></i></div><div class="ds" id="dsAi"><b>AI</b><span>$0</span><i></i></div></div>
   <div id="hint"><b>Drag</b> anywhere to aim · <b>Tap</b> to fire</div>
   <button class="glass" id="burstBtn" aria-label="Burst mode: rapid fire for 8 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5L4 13.5h6.2L9 22.5l10-12.5h-6.4z"/></svg><span id="burstTxt">BURST</span></button>
@@ -290,21 +304,26 @@ function fm(f,{ratio=2,idx=2,d=.3,v=.15,when=0,pan=0,rv=.2,type='sine',drop=1,at
   m.frequency.setValueAtTime(f*ratio,t);mg.gain.setValueAtTime(f*idx,t);mg.gain.exponentialRampToValueAtTime(Math.max(1,f*idx*.02),t+d);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+d);
   m.connect(mg);mg.connect(c.frequency);c.connect(g);out(g,t,pan,rv);c.start(t);m.start(t);c.stop(t+d+.05);m.stop(t+d+.05)}
+// laser: a fast exponential pitch sweep, two slightly detuned voices for a thicker zap
+function laser(f0,f1,d,{v=.1,when=0,pan=0,rv=.15,type='sawtooth',det=0}={}){if(!on())return;const t=AC.currentTime+when,g=AC.createGain();
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;g.connect(lp);out(lp,t,pan,rv);
+  for(const dt of det?[-det,det]:[0]){const o=AC.createOscillator();o.type=type;o.detune.value=dt;o.frequency.setValueAtTime(Math.min(f0,12000),t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+d);o.connect(g);o.start(t);o.stop(t+d+.03)}}
 // per-style hit notes: still a rising scale with every node in the shot, but malware and assets sound different
 const NOTE={
-  holo(k,ty,f,pan){ // sci-fi HUD: sonar for assets, laser + metal for malware
-    if(ty==='b'){osc(f*2,.22,{v:.12,pan,rv:.3});osc(f*2,.18,{v:.04,when:.11,pan:-pan,rv:.4});return}
-    if(ty==='o'){osc(f*3,.16,{type:'sawtooth',v:.06,slide:.25,pan,rv:.3});[2.76,5.4,8.9].forEach((m,i)=>osc(f*m,.25-i*.05,{v:.05,pan,rv:.4}));osc(90,.12,{v:.22,slide:.6,pan,rv:0});return}
-    if(ty==='g'){osc(f,.6,{v:.1,slide:2,att:.03,pan,rv:.6});osc(f*1.5,.6,{v:.07,slide:2,att:.03,when:.05,pan:-pan,rv:.6});return}
-    [1,1.33,1.5,2].forEach((m,i)=>osc(f*m*2,.3,{v:.07,when:i*.05,pan:pan+(i-1.5)*.2,rv:.6}))}
+  holo(k,ty,f,pan){ // lasers: pitch still climbs with every node of the shot
+    if(ty==='b'){laser(f*4,f*1.5,.07,{v:.09,pan,type:'square',det:12});return}
+    if(ty==='o'){laser(f*6,f*.9,.2,{v:.12,pan,type:'sawtooth',det:18});laser(f*3,f*.5,.16,{v:.07,pan:-pan,type:'square',when:.02});osc(85,.12,{v:.24,slide:.5,pan,rv:0});hiss(.05,{v:.1,type:'highpass',f0:5000,att:.001,pan,rv:.05});return}
+    if(ty==='g'){laser(f,f*4,.35,{v:.08,pan,type:'sawtooth',det:10});laser(f*1.5,f*6,.35,{v:.05,pan:-pan,type:'square',when:.05});return}
+    [0,1,2].forEach(i=>laser(f*(3+i),f*(1+i*.5),.1,{v:.08,when:i*.05,pan:pan+(i-1)*.3,type:'square'}))}
 };
 const PACK={
-  holo:{fire(){osc(130,.3,{v:.35,slide:.35,att:.003,rv:.1});hiss(.3,{v:.1,type:'bandpass',f0:400,f1:4000,q:2,att:.01,rv:.3})},
-    pop(i){osc(500*Math.pow(2,Math.min(i,24)/24),.07,{v:.1,slide:1.6,att:.002,pan:PANX*.6,rv:.3})},
-    ping(){osc(3000,.05,{v:.03,pan:PANX*.6,rv:.3})},
-    free(){[0,5,7,12].forEach((s,i)=>osc(659.25*Math.pow(2,s/12),.5,{v:.09,when:i*.07,pan:(i-1.5)*.3,rv:.7}))},
-    splash(){osc(60,.3,{v:.2,slide:.7,att:.01,pan:PANX*.6,rv:.2});hiss(.25,{v:.06,type:'lowpass',f0:800,pan:PANX*.6,rv:.3})},
-    ui(){osc(1760,.05,{v:.06,rv:.2});osc(880,.07,{v:.08,rv:.1})}}
+  holo:{fire(){laser(1900,180,.17,{v:.13,type:'sawtooth',det:25});laser(950,120,.2,{v:.08,type:'square',when:.01});osc(110,.12,{v:.25,slide:.5,rv:0});hiss(.04,{v:.1,type:'highpass',f0:6000,att:.001,rv:0})},
+    pop(i){laser(2600-Math.min(i,30)*40,700,.045,{v:.045,pan:PANX*.6,type:'square'})},
+    ping(){laser(3200,1600,.03,{v:.03,pan:PANX*.6})},
+    free(){[0,1,2,3].forEach(i=>laser(400*(1+i*.5),1800*(1+i*.4),.12,{v:.07,when:i*.07,pan:(i-1.5)*.3,type:'square'}))},
+    splash(){laser(400,60,.25,{v:.12,type:'sawtooth',pan:PANX*.6});hiss(.15,{v:.06,type:'lowpass',f0:800,pan:PANX*.6,rv:.2})},
+    ui(){laser(2200,900,.05,{v:.06,type:'square'})}}
 };
 // short bit-crushed noise stutter: the sound of malicious code breaking apart
 function glitch(d,pan=0,v=.09){for(let i=0;i<4;i++){const w=i*d/4;hiss(d/5,{v,when:w,type:'bandpass',f0:800+Math.random()*4000,q:6,att:.001,pan,rv:.1});if(i%2)osc(200+Math.random()*1800,d/6,{type:'square',v:v*.35,when:w,pan,rv:0})}}
@@ -828,17 +847,26 @@ function startLevel(i,dl){
   oLeft=TOR;pearls=LV.pearls;score=0;dispScore=0;sight=0;T=0;orbs=[];slow=false;slowHold=0;ts=1;zoom=1;finale=false;won=false;binsY=0;binHit=-1;order=[];parts=[];pops=[];rings=[];purple=null;aim=0;flash=0;
   armed=false;splitOn=false;floor=null;energy=0;suck=null;fx=[];hype=0;hitStop=0;lastMult=1;shards=[];hms=[];burstT=0;burstUsed=false;shotN=0;burstUI();
   if(dl){setupDuel(dl);return}
-  bq.length=0;pickPurple();state='aim';if(window.LFAds)LFAds.newLevel();paused=false;show(null);duelUI();
+  bq.length=0;pickPurple();state='aim';if(window.LFAds)LFAds.newLevel();WEBAD.newLevel();paused=false;show(null);duelUI();
   if(save.tokens>0){save.tokens--;store();armed=true;if(WD.power==='aim')sight=1;setTimeout(()=>banner('Power token: '+WD.label+' armed!','#d4ffe8'),900)}
   banner(LV.k===0?WD.name:LV.name,'#7dfcc0');if(LV.k===0)banner('New tool: '+WD.label,COL[WD.peg][1]);if(LV.k===0&&LV.w===1)banner('Ransomware: hit it several times','#ffc8ce');if(LV.k===0&&LV.w===2)banner('Worms replicate: kill them fast','#ffc8ce');if(LV.k===9)banner('Boss: break the core','#ff8a96');hud();
   if(!save.tut)hint('<b>Drag</b> anywhere to aim · <b>Tap</b> to fire');else if(!save.seen[LV.w])hint(WD.intro,9000);else hint(null);
 }
 function pickPurple(){if(purple&&!purple.gone&&!purple.lit)purple.t='b';purple=null;const c=pegs.filter(p=>p.t==='b'&&!p.gone&&!p.lit);if(c.length){purple=c[Math.floor(Math.random()*c.length)];purple.t='p'}}
 function mult(){const f=(TOR-oLeft)/TOR;return f>=.9?10:f>=.8?5:f>=.6?3:f>=.4?2:1}
+// free-packet gauge: every $150k earned in one shot gives a packet (2 max per shot); fewer threats left = bigger multiplier = faster fill
+const FREE_AT=1500,FREE_MAX=2;let bountyX=1;
+function addShot(pts){score+=pts;shotScore+=pts;
+  while(freeGiven<FREE_MAX&&shotScore>=(freeGiven+1)*FREE_AT){freeGiven++;pearls++;sfx.free();banner(freeGiven>1?'Another free packet!':'Free packet!','#7dfcc0');
+    const g=$('gauge');g.classList.remove('full');void g.offsetWidth;g.classList.add('full');hud()}
+  gaugeUI()}
+function gaugeUI(){const g=$('gauge');if(!g)return;const done=freeGiven>=FREE_MAX,u=done?1:(shotScore-freeGiven*FREE_AT)/FREE_AT;
+  g.querySelector('b').style.transform=`scaleX(${Math.max(0,Math.min(1,u))})`;g.classList.toggle('max',done);
+  g.querySelector('span').textContent=done?'MAX':money(Math.max(0,shotScore-freeGiven*FREE_AT));g.querySelector('em').textContent=bountyX>1?'×2':''}
 function setChip(id,v){const e=$(id);if(e.textContent!==String(v)){e.textContent=v;const c=e.parentNode;c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}}
 function hud(){
   setChip('pearls',pearls);setChip('embers',oLeft);
-  const m=mult(),me=$('mul'),mt='×'+m;if(me.textContent!==mt){me.textContent=mt;me.classList.remove('pop');void me.offsetWidth;me.classList.add('pop')}
+  const m=mult()*bountyX,me=$('mul'),mt='×'+m;if(me.textContent!==mt){me.textContent=mt;me.classList.remove('pop');void me.offsetWidth;me.classList.add('pop')}
   me.dataset.m=m>=5?'hi':m>=2?'mid':'';
   // power chip: what the current power has left
   const pc=$('pwChip'),pt=$('pwTxt'),pb=$('pwBar');let on=false,txt='',bar=-1;
@@ -904,7 +932,7 @@ function fire(){
   if(burstT>0&&state==='fly'&&pearls>0&&!paused){if(!DBG.inf)pearls--;const o=newOrb(launch(aim));orbs.push(o);sfx.fire();recoil=1;shake=2;burst(o.x,o.y,'#ffd000',8,130);hud();buzz(6);return true}
   if(state!=='aim'||pearls<=0||paused)return false;audio();
   if(duel)duel.s0=score;
-  shotN++;if(!DBG.inf&&!(duel&&duel.phase==='qual'))pearls--;orbs=[newOrb(launch(aim))];shotScore=0;hits=0;order=[];freeGiven=0;boatGiven=0;shotT=0;lastLight=0;lastMult=mult();
+  shotN++;if(!DBG.inf&&!(duel&&duel.phase==='qual'))pearls--;orbs=[newOrb(launch(aim))];shotScore=0;hits=0;order=[];freeGiven=0;bountyX=1;gaugeUI();boatGiven=0;shotT=0;lastLight=0;lastMult=mult();
   // a power earned with a green lantern applies to this shot only
   const act=armed;armed=false;sight=0;splitOn=act&&(WD.power==='split'||WD.power==='fireworks');
   if(act&&WD.power==='floor'){floor={hp:5+2*BOOST,hit:0,flash:1,cracks:[]};ringAt(W/2,FLOORY,'#e8f6ff',300)}
@@ -924,12 +952,12 @@ function hitPeg(p,imp,o){
 // a hit on armored ransomware: shell cracks, hitmarker, small budget
 function armorHit(p){
   p.hp--;p.pulse=1;hms.push({x:p.x,y:p.y,l:1,kill:0});sfx.hit();buzz(12);shake=Math.max(shake,3);if(!slow)hitStop=.03;
-  const pts=25*mult();score+=pts;shotScore+=pts;lastLight=shotT;pops.push({x:p.x,y:p.y-18,t:'+'+money(pts),l:1,c:'#ffd6dc',s:13});
+  const pts=25*mult()*bountyX;addShot(pts);lastLight=shotT;pops.push({x:p.x,y:p.y-18,t:'+'+money(pts),l:1,c:'#ffd6dc',s:13});
   burst(p.x,p.y,'#ffd6dc',8,170);ringAt(p.x,p.y,'#ffffff',90)}
 // lights one lantern, from a pearl or from fireworks
 function light(p,o,viaFw){
   p.lit=true;p.pulse=1;hits++;lastLight=shotT;order.push(p);if(p.t==='o')oLeft--;
-  const m=mult(),pts=(p.val||BASE[p.t])*m;score+=pts;shotScore+=pts;hype=Math.min(1,hype+(p.t==='b'?.035:.09));
+  const m=mult()*bountyX,pts=(p.val||BASE[p.t])*m;addShot(pts);hype=Math.min(1,hype+(p.t==='b'?.035:.09));
   if(p.boss){banner('Boss down!','#ff8a96');score+=0;flash=.5;flashC='255,80,90'}
   if(p.val===250||p.boss){hms.push({x:p.x,y:p.y,l:1.3,kill:1});sfx.kill();shake=Math.max(shake,7);buzz(30);flash=.18;flashC='255,60,80';pops.push({x:p.x,y:p.y-30,t:'DECRYPTED',l:1.2,c:'#ff8a96',s:15})}
   if(p.worm)pops.push({x:p.x,y:p.y-30,t:'WORM KILLED',l:1.2,c:'#ff8a96',s:15});
@@ -939,7 +967,7 @@ function light(p,o,viaFw){
   if(p.t!=='b'){shake=Math.max(shake,4);buzz(8);if(!slow)hitStop=.045}
   if(p.t==='o'&&oLeft>0&&m!==mult()){const nm=mult();banner('Multiplier ×'+nm,nm>=5?'#ffb86b':'#ff9ee0');sfx.multi(nm);flash=.35;flashC='255,190,120';hype=1;
     rings.push({x:W/2,y:H/2,r:20,vr:900,l:1,d:.6,c:'#7dfcc0'})}
-  if(p.t==='p')banner('Bug bounty!','#fff4b0');
+  if(p.t==='p'){bountyX=2;banner('Bug bounty: ×2 this shot!','#fff4b0');gaugeUI()}
   if(p.fake){deepfake(p);}else if(p.t===WD.peg)power(p,o);
   if(p.t==='o'&&splitOn&&o){if(WD.power==='split')splitOrb(o,p);else if(WD.power==='fireworks')firework(p)}
   if(p.t==='o'&&oLeft===0)winHit(p);
@@ -972,7 +1000,7 @@ function winHit(p){
   won=true;finale=true;flash=1;flashC='255,240,215';shake=12;slowHold=.9;slow=true;buzz(60);sfx.win();
   ['#7dfcc0','#ff8a24','#36e0ff','#ff5fd2','#ffffff'].forEach((c,i)=>{burst(p.x,p.y,c,26,340);ringAt(p.x,p.y,c,160+i*70)});banner('Threat contained!','#7dfcc0');
 }
-function endShot(){orbs=[];suck=null;stopSuck();splitOn=false;energy=0;if(floor){for(let i=0;i<14;i++)shards.push({x:Math.random()*W,y:FLOORY,vx:(Math.random()-.5)*120,vy:-40-Math.random()*120,r:Math.random()*6.28,vr:(Math.random()-.5)*10,s:2+Math.random()*4,l:1});floor=null}slow=false;state='clear';clearT=0;chainUI()}
+function endShot(){bountyX=1;orbs=[];suck=null;stopSuck();splitOn=false;energy=0;if(floor){for(let i=0;i<14;i++)shards.push({x:Math.random()*W,y:FLOORY,vx:(Math.random()-.5)*120,vy:-40-Math.random()*120,r:Math.random()*6.28,vr:(Math.random()-.5)*10,s:2+Math.random()*4,l:1});floor=null}slow=false;state='clear';clearT=0;chainUI()}
 function finishShot(){
   if(duel){duelAfterShot();return}
   if(won){
@@ -980,10 +1008,8 @@ function finishShot(){
     state='won';fwT=0;setTimeout(showWin,1300);hud();return}
   let bonus=0,txt='';
   if(hits>=60){bonus=15000;txt='Total lockdown!'}else if(hits>=40){bonus=7000;txt='Zero trust!'}else if(hits>=28){bonus=3000;txt='Firewall storm!'}else if(hits>=18){bonus=1500;txt='Great shot!'}else if(hits>=10){bonus=500;txt='Nice chain!'}
-  if(bonus){score+=bonus;shotScore+=bonus;banner(`${txt} +${money(bonus)}`,'#9fe8ff');sfx.combo()}
+  if(bonus){addShot(bonus);banner(`${txt} +${money(bonus)}`,'#9fe8ff');sfx.combo()}
   if(shotScore>=1000)pops.push({x:W/2,y:H*.42,t:'Shot +'+money(shotScore),l:1.6,c:'#d8fff0',s:26,big:1});
-  if(shotScore>=3000&&freeGiven<1){freeGiven=1;pearls++;banner('Big shot: free packet!','#7dfcc0');sfx.free()}
-  if(shotScore>=10000&&freeGiven<2){freeGiven=2;pearls++;banner('Another free packet!','#7dfcc0')}
   wormsSpread();attackerTurn();
   if(pearls<=0){state='lost';sfx.lose();setTimeout(showLose,700);hud();return}
   pickPurple();state='aim';hud();
@@ -1284,28 +1310,34 @@ function noLives(i){state='menu';paused=true;
   $('resCard').innerHTML=`<h2>No lives left</h2><p>Your SOC team needs a break. Lives come back on their own: <b>5 min</b> when you nearly won, up to <b>15 min</b> otherwise.</p>
     <div class="stat" id="nlT">${mmss(save.lifeAt-Date.now())}</div><p>Want one right now?</p>
     <button class="big" id="duelBtn2">Win a duel: +1 life</button>
-    ${ADS&&ADS.canReward()?'<button class="big alt" id="adLife">Watch an ad: +1 life</button>':''}
+    ${RW.canReward()?'<button class="big alt" id="adLife">Watch an ad: +1 life</button>':''}
     <button class="big alt" id="lvBtn">Levels</button>`;
   show('res');const t=setInterval(()=>{const e=$('nlT');if(!e||!$('res').classList.contains('on')){clearInterval(t);return}lifeTick();if(save.lives>0){clearInterval(t);tryStart(i)}else e.textContent=mmss(save.lifeAt-Date.now())},500);
   $('lvBtn').onclick=()=>{sfx.ui();openMenu()};$('duelBtn2').onclick=()=>{sfx.ui();window.openDuel?openDuel():hint('Duels arrive soon',3000)};
-  const a=$('adLife');if(a)a.onclick=async()=>{audio();sfx.ui();a.disabled=true;if(await ADS.rewarded()){refundLife();sfx.free();tryStart(i)}else a.remove()}}
+  const a=$('adLife');if(a)a.onclick=async()=>{audio();sfx.ui();a.disabled=true;if(await RW.rewarded()){refundLife();sfx.free();tryStart(i)}else a.remove()}}
 function showLose(){
   if(!save.lost[L]){save.lost[L]=1;store();burstLast=''}
-  const close=(TOR-oLeft)/TOR,ms=DBG.on?0:loseLife(close),can=ADS&&ADS.canReward();
+  const close=(TOR-oLeft)/TOR,ms=DBG.on?0:loseLife(close),can=RW.canReward();
   const msg=ms<=0?'':close>=.85?`So close! Your life comes back fast: <b>${Math.round(ms/60000)} min</b>.`:close>=.6?`Good fight. Your life comes back in <b>${Math.round(ms/60000)} min</b>.`:`Your life comes back in <b>${Math.round(ms/60000)} min</b>.`;
   $('resCard').innerHTML=`<h2>Breach!</h2><p>Out of packets with ${oLeft} threat${oLeft===1?'':'s'} still active.</p><div class="stat" id="statNum">$0</div>
-    <div class="livesRow"></div>${msg?`<p class="lifeMsg">${msg} Can't wait? Win a <b>duel</b>${ADS?' or watch an <b>ad</b>':''} for a life now.</p>`:''}
-    ${can?`<button class="big" id="moreBtn">Watch a video: +${ADS.rewardPearls} packets</button>`:''}
+    <div class="livesRow"></div>${msg?`<p class="lifeMsg">${msg} Can't wait? Win a <b>duel</b>${' or watch an <b>ad</b>'} for a life now.</p>`:''}
+    ${can?`<button class="big" id="moreBtn">Continue: watch an ad, +${RW.rewardPearls} packets</button>`:''}
     <button class="big${can?' alt':''}" id="againBtn">Try again</button><div class="row"><button class="big alt" id="duelBtn3">Duel</button><button class="big alt" id="lvBtn">Levels</button></div>`;
   livesUI();show('res');countUp($('statNum'),score);$('againBtn').onclick=gate(()=>tryStart(L));$('lvBtn').onclick=gate(()=>{state='menu';openMenu()});
   $('duelBtn3').onclick=()=>{sfx.ui();window.openDuel?openDuel():hint('Duels arrive soon',3000)};
   const mb=$('moreBtn');if(mb)mb.onclick=async()=>{audio();sfx.ui();mb.disabled=true;
-    if(await ADS.rewarded()){if(ms)refundLife();pearls+=ADS.rewardPearls;pickPurple();state='aim';paused=false;show(null);hud();sfx.free();banner(`+${ADS.rewardPearls} packets!`,'#9fe8ff')}
+    if(await RW.rewarded()){if(ms)refundLife();pearls+=RW.rewardPearls;pickPurple();state='aim';paused=false;show(null);hud();sfx.free();banner(`+${RW.rewardPearls} packets!`,'#9fe8ff')}
     else{mb.remove()}};
 }
 
 /* ---------- ads (only in the Android app; ads.js is absent on the web) ---------- */
 const ADS=window.LFAds||null;
+// on the web there is no ad network: a 5 second placeholder stands in for the rewarded video so the Continue flow can be tried
+const WEBAD={n:0,rewardPearls:3,canReward(){return this.n<1},newLevel(){this.n=0},
+  rewarded(){this.n++;return new Promise(res=>{const o=document.createElement('div');o.id='adph';let t=5;
+    o.innerHTML=`<div><b>Ad</b><p>Real video ads play here in the app.</p><span>${t}</span></div>`;app.appendChild(o);
+    const iv=setInterval(()=>{t--;o.querySelector('span').textContent=t;if(t<=0){clearInterval(iv);o.remove();res(true)}},1000)})}};
+const RW={get rewardPearls(){return ADS?ADS.rewardPearls:WEBAD.rewardPearls},canReward(){return ADS?ADS.canReward():WEBAD.canReward()},rewarded(){return ADS?ADS.rewarded():WEBAD.rewarded()}};
 function gate(f){return async e=>{audio();sfx.ui();const b=e&&e.currentTarget;if(b){if(b.disabled)return;b.disabled=true}
   try{if(ADS)await ADS.between()}catch(_){}f()}}
 let adOn=false;
@@ -1418,7 +1450,7 @@ let fpsN=0,fpsT=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!adOn&&!paused&&state!=='menu')openMenu()});
 
 function resize(){cw=app.clientWidth;ch=app.clientHeight;if(!cw||!ch)return;dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);
-  const top=$('prog').offsetTop+11,sab=$('sab').offsetHeight,avail=ch-top-sab-14;
+  const top=$('prog').offsetTop+11,sab=$('sab').offsetHeight,avail=ch-top-sab-40;
   sc=Math.min(cw/W,avail/H);ox=(cw-W*sc)/2;oy=top;buildBg()}
 new ResizeObserver(resize).observe(app);
 // a live lake behind the title screen
