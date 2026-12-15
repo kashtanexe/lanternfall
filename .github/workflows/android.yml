@@ -48,12 +48,15 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.LF_KEYSTORE_BASE64 }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error title=Missing secret::Add the LF_KEYSTORE_BASE64 and LF_KEYSTORE_PASSWORD secrets (Settings > Secrets and variables > Actions)."; exit 1
+            echo "::warning title=No upload key::LF_KEYSTORE_BASE64 / LF_KEYSTORE_PASSWORD secrets are missing, so only a test APK is built (no .aab for the Play Store)."
+            echo "SIGNED=0" >> "$GITHUB_ENV"
+          else
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "LF_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "SIGNED=1" >> "$GITHUB_ENV"
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
-          echo "LF_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
 
-      - name: Build signed AAB and APK
+      - name: Build
         working-directory: android
         env:
           LF_KEYSTORE_PASSWORD: ${{ secrets.LF_KEYSTORE_PASSWORD }}
@@ -61,16 +64,21 @@ jobs:
           LF_KEY_ALIAS: lanternfall
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon bundleRelease assembleRelease
+          if [ "$SIGNED" = "1" ]; then ./gradlew --no-daemon bundleRelease assembleRelease; else ./gradlew --no-daemon assembleDebug; fi
 
       - name: Name the files with the version
         run: |
           V=$(node -p "require('./package.json').version")
           mkdir -p out
-          cp android/app/build/outputs/bundle/release/app-release.aab "out/lanternfall-$V-$VERSION_CODE.aab"
-          cp android/app/build/outputs/apk/release/app-release.apk "out/lanternfall-$V-$VERSION_CODE.apk"
+          if [ "$SIGNED" = "1" ]; then
+            cp android/app/build/outputs/bundle/release/app-release.aab "out/lanternfall-$V-$VERSION_CODE.aab"
+            cp android/app/build/outputs/apk/release/app-release.apk "out/lanternfall-$V-$VERSION_CODE.apk"
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk "out/lanternfall-$V-$VERSION_CODE-test.apk"
+          fi
 
       - uses: actions/upload-artifact@v4
+        if: env.SIGNED == '1'
         with:
           name: lanternfall-aab
           path: out/*.aab
