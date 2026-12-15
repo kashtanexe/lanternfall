@@ -1207,7 +1207,7 @@ function stepWorld(gdt){
 
 function update(dt){
   // slow motion when a pearl is about to light the last ember
-  if(state==='fly'&&!won&&oLeft===1&&orbs.length){const tgt=pegs.find(p=>p.t==='o'&&!p.lit);let w=null;if(tgt)for(const o of orbs){const dx=tgt.x-o.x,dy=tgt.y-o.y,d=Math.hypot(dx,dy);if(d<(slow?125:95)&&(slow||d<50||dx*o.vx+dy*o.vy>0)){w=o;break}} // zoom as soon as a packet gets close to the last threat
+  if(state==='fly'&&!won&&oLeft===1&&orbs.length){const tgt=pegs.find(p=>p.t==='o'&&!p.lit);let w=null;if(tgt)for(const o of orbs){const dx=tgt.x-o.x,dy=tgt.y-o.y,d=Math.hypot(dx,dy);const R=(tgt.r||PR)+BR+2*PR;if(d<(slow?R+14:R)){w=o;break}} // slow-mo only inside a one-node ring around the last threat
     if(w&&!slow){slow=true;camX=w.x;camY=w.y}if(w)slowOrb=w;if(!w&&slow&&slowHold<=0)slow=false;if(w)tgt.pulse=Math.max(tgt.pulse,.5)}
   if(slowHold>0){slowHold-=dt;if(slowHold<=0)slow=false}
   ts+=((slow?.18:1)-ts)*Math.min(1,dt*(slow?10:4));zoom+=((slow?1.9:1)-zoom)*Math.min(1,dt*5);
