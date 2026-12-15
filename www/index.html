@@ -299,31 +299,31 @@ function stopSuck(){if(!SUCK)return;const t=AC.currentTime;SUCK.g.gain.cancelSch
 /* ---------- worlds: one power and one sky per ten lakes ---------- */
 const WORLDS=[
   {name:'Dusk Lake',power:'aim',peg:'g',pw:2,label:'Long aim',
-   intro:'Green lantern: the aim guide shows 3 bounces for 3 shots',
+   intro:'Green lantern: on your next shot the aim guide shows 3 bounces',
    sky:[[0,'#0d0a33'],[.22,'#1c1258'],[.46,'#3a1d80'],[.68,'#6a2c96'],[.84,'#b0448f'],[.94,'#ee6d8c'],[1,'#ffb38a']],
    hills:[['#7d3f9c','#c0568f'],['#55298a','#8f3f8c'],['#341b6c','#5a2a7c']],
    lake:[[0,'#d9628f'],[.1,'#8a3a94'],[.38,'#3d2380'],[1,'#120c40']],
    aur:['#3ef0c8','#6a8cff','#c86bff','#3ed0f0'],moon:['#fffdf4','#ffeec2','#ffd2a0'],glint:'#ffe9c4'},
   {name:'Golden Reeds',power:'split',peg:'g',pw:2,label:'Split',
-   intro:'Green lantern turns on Split for 3 shots: every orange lantern you hit splits your pearl in two',
+   intro:'Green lantern: on your next shot, every orange lantern you hit splits your pearl in two',
    sky:[[0,'#1a0f3a'],[.24,'#3d1e5c'],[.48,'#7e3466'],[.68,'#c8565c'],[.85,'#f0904a'],[1,'#ffd27a']],
    hills:[['#a8505e','#e48a5c'],['#7a3052','#b8564f'],['#4a1d48','#7a2e4a']],
    lake:[[0,'#f2a35e'],[.12,'#b8525a'],[.42,'#5a2250'],[1,'#1a0c30']],
    aur:['#ffd06a','#ff8a5a','#ff6aa8','#ffe08a'],moon:['#fffaf0','#fff0b8','#ffc870'],glint:'#fff0c0'},
   {name:'Crystal Night',power:'floor',peg:'g',pw:2,label:'Crystal floor',
-   intro:'Green lantern: a bouncy crystal floor saves your pearl, it breaks after 5 hits',
+   intro:'Green lantern: on your next shot a bouncy crystal floor saves your pearl, it breaks after 5 hits',
    sky:[[0,'#050a26'],[.28,'#0c1d4e'],[.52,'#173f7c'],[.72,'#2b6ea4'],[.88,'#5bb4d4'],[1,'#b4f4f0']],
    hills:[['#3a74a8','#6ab4d0'],['#24507e','#3a80a8'],['#13305a','#1f4c78']],
    lake:[[0,'#8ad8e8'],[.1,'#3a7aa8'],[.4,'#173a6e'],[1,'#050c2c']],
    aur:['#7affe8','#6ab0ff','#a8f0ff','#4ae0ff'],moon:['#ffffff','#e8f6ff','#b8dcff'],glint:'#e0f8ff'},
   {name:'Festival Sky',power:'fireworks',peg:'g',pw:2,label:'Fireworks',
-   intro:'Green lantern turns on Fireworks for 3 shots: every orange lantern you hit explodes and lights the lanterns around it',
+   intro:'Green lantern: on your next shot, every orange lantern you hit explodes and lights the lanterns around it',
    sky:[[0,'#12052a'],[.25,'#2e0a44'],[.5,'#5e1452'],[.7,'#a02a54'],[.86,'#e0584a'],[1,'#ffb060']],
    hills:[['#8a2a5a','#d0504f'],['#5e1a4c','#9a2e4c'],['#36103c','#5e1a44']],
    lake:[[0,'#f07a5a'],[.12,'#a02a54'],[.42,'#4a0f44'],[1,'#12041e']],
    aur:['#ff6a8a','#ffb24a','#ff4ad0','#ffd86a'],moon:['#fff8f0','#ffe0c8','#ffb4a0'],glint:'#ffd8c8'},
   {name:'Aurora Deep',power:'vacuum',peg:'g',pw:2,label:'Pull',
-   intro:'Green lantern fills your pull meter: hold the screen to pull the pearl',
+   intro:'Green lantern: on your next shot, hold the screen to pull the pearl (5 seconds of pull)',
    sky:[[0,'#020c1c'],[.25,'#05223a'],[.5,'#0a3e52'],[.7,'#14645e'],[.86,'#2aa07a'],[1,'#9af0b0']],
    hills:[['#1e6a62','#3aa088'],['#124a4c','#1e7068'],['#082c36','#104a4c']],
    lake:[[0,'#5ad8a0'],[.1,'#1e7a70'],[.4,'#0a3446'],[1,'#020a16']],
@@ -597,6 +597,7 @@ function draw(){
   X.restore();
   gr=X.createRadialGradient(-6,-8,1,0,0,19);gr.addColorStop(0,'#fff6d6');gr.addColorStop(.5,'#ffb95a');gr.addColorStop(1,'#a04a1c');X.fillStyle=gr;X.beginPath();X.arc(0,0,18,0,7);X.fill();
   X.strokeStyle='rgba(255,246,214,.75)';X.lineWidth=1.4;X.beginPath();X.arc(0,0,17,0,7);X.stroke();
+  if(armed){X.globalCompositeOperation='lighter';X.globalAlpha=.5+.3*Math.sin(AT*7);X.drawImage(glow(COL.g[0]),-34,-34,68,68);X.globalAlpha=1;X.globalCompositeOperation='source-over';X.strokeStyle=COL.g[1];X.lineWidth=2;X.beginPath();X.arc(0,0,21+Math.sin(AT*7)*1.5,0,7);X.stroke()}
   const pc=COL[WD.peg];gr=X.createRadialGradient(-2,-2,0,0,0,8);gr.addColorStop(0,'#fff');gr.addColorStop(.5,pc[0]);gr.addColorStop(1,pc[2]);X.fillStyle=gr;X.beginPath();X.arc(0,0,7,0,7);X.fill();
   X.restore();
 
@@ -640,7 +641,7 @@ const ENERGY_S=5,MAXORBS=24;
 let L=0,LV=null,WD=WORLDS[0],pegs=[],pearls=10,score=0,dispScore=0,shotScore=0,hits=0,oLeft=0,TOR=1,state='menu',orbs=[],aim=0,sight=0,T=0;
 let slow=false,slowHold=0,ts=1,zoom=1,camX=W/2,camY=H/2,finale=false,won=false,binsY=0,order=[],clearT=0,purple=null,slowOrb=null;
 let catchGlow=0,shake=0,flash=0,flashC='255,240,215',recoil=0,parts=[],pops=[],rings=[],shotT=0,fwT=0,drumT=0,paused=true,bx=W/2,bvx=0,freeGiven=0,boatGiven=0,binHit=-1,sparkT=0,dragging=false;
-let splitOn=false,splitLeft=0,lastLight=0,floor=null,energy=0,suck=null,fx=[],hype=0,hitStop=0,lastMult=1,bgWorld=-1,shards=[];
+let armed=false,splitOn=false,lastLight=0,floor=null,energy=0,suck=null,fx=[],hype=0,hitStop=0,lastMult=1,bgWorld=-1,shards=[];
 
 function startLevel(i){
   L=i;LV=getLevel(i);WD=WORLDS[LV.w];
@@ -649,7 +650,7 @@ function startLevel(i){
   const r=rng(i*7919+13),idx=pegs.map((_,k)=>k);for(let k=idx.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[idx[k],idx[j]]=[idx[j],idx[k]]}
   TOR=Math.min(LV.or,pegs.length-WD.pw-2);idx.slice(0,TOR).forEach(k=>pegs[k].t='o');idx.slice(TOR,TOR+WD.pw).forEach(k=>pegs[k].t=WD.peg);
   oLeft=TOR;pearls=LV.pearls;score=0;dispScore=0;sight=0;T=0;orbs=[];slow=false;slowHold=0;ts=1;zoom=1;finale=false;won=false;binsY=0;binHit=-1;order=[];parts=[];pops=[];rings=[];purple=null;aim=0;flash=0;
-  splitOn=false;splitLeft=0;floor=null;energy=0;suck=null;fx=[];hype=0;hitStop=0;lastMult=1;shards=[];
+  armed=false;splitOn=false;floor=null;energy=0;suck=null;fx=[];hype=0;hitStop=0;lastMult=1;shards=[];
   bq.length=0;pickPurple();state='aim';if(window.LFAds)LFAds.newLevel();paused=false;show(null);
   banner(LV.k===0?WD.name:LV.name,'#ffd98a');if(LV.k===0)banner('New power: '+WD.label,COL[WD.peg][1]);hud();
   if(!save.tut)hint('<b>Drag</b> anywhere to aim · <b>Tap</b> to fire');else if(!save.seen[LV.w])hint(WD.intro,9000);else hint(null);
@@ -663,10 +664,12 @@ function hud(){
   me.dataset.m=m>=5?'hi':m>=2?'mid':'';
   // power chip: what the current power has left
   const pc=$('pwChip'),pt=$('pwTxt'),pb=$('pwBar');let on=false,txt='',bar=-1;
-  if(WD.power==='aim'&&sight>0){on=true;txt=sight}
-  else if(WD.power==='floor'&&floor){on=true;txt=floor.hp}
-  else if(WD.power==='vacuum'&&energy>0){on=true;bar=energy}
-  else if((WD.power==='split'||WD.power==='fireworks')&&(splitOn||splitLeft>0)){on=true;txt=WD.power==='split'&&orbs.length>1?'×'+orbs.length:splitLeft+(splitOn?1:0)}
+  if(armed){on=true;txt='Next'}
+  else if(state==='fly'){
+    if(WD.power==='floor'&&floor){on=true;txt=floor.hp}
+    else if(WD.power==='vacuum'&&energy>0){on=true;bar=energy}
+    else if(WD.power==='split'&&splitOn){on=true;txt='×'+orbs.length}
+    else if(WD.power==='fireworks'&&splitOn){on=true;txt='Boom'}}
   pc.classList.toggle('on',on);pc.style.setProperty('--pc',COL[WD.peg][0]);if(pt.textContent!==String(txt))pt.textContent=txt;
   pb.style.display=bar>=0?'block':'none';if(bar>=0)pb.firstChild.style.transform=`scaleX(${bar})`;
   $('progFill').style.transform=`scaleX(${(TOR-oLeft)/TOR})`;
@@ -721,8 +724,12 @@ function willHit(o,tgt){
 function fire(){
   if(state!=='aim'||pearls<=0||paused)return false;audio();
   if(!DBG.inf)pearls--;orbs=[newOrb(launch(aim))];shotScore=0;hits=0;order=[];freeGiven=0;boatGiven=0;shotT=0;lastLight=0;lastMult=mult();
-  splitOn=splitLeft>0;if(splitOn)splitLeft--;
-  if(sight>0)sight--;state='fly';sfx.fire();shake=3;recoil=1;const o=orbs[0];burst(o.x,o.y,'#ffd98a',12,150);ringAt(o.x,o.y,'#ffd98a',70);hud();buzz(10);
+  // a power earned with a green lantern applies to this shot only
+  const act=armed;armed=false;sight=0;splitOn=act&&(WD.power==='split'||WD.power==='fireworks');
+  if(act&&WD.power==='floor'){floor={hp:5,hit:0,flash:1,cracks:[]};ringAt(W/2,FLOORY,'#e8f6ff',300)}
+  if(act&&WD.power==='vacuum')energy=1;
+  if(act){banner(WD.label+'!',COL.g[1]);sfx.power()}
+  state='fly';sfx.fire();shake=3;recoil=1;const o=orbs[0];burst(o.x,o.y,'#ffd98a',12,150);ringAt(o.x,o.y,'#ffd98a',70);hud();buzz(10);
   if(!save.tut){save.tut=1;store();if(!save.seen[LV.w])setTimeout(()=>{if(state==='fly'||state==='aim')hint(WD.intro,9000)},1400);else hint(null)}
   return true;
 }
@@ -750,14 +757,8 @@ function light(p,o,viaFw){
 function power(p,o){
   if(!save.seen[LV.w]){save.seen[LV.w]=1;store();hint(null)}
   const c=COL[p.t];
-  switch(WD.power){
-    case 'aim':sight=3;banner('Long aim ×3',c[1]);sfx.power();break;
-    case 'split':splitOn=true;splitLeft=2;banner('Split ×3 shots!',c[1]);sfx.power();break;
-    case 'floor':floor={hp:5,hit:0,flash:1,cracks:[]};banner('Crystal floor!',c[1]);sfx.power();ringAt(W/2,FLOORY,'#e8f6ff',300);break;
-    case 'fireworks':splitOn=true;splitLeft=2;banner('Fireworks ×3 shots!',c[1]);sfx.power();break;
-    case 'vacuum':energy=Math.min(1,energy+1);banner('Pull power!',c[1]);sfx.power();
-      if(!save.pullTut){hint('<b>Hold</b> the screen while the pearl flies to pull it',6000)}break;
-  }
+  if(!armed){armed=true;if(WD.power==='aim')sight=1;banner(WD.label+' next shot!',c[1]);sfx.power();
+    if(WD.power==='vacuum'&&!save.pullTut)hint('Next shot: <b>hold</b> the screen while the pearl flies to pull it',7000)}
 }
 // split: the pearl that lit an orange lantern becomes two
 function splitOrb(o,p){const src=o||orbs[0];if(!src||orbs.length>=MAXORBS)return;const sp=Math.max(260,Math.hypot(src.vx,src.vy)),a=Math.atan2(src.vy,src.vx);
@@ -775,7 +776,7 @@ function winHit(p){
   won=true;finale=true;flash=1;flashC='255,240,215';shake=12;slowHold=.9;slow=true;buzz(60);sfx.win();
   ['#ffd98a','#ff8a24','#5fe0ff','#ff5fd2','#ffffff'].forEach((c,i)=>{burst(p.x,p.y,c,26,340);ringAt(p.x,p.y,c,160+i*70)});banner('All embers lit!','#ffd98a');
 }
-function endShot(){orbs=[];suck=null;stopSuck();slow=false;state='clear';clearT=0;chainUI()}
+function endShot(){orbs=[];suck=null;stopSuck();splitOn=false;energy=0;if(floor){for(let i=0;i<14;i++)shards.push({x:Math.random()*W,y:FLOORY,vx:(Math.random()-.5)*120,vy:-40-Math.random()*120,r:Math.random()*6.28,vr:(Math.random()-.5)*10,s:2+Math.random()*4,l:1});floor=null}slow=false;state='clear';clearT=0;chainUI()}
 function finishShot(){
   if(won){
     const all=pegs.every(p=>p.gone||p.lit);if(all){score+=50000;banner('Every lantern! +50,000','#fff0a0');sfx.combo()}
@@ -1005,8 +1006,7 @@ app.insertAdjacentHTML('beforeend',`<button id="dbgBtn" aria-label="Debug panel"
 <div class="r"><button data-d="off">Turn debug off</button><button data-d="close">Close</button></div></div>`);
 function dbgUI(){$('dbgBtn').classList.toggle('on',DBG.on);if(!DBG.on){$('dbg').classList.remove('on');$('fps').style.display='none'}
   for(const b of document.querySelectorAll('#dbg .t'))b.setAttribute('aria-pressed',String(b.dataset.d==='slow'?DBG.slow<1:!!DBG[b.dataset.d]))}
-function dbgPower(){if(state==='aim'){aim=0;fire()}if(state!=='fly'&&state!=='aim')return;
-  const p=pegs.find(q=>q.t===WD.peg&&!q.lit&&!q.gone);if(p)light(p,orbs[0]);else power({t:WD.peg,x:W/2,y:320},orbs[0])}
+function dbgPower(){if(state!=='fly'&&state!=='aim')return;power({t:WD.peg,x:W/2,y:320},orbs[0]);hud()}
 $('dbgBtn').onclick=()=>{sfx.ui();$('dbgLv').value=L+1;dbgUI();$('dbg').classList.toggle('on')};
 $('dbg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset.d,lv=()=>Math.max(1,Math.min(50,+$('dbgLv').value||1));audio();sfx.ui();
   switch(d){
@@ -1039,7 +1039,7 @@ startLevel(Math.min(save.un,LEVELS.length)-1);resize();paused=true;state='menu';
 window.__game={sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
   get orbs(){return orbs},get energy(){return energy},get floor(){return floor},get level(){return LV},setSuck:(x,y)=>{suck=x==null?null:{x,y}},
   forceOne:()=>{pegs.filter(p=>p.t==='o'&&!p.lit).slice(1).forEach(p=>p.gone=true);oLeft=1;hud()},
-  lightPower:()=>{const p=pegs.find(q=>q.t===WD.peg&&!q.lit);if(p){if(state==='aim'){fire()}light(p,orbs[0])}}};
+  lightPower:()=>{power({t:WD.peg,x:W/2,y:320},orbs[0]);hud()},get armed(){return armed}};
 dbgUI();
 requestAnimationFrame(frame);
 
