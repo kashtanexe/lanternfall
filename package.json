@@ -1,0 +1,23 @@
+{
+  "name": "lanternfall",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lanternfall - jeu mobile (Android via Capacitor)",
+  "scripts": {
+    "build": "node scripts/build-www.mjs",
+    "sync": "node scripts/build-www.mjs && npx cap sync android",
+    "assets": "npx capacitor-assets generate --android --iconBackgroundColor '#2b1870' --splashBackgroundColor '#0d0a33'"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^9.0.1",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@fontsource/outfit": "^5.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  }
+}

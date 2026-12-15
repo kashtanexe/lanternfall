@@ -1,0 +1,20 @@
+{
+  "appId": "io.github.kashtanexe.lanternfall",
+  "appName": "Lanternfall",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0d0a33"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": true,
+      "backgroundColor": "#0d0a33",
+      "showSpinner": false
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
