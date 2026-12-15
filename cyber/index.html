@@ -164,7 +164,8 @@ p{margin:0;opacity:.82;font-size:15.5px}
 .card2.empty,.card2.lockc{--fc:#6a7a9a;opacity:.45;justify-content:center;align-items:center;font-size:13px;cursor:default}
 .combo{font-size:13.5px}.combo b{color:var(--gold)}
 .intel.newc{border-color:var(--fc)}.intel .cn{font-family:var(--tech);font-size:17px;color:var(--fc)}.intel i{opacity:.75}
-#gauge{position:absolute;z-index:3;width:38px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;transition:opacity .3s}
+#gauge span,#gauge em{display:none}#gauge.x2 b{background:linear-gradient(0deg,#ffcc1a,#fff4b0)}
+#gauge{position:absolute;z-index:3;width:12px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;transition:opacity .3s}
 #gauge div{flex:1;width:10px;border-radius:9px;background:rgba(255,255,255,.1);border:1px solid rgba(54,224,255,.3);overflow:hidden;display:flex;align-items:flex-end}
 #gauge b{display:block;width:100%;height:100%;background:linear-gradient(0deg,#36e0ff,#3dffa0 70%,#d8ff7a);transform-origin:50% 100%;transform:scaleY(0);transition:transform .25s cubic-bezier(.2,.9,.3,1);border-radius:9px}
 #gauge i{font-style:normal;font-family:var(--tech);font-weight:700;font-size:11px;color:#0a2a2a;background:#3dffa0;border-radius:8px;padding:2px 5px;white-space:nowrap;text-align:center;line-height:1.1}
@@ -911,7 +912,7 @@ function addShot(pts){score+=pts;shotScore+=pts;
   gaugeUI()}
 function gaugeUI(){const g=$('gauge');if(!g)return;const done=freeGiven>=FREE_MAX,u=done?1:(shotScore-freeGiven*FREE_AT)/FREE_AT;
   g.querySelector('b').style.transform=`scaleY(${Math.max(0,Math.min(1,u))})`;g.classList.toggle('max',done);
-  g.querySelector('span').textContent=done?'MAX':money(Math.max(0,shotScore-freeGiven*FREE_AT));g.querySelector('em').textContent=bountyX>1?'×2':''}
+  g.querySelector('span').textContent=done?'MAX':money(Math.max(0,shotScore-freeGiven*FREE_AT));g.querySelector('em').textContent=bountyX>1?'×2':'';g.classList.toggle('x2',bountyX>1)}
 function setChip(id,v){const e=$(id);if(e.textContent!==String(v)){e.textContent=v;const c=e.parentNode;c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}}
 function hud(){
   setChip('pearls',pearls);setChip('embers',oLeft);
@@ -1527,7 +1528,7 @@ function resize(){cw=app.clientWidth;ch=app.clientHeight;if(!cw||!ch)return;dpr=
   // the board and the free-packet gauge on its right side are centred together
   sc=Math.min(cw/W,avail/H);ox=(cw-W*sc)/2;oy=top;
   // free-packet gauge sits inside the board, glued to the bottom right corner
-  const g=$('gauge');g.style.left=(ox+W*sc-40)+'px';g.style.top=(oy+H*sc*.62)+'px';g.style.height=(H*sc*.3)+'px';buildBg()}
+  const g=$('gauge');g.style.left=(ox+W*sc-15*sc-6)+'px';g.style.top=(oy+H*sc*.62)+'px';g.style.height=(H*sc*.3)+'px';buildBg()}
 new ResizeObserver(resize).observe(app);
 // a live lake behind the title screen
 DBG.noIntro=1;startLevel(Math.min(save.un,LEVELS.length)-1);DBG.noIntro=0;resize();paused=true;state='menu';bq.length=0;$('banner').classList.remove('go');hint(null);openMenu();livesUI();
