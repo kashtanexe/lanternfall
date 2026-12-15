@@ -1218,7 +1218,7 @@ function update(dt){
   // pull power drains in real seconds
   if(suck&&state==='fly'&&energy>0){energy=Math.max(0,energy-dt/(ENERGY_S+1.5*BOOST));suckSound(true);if(Math.random()<.9)suckParts();if(energy<=0){suck=null;stopSuck();sfx.empty();banner('Honeypot empty','#c9b8ff')}hud()}
   else stopSuck();
-  if(state==='aim'||state==='fly'||state==='clear'||state==='won'||state==='lost')stepWorld(gdt*.9); // the whole board runs 10% slower (user ask), paths stay the same
+  if(state==='aim'||state==='fly'||state==='clear'||state==='won'||state==='lost')stepWorld(gdt);
   // fireworks wave
   if(fx.length){for(const f of fx){f.t-=gdt;if(f.t<=0&&!f.done){f.done=1;const q=f.p;if(!q.gone&&!q.lit&&q.t!=='x'){if(q.hp>1)armorHit(q);else light(q,null,true);burst(q.x,q.y,f.c,14,200);
       for(let i=0;i<4;i++)parts.push({x:f.sx+(q.x-f.sx)*i/4,y:f.sy+(q.y-f.sy)*i/4,vx:0,vy:0,l:1,d:.25,c:f.c,z:1.6,g:0});if(Math.random()<.5)sfx.crackle()}}}
