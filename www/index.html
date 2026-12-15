@@ -970,6 +970,8 @@ $('wTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&
 const sndTxt=()=>$('sndBtn').textContent='Sound '+(save.snd?'on':'off');sndTxt();
 $('sndBtn').onclick=()=>{save.snd=!save.snd;store();sndTxt();audio();sfx.ui()};
 $('privBtn').onclick=()=>{sfx.ui();ADS&&ADS.showPrivacy()};privTxt();
+// tap the title 5 times to open every lake (handy to try all the powers)
+{let n=0,t=0;document.querySelector('#menu h1').addEventListener('click',()=>{const now=performance.now();n=now-t<600?n+1:1;t=now;if(n>=5){n=0;save.un=LEVELS.length;store();sfx.power();grid();banner('All lakes open!','#ffd98a')}})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!adOn&&!paused&&state!=='menu')openMenu()});
 
 function resize(){cw=app.clientWidth;ch=app.clientHeight;if(!cw||!ch)return;dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);
