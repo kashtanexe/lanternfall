@@ -1060,6 +1060,7 @@ function finishShot(){
   if(hits>=60){bonus=15000;txt='Total lockdown!'}else if(hits>=40){bonus=7000;txt='Zero trust!'}else if(hits>=28){bonus=3000;txt='Firewall storm!'}else if(hits>=18){bonus=1500;txt='Great shot!'}else if(hits>=10){bonus=500;txt='Nice chain!'}
   if(bonus){addShot(bonus);banner(`${txt} +${money(bonus)}`,'#9fe8ff');sfx.combo()}
   if(shotScore>=1000)pops.push({x:W/2,y:H*.42,t:'Shot +'+money(shotScore),l:1.6,c:'#d8fff0',s:26,big:1});
+  setTimeout(()=>{if(state!=='fly'){shotScore=0;freeGiven=0;gaugeUI()}},600); // the gauge is per throw: it empties once the packet is done
   wormsSpread();attackerTurn();
   if(pearls<=0){state='lost';sfx.lose();setTimeout(showLose,700);hud();return}
   pickPurple();state='aim';hud();
