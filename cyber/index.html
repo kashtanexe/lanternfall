@@ -235,7 +235,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
     <div id="lvList"></div>
     <div class="how"><span><b>Drag</b> anywhere to aim</span><span><b>Tap</b> to fire</span><span>Catch the <b>sandbox</b> for a free packet</span><span><b>Green patch</b> arms a defense tool</span><span><b>Burst</b>: rapid fire after a lost try</span></div>
     <div class="vols"><label>Volume<input type="range" id="volAll" min="0" max="100" step="5"></label><label>Effects<input type="range" id="volSfx" min="0" max="100" step="5"></label><label>Music<input type="range" id="musVol" min="0" max="100" step="5"></label></div>
-    <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="recBtn">Replays on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
+    <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="proBtn">Pro aim off</button><button class="sm" id="recBtn">Replays on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
   </div></div>
   <div class="ov" id="res"><div class="card" id="resCard"></div></div>
   <div id="sab"></div>
@@ -1122,7 +1122,7 @@ function pickPurple(){if(purple&&!purple.gone&&!purple.lit)purple.t='b';purple=n
 function mult(){const f=(TOR-oLeft)/TOR;return f>=.9?10:f>=.8?5:f>=.6?3:f>=.4?2:1}
 // free-packet gauge: every $150k earned in one shot gives a packet (2 max per shot); fewer threats left = bigger multiplier = faster fill
 const FREE_AT=1500,FREE_MAX=2;let bountyX=1;
-function addShot(pts){score+=pts;shotScore+=pts;
+function addShot(pts){if(save.pro)pts=Math.round(pts*1.25);score+=pts;shotScore+=pts;
   while(freeGiven<FREE_MAX&&shotScore>=(freeGiven+1)*FREE_AT){freeGiven++;pearls++;sfx.free();explain('free','Free packet!','Each shot fills the <b>FREE PACKET</b> gauge on the right with the budget you earn. Fill it and you get an extra packet. The fewer threats left, the bigger the multiplier, the faster it fills.');banner(freeGiven>1?'Another free packet!':'Free packet!','#7dfcc0');
     const g=$('gauge');g.classList.remove('full');void g.offsetWidth;g.classList.add('full');hud()}
   gaugeUI()}
@@ -1183,10 +1183,13 @@ function newOrb(b){return Object.assign({trail:[],hit:0,wet:0,stuckT:0,stuckN:0,
 function preview(){
   const b=launch(aim),pts=[b.x,b.y],marks=[],h=HS,ps=[];
   for(const p of pegs)if(!p.gone)ps.push({x:p.x,y:p.y,vx:0,vy:0,m:p.m,r:p.r});
-  const lng=sight||DBG.aim;let left=lng?3+BOOST:1,last=null,t=T;const steps=lng?1600+BOOST*400:960;
+  const lng=sight||DBG.aim;let left=lng?3+BOOST:1,last=null,t=T,dist=0;const steps=lng?1600+BOOST*400:960;
+  // without the long-aim power the guide is short: it stops at the first wall, after a set length, and in Pro aim it is shorter still and never shows the contact
+  const pro=!lng&&save.pro,maxD=lng?1e9:pro?150:360;
   for(let i=0;i<steps;i++){t+=h;for(const q of ps)if(q.m){const n=mpos(q.m,t);q.vx=(n.x-q.x)/h;q.vy=(n.y-q.y)/h;q.x=n.x;q.y=n.y}
-    integrate(b,h);if(i%4===3)pts.push(b.x,b.y);let hit=null;collide(b,ps,PR,q=>{hit=hit||q;return false});
-    if(hit){if(hit!==last){marks.push(b.x,b.y);last=hit;if(--left<=0)break}}
+    const x0=b.x,y0=b.y;integrate(b,h);dist+=Math.hypot(b.x-x0,b.y-y0);
+    if(!lng&&(dist>maxD||b.x<=BR+.01||b.x>=W-BR-.01)){pts.push(b.x,b.y);break}if(i%4===3)pts.push(b.x,b.y);let hit=null;collide(b,ps,PR,q=>{hit=hit||q;return false});
+    if(hit){if(hit!==last){if(!pro)marks.push(b.x,b.y);last=hit;if(--left<=0)break}}
     else if(last&&Math.hypot(b.x-last.x,b.y-last.y)>(last.r||PR)+BR+4)last=null;
     if(floor&&b.y>FLOORY-BR&&b.vy>0){marks.push(b.x,FLOORY-BR);break}
     if(b.y>WATER)break}
@@ -1891,6 +1894,8 @@ $('repChip').onclick=e=>{e.stopPropagation();openReplay()};$('shareBtn').onclick
 $('repChip').addEventListener('pointerdown',e=>e.stopPropagation());
 $('repClose').onclick=closeReplay;$('repShare').onclick=()=>{sfx.ui();shareReplay()};
 $('repCam').onclick=()=>{REC.camOn=!REC.camOn;repCamTxt();sfx.ui()};
+const proTxt=()=>$('proBtn').textContent='Pro aim '+(save.pro?'on (+25% $)':'off');proTxt();
+$('proBtn').onclick=()=>{save.pro=save.pro?0:1;store();proTxt();sfx.ui();if(save.pro)explain('pro','Pro aim','The aim line gets <b>very short</b> and no longer shows where the packet lands. In exchange, every shot earns <b>+25% budget</b>. Turn it off in the menu any time.')};
 const recTxt=()=>{const on=save.recOn!==false;$('recBtn').textContent='Replays '+(on?'on':'off');$('shareBtn').style.display=on?'':'none';$('camBtn').style.display=on?'':'none'};recTxt();
 $('recBtn').onclick=()=>{save.recOn=save.recOn===false;store();recTxt();sfx.ui();if(!save.recOn&&REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui();
