@@ -614,7 +614,7 @@ const WORLDS=[
    hills:['#0e1032','#1a1e52'],lake:[[0,'#141a4a'],[1,'#03030e']],
    aur:['#9a6bff','#36e0ff','#ff4dd2','#5a7bff'],moon:['#e4d6ff','#9a6bff'],glint:'#9a6bff'},
   // worlds 6-10: no fixed tool, the green patch arms the tool of your card hand (until cards exist: a tool per level)
-  {name:'Insider Threat',power:'stick',peg:'g',pw:2,label:'Lockdown',pdesc:'Your next packet sticks to the first red threat it hits. You get 3 seconds to drag a new direction, then tap to relaunch it. Works 3 times in the shot.',em:'badge',
+  {name:'Insider Threat',power:'stick',peg:'g',pw:2,label:'Lockdown',pdesc:'Your next packet sticks to the first red threat it hits. Take all the time you need: drag to pick a new direction (the dashed line shows it), then tap to relaunch it. Works 3 times in the shot.',em:'badge',
    intro:'Green patch: your next packet sticks to red threats and you re-aim it, 3 times (Lockdown)',
    sky:[[0,'#120a02'],[.4,'#2a1806'],[.75,'#4a2c0a'],[1,'#6a420e']],
    hills:['#2a1806','#44280a'],lake:[[0,'#3a2208'],[1,'#0a0602']],
@@ -976,7 +976,7 @@ function draw(){
   if(ANN&&(state==='aim'||state==='fly')&&!paused)drawAnn(X);
   if(held){const o=held.o;X.save();X.strokeStyle='#ffd6dc';X.globalAlpha=.9;X.lineWidth=2;X.setLineDash([5,6]);X.lineDashOffset=-AT*40;
     const b={x:o.x,y:o.y,vx:Math.sin(held.ang)*SPD*1.05,vy:Math.cos(held.ang)*SPD*1.05};X.beginPath();X.moveTo(b.x,b.y);for(let i=0;i<180;i++){integrate(b,HS);if(i%6===5)X.lineTo(b.x,b.y)}X.stroke();X.setLineDash([]);
-    X.lineWidth=3;X.beginPath();X.arc(o.x,o.y,16,-Math.PI/2,-Math.PI/2+6.283*Math.max(0,held.t)/3);X.stroke();X.restore()}
+    X.lineWidth=3;X.beginPath();X.arc(o.x,o.y,15+2*Math.sin(AT*6),0,7);X.stroke();X.restore()}
   for(const h of holes){const k=Math.min(1,h.t*4)*(h.t>h.life-.3?Math.max(0,(h.life-h.t)/.3):1),rr=h.r*k;
     const gr=X.createRadialGradient(h.x,h.y,0,h.x,h.y,rr);gr.addColorStop(0,'rgba(0,0,0,.95)');gr.addColorStop(.25,'rgba(10,0,20,.9)');gr.addColorStop(.6,'rgba(120,40,200,.25)');gr.addColorStop(1,'rgba(200,107,255,0)');
     X.globalAlpha=1;X.fillStyle=gr;X.beginPath();X.arc(h.x,h.y,rr,0,7);X.fill();
@@ -1183,7 +1183,7 @@ function fire(){
   if(held&&!paused){releaseHeld();return true}
   if(state!=='aim'||pearls<=0||paused)return false;audio();
   if(duel)duel.s0=score;
-  shotN++;if(!DBG.inf&&!(duel&&duel.phase==='qual'))pearls--;orbsN++;orbs=[newOrb(launch(aim))];shotScore=0;redShot=0;if(ANN&&++annShots>3){ANN=false;save.ann=save.ann||{};save.ann[LV.w]=1;store()}hits=0;order=[];freeGiven=0;bountyX=1;gaugeUI();boatGiven=0;shotT=0;lastLight=0;lastMult=mult();
+  shotN++;if(!DBG.inf&&!(duel&&duel.phase==='qual'))pearls--;orbsN++;orbs=[newOrb(launch(aim))];shotScore=0;redShot=0;if(ANN){ANN=false;save.ann=save.ann||{};save.ann[LV.w]=1;store()}hits=0;order=[];freeGiven=0;bountyX=1;gaugeUI();boatGiven=0;shotT=0;lastLight=0;lastMult=mult();
   // a power earned with a green lantern applies to this shot only
   const act=armed;armed=false;sight=0;splitOn=act&&(WD.power==='split'||WD.power==='fireworks');
   if(act&&WD.power==='floor'){floor={hp:5+2*BOOST,hit:0,flash:1,cracks:[]};ringAt(W/2,FLOORY,'#e8f6ff',300)}
@@ -1210,9 +1210,9 @@ function hitPeg(p,imp,o){
 // in-level annotations on the first level of each world: labels pinned to the key nodes for the first 3 shots
 function drawAnn(X){const L=[],alive=p=>!p.gone&&!p.lit,near=(f)=>pegs.filter(p=>alive(p)&&f(p)).sort((a,b)=>Math.hypot(a.x-220,a.y-380)-Math.hypot(b.x-220,b.y-380))[0];
   const red=near(p=>p.t==='o'&&!p.hp&&!p.worm),grn=near(p=>p.t==='g'&&!p.fake),arm=near(p=>p.t==='o'&&p.hp>1&&!p.boss),wrm=near(p=>p.worm);
-  if(red)L.push([red,'Destroy every red malware','#ff8a96']);if(grn)L.push([grn,'Patch: arms '+WD.label,'#7dfcc0']);
+  if(red&&LV.w===0)L.push([red,'Destroy every red malware','#ff8a96']);if(grn)L.push([grn,'Patch: arms '+WD.label,'#7dfcc0']);
   if(purple&&alive(purple)&&LV.w===0)L.push([purple,'Bug bounty ×2, moves each shot','#ffe27a']);
-  if(arm)L.push([arm,'Ransomware: number = hits left','#ffc48a']);if(wrm)L.push([wrm,'Worm: copies itself','#ff9af0']);
+  if(LV.w===0&&arm)L.push([arm,'Ransomware: number = hits left','#ffc48a']);if(wrm)L.push([wrm,'Worm: copies itself','#ff9af0']);
   const a=state==='aim'?1:.35;X.save();X.font="700 12px 'Chakra Petch',sans-serif";X.textBaseline='middle';X.textAlign='left';
   L.forEach(([p,t,c],i)=>{const up=p.y>200,lx=Math.max(8,Math.min(W-8-X.measureText(t).width-16,p.x-X.measureText(t).width/2-8)),ly=p.y+(up?-38:30)+(i%2?-6:0),w=X.measureText(t).width+16;
     X.globalAlpha=a*(.6+.4*Math.sin(AT*4));X.strokeStyle=c;X.lineWidth=2;X.beginPath();X.arc(p.x,p.y,(p.r||PR)+6,0,7);X.stroke();
@@ -1222,7 +1222,7 @@ function drawAnn(X){const L=[],alive=p=>!p.gone&&!p.lit,near=(f)=>pegs.filter(p=
     X.beginPath();X.roundRect(x,BY-58,w,20,10);X.fill();X.strokeStyle='#9ff3ff';X.stroke();X.fillStyle='#fff';X.fillText(t,x+8,BY-47.5)}
   X.restore()}
 function stickTo(o,p){o.stick--;const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy)||1,r=(p.r||PR)+(o.r||BR)+1;o.x=p.x+dx/d*r;o.y=p.y+dy/d*r;o.vx=o.vy=0;o.held=1;
-  held={o,p,t:3,ang:Math.atan2(dx,dy)};sfx.power();ringAt(o.x,o.y,'#ffd6dc',120);banner(`Locked on! Drag to aim, tap to relaunch (${o.stick} left)`,'#ffd6dc');hud()}
+  held={o,p,t:3,ang:Math.atan2(dx,dy)};sfx.power();ringAt(o.x,o.y,'#ffd6dc',120);banner(`Locked on! Drag to aim, tap to relaunch (${o.stick} left)`,'#ffd6dc');hud();explain('lockon','Locked on','Your packet is stuck on the threat. <b>Drag</b> anywhere to turn the dashed line, then <b>tap</b> to relaunch it. No time limit: take your time.')}
 function releaseHeld(){if(!held)return;const o=held.o,sp=SPD*1.05;o.vx=Math.sin(held.ang)*sp;o.vy=Math.cos(held.ang)*sp;o.held=0;o.x+=Math.sin(held.ang)*3;o.y+=Math.cos(held.ang)*3;
   held=null;sfx.fire();burst(o.x,o.y,'#ffd6dc',10,160);ringAt(o.x,o.y,'#ffd6dc',90);hud()}
 // Shockwave (world 7): a white hit wipes every node around it, 2 nodes wide the first time, then 1 node wide
@@ -1462,7 +1462,6 @@ function update(dt){
       for(let i=0;i<4;i++)parts.push({x:f.sx+(q.x-f.sx)*i/4,y:f.sy+(q.y-f.sy)*i/4,vx:0,vy:0,l:1,d:.25,c:f.c,z:1.6,g:0});if(Math.random()<.5)sfx.crackle()}}}
     fx=fx.filter(f=>!f.done)}
   if(state==='fly'){
-    if(held&&!paused){held.t-=dt;if(held.t<=0)releaseHeld()}
     for(const o of orbs){if(o.held)continue;o.trail.push(o.x,o.y);if(o.trail.length>36)o.trail.splice(0,2);o.hit=Math.max(0,o.hit-dt*5);o.age+=gdt;
       sparkT-=gdt/orbs.length;if(sparkT<=0){sparkT=.022;parts.push({x:o.x+(Math.random()-.5)*6,y:o.y+(Math.random()-.5)*6,vx:(Math.random()-.5)*30,vy:(Math.random()-.5)*30,l:1,d:.35+Math.random()*.3,c:trailCol(),z:.8+Math.random(),g:.15})}
       o.stuckT+=gdt;if(o.stuckT>.6){o.stuckT=0;if(Math.hypot(o.x-o.sp.x,o.y-o.sp.y)<4){if(++o.stuckN>=2){o.stuckN=0;let any=false;
