@@ -420,11 +420,11 @@ function ep(f,{v=.15,when=0,pan=0,d=1.2,rv=.18,bright=1}={}){
 }
 const NOTE={
   holo(k,ty,f,pan){
-    if(ty==='b'){ep(f,{v:.15,pan,d:.95});return}
-    if(ty==='o'){ep(f,{v:.19,pan,d:1.25,bright:1.5,rv:.2});ep(f*1.5,{v:.06,pan:pan*.6,d:.8,parts:2,tick:0});ep(f*2,{v:.085,pan:pan*.6,when:.04,d:.9,parts:3,rv:.24});
+    if(ty==='b'){bell(f,{v:.15,pan,d:.95});return}
+    if(ty==='o'){bell(f,{v:.19,pan,d:1.25,bright:1.5,rv:.2});bell(f*1.5,{v:.06,pan:pan*.6,d:.8,parts:2,tick:0});bell(f*2,{v:.085,pan:pan*.6,when:.04,d:.9,parts:3,rv:.24});
       osc(110,.07,{v:.1,slide:.6,att:.002,pan,rv:0});return}
-    if(ty==='g'){[1,1.25,1.5,2].forEach((m,i)=>ep(f*m,{v:.12,when:i*.06,pan:pan+(i-1.5)*.2,d:1.1,parts:3,rv:.24}));return}
-    [1,1.5,2,2.5,3,4].forEach((m,i)=>ep(f*m,{v:.105,when:i*.045,pan:pan+(i-2.5)*.16,d:1.2,parts:3,rv:.28,bright:1.3}))}
+    if(ty==='g'){[1,1.25,1.5,2].forEach((m,i)=>bell(f*m,{v:.12,when:i*.06,pan:pan+(i-1.5)*.2,d:1.1,parts:3,rv:.24}));return}
+    [1,1.5,2,2.5,3,4].forEach((m,i)=>bell(f*m,{v:.105,when:i*.045,pan:pan+(i-2.5)*.16,d:1.2,parts:3,rv:.28,bright:1.3}))}
 };
 const PACK={holo:{}};
 // short bit-crushed noise stutter: the sound of malicious code breaking apart (part of the hitmarker, unchanged)
@@ -548,6 +548,13 @@ Object.assign(sfx,{
   hit(){const p=PANX*.6;hiss(.03,{v:.32,type:'highpass',f0:4500,q:.7,att:.001,pan:p,rv:.05});osc(2600,.035,{type:'square',v:.05,pan:p,rv:0});osc(140,.06,{v:.2,slide:.6,att:.001,pan:p,rv:0})},
   kill(){const p=PANX*.6;sfx.hit();hiss(.04,{v:.3,type:'highpass',f0:3500,when:.06,att:.001,pan:p,rv:.1});osc(1900,.05,{type:'square',v:.05,when:.06,pan:p,rv:.1});glitch(.2,p,.1)},
   // malware destroyed: the code crumbles. A short bit-crushed burst that slows and falls, a soft knock, two bits of debris. Sits under the bell
+  // virus dying: a wobbling motor that winds down and squelches out, under the hit bell on every red hit
+  virus(){const p=PANX*.6;servo(rnd(820,980),rnd(90,120),.26,{v:.075,pan:p,trem:rnd(26,34),rv:.08});crush(.1,{v:.06,when:.03,f0:1800,f1:300,q:2,r0:.9,r1:.3,pan:p,rv:.05});thump(170,60,.09,{v:.05,pan:p})},
+  // streak stingers: more reds in one shot = bigger, brighter, higher (3, 5, 8, 12, 16)
+  streak(n){const tier=[3,5,8,12,16].indexOf(n);if(tier<0)return;const k=Math.pow(2,tier*2/12),C=261.63*k;duck(.35,1.2);
+    thump(110,40,.35+tier*.08,{v:.22+tier*.04});hiss(.3+tier*.1,{v:.05+tier*.015,f0:600,f1:6000,q:1,att:.2});
+    stab([C,C*1.26,C*1.5,C*2],.7+tier*.2,{v:.06+tier*.012,bright:1+tier*.2,when:.08,pump:tier>=2});
+    for(let i=0;i<=tier+2;i++)wire(C*2*Math.pow(2,[0,4,7,12,16,19,24][i]/12),{v:.08,when:.1+i*.055,pan:(i%2?-.4:.4)})},
   derez(){const p=PANX*.6;crush(.13,{v:.11,when:.012,f0:2600,f1:420,q:2.2,r0:1.1,r1:.3,pan:p,rv:.08});thump(130,55,.07,{v:.045,when:.012,pan:p});
     tick(.06,{rate:1.5,when:.07,pan:p+.15});tick(.04,{rate:1.15,when:.105,pan:p-.15})},
   // air-gap bounce: a dead, dry knock
@@ -682,6 +689,28 @@ const SHAPES={
   bars:()=>{const o=[Ln(40,650,400,650)];[70,130,190,250,310,370].forEach((x,j)=>{const h=90+j*85;o.push(Ln(x,650,x,650-h),Dt(x,650-h-28,1))});return o},
   binary:()=>[Ln(90,240,90,600),Ln(60,270,90,240),Ar(215,420,58,175,0,360,1),Ln(340,240,340,600),Ln(310,270,340,240),Ln(60,630,120,630),Ln(310,630,370,630)]
 };
+// small icons for scattered layouts (world 1): each is 6 to 14 nodes around (x,y)
+const ICON={
+  env:(x,y)=>[Rc(x-48,y-30,x+48,y+30),Ln(x-48,y-30,x,y+6,1),Ln(x+48,y-30,x,y+6,1)],
+  hook:(x,y)=>[Ln(x+14,y-40,x+14,y+10),Ar(x-6,y+10,20,20,0,180,1),Ln(x-26,y+10,x-20,y-6)],
+  at:(x,y)=>[Ar(x,y,30,30,30,350),Dt(x,y,1)],
+  lock:(x,y)=>[Ar(x,y-14,17,20,180,360),Rc(x-26,y-10,x+26,y+28),Dt(x,y+10,1)],
+  key:(x,y)=>[Ci(x-30,y,18,1),Ln(x-8,y,x+44,y),Ln(x+30,y,x+30,y+18),Ln(x+44,y,x+44,y+16)],
+  pwd:(x,y)=>[Rc(x-50,y-16,x+50,y+16),Dt(x-22,y,1),Dt(x,y,1),Dt(x+22,y,1)],
+  dots:(x,y)=>[Ln(x-46,y,x+46,y)],
+  arc:(x,y)=>[Ar(x,y+30,60,40,200,340)],
+  ring:(x,y)=>[Ci(x,y,26),Dt(x,y,1)]
+};
+const LAYOUT1=[ // world 1 (phishing): small icons spread all over so bank shots and long bounces pay off
+  [['env',115,230],['env',325,260],['at',220,370],['env',120,480],['env',320,520],['dots',220,620]],
+  [['hook',100,250],['env',230,220],['hook',350,300],['env',110,430],['at',230,470],['hook',340,500],['dots',220,640]],
+  [['at',95,230],['at',220,250],['at',345,230],['env',150,390],['env',300,410],['at',90,560],['at',220,580],['at',350,560]],
+  [['env',90,220],['hook',220,250],['env',350,220],['pwd',220,380],['hook',85,470],['env',220,530],['hook',355,470],['dots',220,650]],
+  [['pwd',120,230],['hook',330,250],['env',220,340],['hook',90,430],['at',350,430],['pwd',230,520],['env',100,620],['env',340,620]],
+  [['key',130,220],['env',330,240],['hook',220,330],['env',90,420],['lock',350,420],['at',220,500],['env',120,610],['hook',330,600]],
+  [['env',100,240],['at',220,230],['env',340,240],['hook',95,420],['lock',220,410],['hook',345,420],['pwd',220,560]],
+  [['hook',70,240],['env',190,230],['at',345,240],['key',110,400],['env',330,400],['at',220,470],['env',90,580],['hook',230,580],['env',350,570]],
+  [['env',95,225],['at',220,215],['env',345,225],['at',95,370],['lock',220,360],['at',345,370],['hook',90,520],['pwd',220,540],['hook',350,520],['ring',220,650]]];
 const WSHAPES=[
   ['envelope','at','hook','password','laptop','key','shield','phone','eye'],
   ['lock','key','laptop','server','shield','chip','envelope','globe','binary'],
@@ -707,12 +736,12 @@ function genLevel(i){
   const w=Math.floor(i/10),k=i%10,mv=k>=6;let pegs=[];
   if(k===9){ // boss: armored core in the middle, a rotating guard ring, a static outer ring
     const cx=220,cy=400;pegs=drawShape([Ci(cx,cy,175),Gr(70,660,370,660,50,1)],0).map(p=>P(p.x,p.y));pegs.forEach((p,j)=>p.role=j%5===0?'o':'b');
-    const n=12;for(let j=0;j<n;j++){const a=j/n*6.283,s=w%2?-.45:.45;const q=P(cx+Math.cos(a)*92,cy+Math.sin(a)*92,{o:1,cx,cy,r:92,ry:92,a,s});q.role=j%4===0?'x':j%4===2?'o':'b';pegs.push(q)}
+    const n=12;for(let j=0;j<n;j++){const a=j/n*6.283,s=w%2?-.45:.45;const q=P(cx+Math.cos(a)*92,cy+Math.sin(a)*92,{o:1,cx,cy,r:92,ry:92,a,s});q.role=j%4===2?'o':'b';pegs.push(q)}
     const core=P(cx,cy);core.role='o';core.boss=1;pegs.push(core);
     [[95,250],[345,250],[95,560],[345,560]].forEach(([x,y])=>{const q=pegs.filter(p=>!p.m&&p.role==='b').sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(q&&(y<400))q.role='g'});
     const spec=WSPEC[w];if(spec)spread(pegs.filter(p=>p.role==='o'&&!p.boss&&!p.m),Math.min(3,1+Math.floor(w/3))).forEach(p=>spec(p,k));
     return{w,k,name:NAMES[i],pegs,bs:.95,pearls:13}}
-  const shape=WSHAPES[w][k],pts=drawShape(SHAPES[shape](),mv);
+  const shape=WSHAPES[w][k],pts=drawShape(w===0?LAYOUT1[k].map(([n,x,y])=>ICON[n](x,y)):SHAPES[shape](),mv);
   // moving rows (levels 7-9 of each world): slide left and right above and below the shape
   if(mv){const rows=k===6?[660]:[170,660],sp=k===8?.95:.7;rows.forEach((y,j)=>{const len=k===8?7:6,x0=W/2-(len-1)*15,A=(XR-XL-(len-1)*30)/2-14;
     for(let c=0;c<len;c++)pegs.push(Object.assign(P(x0+c*30,y,{sl:1,x0:x0+c*30,y0:y,ax:A,ay:0,s:sp+j*.15,ph:j*2.1}),{role:'b'}))})}
@@ -727,7 +756,7 @@ function genLevel(i){
   const free=()=>st.filter(p=>p.role==='b');const near=(x,y)=>free().sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
   [[k%2?320:120,300],[k%2?120:320,470]].forEach(([x,y])=>{const q=near(x,y);if(q)q.role='g'});
   // black air-gaps: none before level 5, then 1 to 3, low on the board and spaced apart so they never wall off a shot
-  const nB=k<4?0:Math.min(3,k-3),bl=[];
+  const nB=0,bl=[]; // black air-gaps removed for now (user 2026-12-16)
   const reds0=st.filter(p=>p.role==='o'),guard=q=>reds0.filter(r=>r.y>q.y+8&&Math.hypot(r.x-q.x,r.y-q.y)<60).length;
   for(const q of free().filter(q=>q.y>230&&q.y<560).sort((a,b)=>guard(b)-guard(a)||Math.abs(a.y-400)-Math.abs(b.y-400))){if(bl.length>=nB)break;if(bl.every(o=>Math.hypot(o.x-q.x,o.y-q.y)>110)){q.role='x';bl.push(q)}}
   pegs=[...st,...pegs];
@@ -1008,7 +1037,7 @@ const BASE={b:10,o:100,p:10,g:50,y:50,f:50,k:50,v:50};
 const ENERGY_S=5,MAXORBS=24;
 let L=0,LV=null,WD=WORLDS[0],pegs=[],pearls=10,score=0,dispScore=0,shotScore=0,hits=0,oLeft=0,TOR=1,state='menu',orbs=[],aim=0,sight=0,T=0;
 let slow=false,slowHold=0,ts=1,zoom=1,camX=W/2,camY=H/2,finale=false,won=false,binsY=0,order=[],clearT=0,purple=null,slowOrb=null;
-let chainOn=false,bolts=[],respawn=[],orbsN=0,catchGlow=0,shake=0,flash=0,flashC='255,240,215',recoil=0,parts=[],pops=[],rings=[],shotT=0,fwT=0,drumT=0,paused=true,bx=W/2,bvx=0,freeGiven=0,boatGiven=0,binHit=-1,sparkT=0,dragging=false;
+let redShot=0,chainOn=false,bolts=[],respawn=[],orbsN=0,catchGlow=0,shake=0,flash=0,flashC='255,240,215',recoil=0,parts=[],pops=[],rings=[],shotT=0,fwT=0,drumT=0,paused=true,bx=W/2,bvx=0,freeGiven=0,boatGiven=0,binHit=-1,sparkT=0,dragging=false;
 let armed=false,splitOn=false,lastLight=0,floor=null,energy=0,suck=null,fx=[],hype=0,hitStop=0,lastMult=1,bgWorld=-1,shards=[];
 let duel=null,lifeClock=0,hms=[],burstT=0,burstUsed=false,shotN=0;
 const BURST_S=8,BURST_CD=5*60*1000;
@@ -1120,7 +1149,7 @@ function fire(){
   if(burstT>0&&state==='fly'&&pearls>0&&!paused){if(!DBG.inf)pearls--;const o=newOrb(launch(aim));orbs.push(o);sfx.fire();recoil=1;shake=2;burst(o.x,o.y,'#ffd000',8,130);hud();buzz(6);return true}
   if(state!=='aim'||pearls<=0||paused)return false;audio();
   if(duel)duel.s0=score;
-  shotN++;if(!DBG.inf&&!(duel&&duel.phase==='qual'))pearls--;orbsN++;orbs=[newOrb(launch(aim))];shotScore=0;hits=0;order=[];freeGiven=0;bountyX=1;gaugeUI();boatGiven=0;shotT=0;lastLight=0;lastMult=mult();
+  shotN++;if(!DBG.inf&&!(duel&&duel.phase==='qual'))pearls--;orbsN++;orbs=[newOrb(launch(aim))];shotScore=0;redShot=0;hits=0;order=[];freeGiven=0;bountyX=1;gaugeUI();boatGiven=0;shotT=0;lastLight=0;lastMult=mult();
   // a power earned with a green lantern applies to this shot only
   const act=armed;armed=false;sight=0;splitOn=act&&(WD.power==='split'||WD.power==='fireworks');
   if(act&&WD.power==='floor'){floor={hp:5+2*BOOST,hit:0,flash:1,cracks:[]};ringAt(W/2,FLOORY,'#e8f6ff',300)}
@@ -1150,7 +1179,9 @@ function light(p,o,viaFw){
   const m=mult()*bountyX,pts=(p.val||BASE[p.t])*m;addShot(pts);hype=Math.min(1,hype+(p.t==='b'?.035:.09));
   if(p.boss){banner('Boss down!','#ff8a96');score+=0;flash=.5;flashC='255,80,90'}
   if(p.val===250||p.boss){hms.push({x:p.x,y:p.y,l:1.3,kill:1});sfx.kill();shake=Math.max(shake,7);buzz(30);flash=.18;flashC='255,60,80';pops.push({x:p.x,y:p.y-30,t:'DECRYPTED',l:1.2,c:'#ff8a96',s:15})}
-  if(p.t==='o'&&!(p.val===250||p.boss))sfx.derez();
+  if(p.t==='o'){if(!(p.val===250||p.boss))sfx.derez();sfx.virus();redShot++;
+    const SN={3:'Threat streak ×3',5:'Kill chain ×5!',8:'Network purge ×8!!',12:'Total wipeout ×12!!!',16:'Zero survivors ×16!!!'};
+    if(SN[redShot]){sfx.streak(redShot);banner(SN[redShot],redShot>=8?'#ffb86b':'#ff9ee0');flash=Math.max(flash,.2+redShot*.015);flashC='255,120,160';shake=Math.max(shake,3+redShot*.4);hype=1}}
   if(p.worm)pops.push({x:p.x,y:p.y-30,t:'WORM KILLED',l:1.2,c:'#ff8a96',s:15});
   pops.push({x:p.x,y:p.y-16,t:'+'+money(pts),l:1,c:COL[p.t][1],s:p.t==='b'?13:p.t==='o'?18:17});
   burst(p.x,p.y,COL[p.t][0],p.t==='b'?5:12,150);burst(p.x,p.y,COL[p.t][1],p.t==='b'?2:5,90);ringAt(p.x,p.y,COL[p.t][1],p.t==='b'?80:150);
@@ -1229,8 +1260,6 @@ window.openDuel=openDuel;
 function setupDuel(o){
   // no patches, no tricks except a couple of armored nodes; some boards are red + black only
   for(const p of pegs){if(p.t==='g'||p.t==='p'){p.t='b';p.fake=0}p.worm=0;p.cloak=0;if(p.boss){p.boss=0;p.r=0}if(p.hp>2)p.hp=2}
-  if(o.type==='black'){const nr=pegs.filter(p=>p.t!=='o');nr.forEach((p,i)=>{if(!p.m&&i%3===0)p.t='x';else p.gone=true});pegs=pegs.filter(p=>!p.gone)}
-  else pegs.filter(p=>p.t==='b'&&!p.m).slice(0,4).forEach(p=>p.t='x');
   purple=null;pearls=1;
   duel={side:0,p:[DUEL_N,DUEL_N],s:[0,0],phase:'qual',q:[-1,-1],snap:snapshot(),aiGo:false,busy:false,first:-1};
   bq.length=0;state='aim';paused=false;show(null);app.classList.add('duelOn');duelUI();
@@ -1486,7 +1515,6 @@ const THREATS=[
   {id:'w',s:'w',n:'Worm',t:'Pink. While alive it copies itself next to it every 2 shots. Hit it early.',has:p=>p.worm},
   {id:'c',s:'o',n:'Stealth malware',t:'Red that flickers to white to hide. It is still a threat: hit it.',has:p=>p.cloak},
   {id:'f',s:'g',n:'Fake patch',t:'A green that glitches and shakes. It is a deepfake: hitting it spawns 2 new red threats and does not arm your tool.',has:p=>p.fake},
-  {id:'x',s:'x',n:'Air-gap',t:'Black. Cannot be destroyed. Use it to bank your shots.',has:p=>p.t==='x'},
   {id:'k',s:'o',n:'Boss core',t:'Big armored malware. The number is the hits left. Break it to win.',has:p=>p.boss},
   {id:'h',i:'⚠',n:'Hacker strikes back',t:'Every 3 shots, new red malware appears on the board.',lv:(w,k)=>w===3&&k>=1||w===4&&k>=5||w===9},
   {id:'i',i:'👤',n:'Insider',t:'Every 3 shots, one of your white assets turns red.',lv:(w,k)=>w===5&&k>=1||w===9}];
