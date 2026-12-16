@@ -1054,6 +1054,7 @@ let duel=null,lifeClock=0,hms=[],burstT=0,burstUsed=false,shotN=0;
 const BURST_S=8,BURST_CD=5*60*1000;
 
 function startLevel(i,dl){
+  if(EXP){EXP=null;$('exp').classList.remove('on')}EXQ.length=0;
   duel=null;L=i;LV=getLevel(i);WD=Object.assign({},WORLDS[LV.w]);
   const hi=handInfo();
   if(hi.combo&&!dl&&LV.w<5){WD.power=hi.combo;WD.label=FAM[hi.combo][0]+' Mk II'}
@@ -1480,7 +1481,7 @@ function suckParts(){if(!suck)return;const a=Math.random()*6.283,d=50+Math.rando
 const STAR='<svg viewBox="0 0 24 24" class="CLS" aria-hidden="true"><path d="M12 2.2l2.95 6.3 6.85.85-5.05 4.7 1.35 6.8L12 17.5l-6.1 3.35 1.35-6.8L2.2 9.35l6.85-.85z"/></svg>';
 const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7.5a5 5 0 0110 0V10h1.2c.7 0 1.3.6 1.3 1.3v8.4c0 .7-.6 1.3-1.3 1.3H5.8c-.7 0-1.3-.6-1.3-1.3v-8.4C4.5 10.6 5.1 10 5.8 10zm2.2 0h5.6V7.5a2.8 2.8 0 00-5.6 0z"/></svg>';
 const stars=n=>[0,1,2].map(i=>STAR.replace('CLS',i<n?'f':'')).join('');
-function show(id){$('menu').classList.toggle('on',id==='menu');$('res').classList.toggle('on',id==='res');app.classList.toggle('menuopen',!!id);if(id)app.classList.remove('slow');if(id)chainUI()}
+function show(id){if(id&&EXP){EXP=null;EXQ.length=0;$('exp').classList.remove('on')}$('menu').classList.toggle('on',id==='menu');$('res').classList.toggle('on',id==='res');app.classList.toggle('menuopen',!!id);if(id)app.classList.remove('slow');if(id)chainUI()}
 let tab=0;
 function grid(){
   const tot=w=>{let s=0;for(let i=w*10;i<w*10+10;i++)s+=save.stars[i]||0;return s};
