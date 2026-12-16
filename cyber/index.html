@@ -847,7 +847,7 @@ let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;AT+=dt;
   if(!paused)update(dt);
-  if(ptr&&!ptr.pull&&state==='aim'&&!paused&&!PREC&&now-ptr.at>500&&now-ptr.t0>500){PREC=true;precT=0;buzz(25);sfx.ui();ringAt(LX,LY,'#7dfcc0',220);rings.push({x:LX,y:LY,r:20,vr:600,l:1,d:.5,c:'#7dfcc0'})}
+  if(ptr&&!ptr.pull&&state==='aim'&&!paused&&!PREC&&now-ptr.at>700&&now-ptr.t0>700){PREC=true;precT=0;buzz(25);sfx.ui();ringAt(LX,LY,'#7dfcc0',220);rings.push({x:LX,y:LY,r:20,vr:600,l:1,d:.5,c:'#7dfcc0'})}
   if(PREC){precT+=dt;if(state!=='aim'||!ptr){PREC=false;precT=0}}
   if(dispScore!==score){dispScore+=(score-dispScore)*Math.min(1,dt*12);if(Math.abs(score-dispScore)<1)dispScore=score;const se=$('score');se.textContent=money(dispScore);se.classList.toggle('long',dispScore>=1000000)}
   if(DBG.fps){fpsN++;if(now-fpsT>500){$('fps').textContent=Math.round(fpsN*1000/(now-fpsT))+' fps · '+parts.length+' parts · '+orbs.length+' orbs';fpsN=0;fpsT=now}}
