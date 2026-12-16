@@ -1077,12 +1077,12 @@ function draw(){
 }
 // precision aim: a round zoom bubble in a top corner showing where the packet first lands, so the whole board stays visible
 function drawLoupe(X){let tx,ty;if(PVM.length>=2){tx=PVM[0];ty=PVM[1]}else if(PVP.length>=2){tx=PVP[PVP.length-2];ty=PVP[PVP.length-1]}else return;
-  const z=2.6,r=Math.min(78,cw*.19),left=tx>W/2,cx=left?r+12:cw-r-12,cy=oy+H*sc*.2+r,sx=ox+tx*sc,sy=oy+ty*sc,k=Math.min(1,precT*5);
+  const z=2.6,r=Math.min(50,cw*.12),left=tx>W/2,cx=left?r+8:cw-r-8,cy=($('prog').getBoundingClientRect().bottom||70)+56+r,sx=ox+tx*sc,sy=oy+ty*sc,k=Math.min(1,precT*5);
   X.save();X.setTransform(1,0,0,1,0,0);X.globalAlpha=k;X.beginPath();X.arc(cx*dpr,cy*dpr,r*dpr,0,7);X.save();X.clip();X.fillStyle='#04081a';X.fill();
   const sr=r/z;X.drawImage(cv,(sx-sr)*dpr,(sy-sr)*dpr,sr*2*dpr,sr*2*dpr,(cx-r)*dpr,(cy-r)*dpr,r*2*dpr,r*2*dpr);X.restore();
   X.strokeStyle='#7dfcc0';X.lineWidth=2.5*dpr;X.beginPath();X.arc(cx*dpr,cy*dpr,r*dpr,0,7);X.stroke();
   X.lineWidth=1.2*dpr;X.globalAlpha=k*.8;X.beginPath();X.moveTo((cx-10)*dpr,cy*dpr);X.lineTo((cx+10)*dpr,cy*dpr);X.moveTo(cx*dpr,(cy-10)*dpr);X.lineTo(cx*dpr,(cy+10)*dpr);X.stroke();
-  X.globalAlpha=k;X.fillStyle='#7dfcc0';X.font=`700 ${11*dpr}px 'Chakra Petch',sans-serif`;X.textAlign='center';X.fillText('PRECISION AIM',cx*dpr,(cy+r+14)*dpr);X.restore()}
+  X.globalAlpha=k;X.fillStyle='#7dfcc0';X.font=`700 ${9*dpr}px 'Chakra Petch',sans-serif`;X.textAlign='center';X.fillText('PRECISION',cx*dpr,(cy+r+11)*dpr);X.restore()}
 
 /* ---------- state ---------- */
 const BW=W/5,BINS=[10000,25000,50000,25000,10000],POSTS=[1,2,3,4].map(i=>({x:i*BW,y:FLOORY+16,vx:0,vy:0}));
