@@ -157,7 +157,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
 .thr{display:flex;flex-direction:column;gap:8px;text-align:left;margin:6px 0 12px;max-height:56vh;overflow:auto}
 .thr div{display:flex;gap:12px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
 .thr img{width:44px;height:44px;flex:none}.thr b{display:block;font-size:15px}.thr span{font-size:13px;opacity:.85;line-height:1.3}.thr .ico{width:44px;text-align:center;font-size:26px;flex:none}
-.foot .mus{display:inline-flex;align-items:center;gap:6px}.foot .mus input{width:90px;accent-color:#36e0ff}
+.vols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 2px}.vols label{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;opacity:.85}.vols input{width:100%;accent-color:#36e0ff}
 .hand{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .deck{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:300px;overflow-y:auto;padding:2px}
 .card2{min-height:74px;padding:8px 7px;border-radius:12px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:4px;cursor:pointer;
@@ -216,7 +216,8 @@ p{margin:0;opacity:.82;font-size:15.5px}
     <div id="wHead"></div>
     <div id="lvList"></div>
     <div class="how"><span><b>Drag</b> anywhere to aim</span><span><b>Tap</b> to fire</span><span>Catch the <b>sandbox</b> for a free packet</span><span><b>Green patch</b> arms a defense tool</span><span><b>Burst</b>: rapid fire after a lost try</span></div>
-    <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><label class="sm mus">Music <input type="range" id="musVol" min="0" max="100" step="5" aria-label="Music volume"></label><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
+    <div class="vols"><label>Volume<input type="range" id="volAll" min="0" max="100" step="5"></label><label>Effects<input type="range" id="volSfx" min="0" max="100" step="5"></label><label>Music<input type="range" id="musVol" min="0" max="100" step="5"></label></div>
+    <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
   </div></div>
   <div class="ov" id="res"><div class="card" id="resCard"></div></div>
   <div id="sab"></div>
@@ -245,28 +246,30 @@ const store=()=>{try{localStorage.setItem('packetdrop-v1',JSON.stringify(save))}
    - MACHINE : relay clicks, key ticks, servo whirs, bit-crushed debris, sub thumps through a saturator (launch, UI, impacts, malware)
    - SIGNAL  : a plucked steel wire (Karplus-Strong, rendered once into buffers) through a tape echo, and brass-like stabs (rewards, victory)
    Every sound is layered transient + body + tail, and every trigger varies a little in pitch and sample so repeats never sound stamped. */
-let AC=null,master=null,dry=null,wet=null,nbuf=null,PANX=0,sat=null,echo=null,SB=null,RR=0;
+let sfxBus=null,AC=null,master=null,dry=null,wet=null,nbuf=null,PANX=0,sat=null,echo=null,SB=null,RR=0;
 const rnd=(a,b)=>a+Math.random()*(b-a),cents=c=>Math.pow(2,rnd(-c,c)/1200);
 function audio(){
   if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();
     const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=12;comp.ratio.value=3.5;comp.attack.value=.004;comp.release.value=.18;
-    master=AC.createGain();master.gain.value=.8;master.connect(comp);comp.connect(AC.destination);
-    dry=AC.createGain();dry.connect(master);
+    master=AC.createGain();master.gain.value=.8*(save.vol??1);master.connect(comp);comp.connect(AC.destination);
+    // all sound effects go through their own bus so they have their own volume; music has its own too
+    sfxBus=AC.createGain();sfxBus.gain.value=save.sfxv??1;sfxBus.connect(master);
+    dry=AC.createGain();dry.connect(sfxBus);
     // generated stereo room: decaying, darkening noise
     const len=Math.floor(AC.sampleRate*2.4),ir=AC.createBuffer(2,len,AC.sampleRate);
     for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<len;i++){const t=i/len,k=.25+.7*t;lp+=(Math.random()*2-1-lp)*(1-k);d[i]=lp*Math.pow(1-t,3.2)*(i<AC.sampleRate*.012?i/(AC.sampleRate*.012):1)}}
     const conv=AC.createConvolver();conv.buffer=ir;wet=AC.createGain();wet.gain.value=.5;
-    const pre=AC.createBiquadFilter();pre.type='highpass';pre.frequency.value=260;wet.connect(pre);pre.connect(conv);conv.connect(master);
+    const pre=AC.createBiquadFilter();pre.type='highpass';pre.frequency.value=260;wet.connect(pre);pre.connect(conv);conv.connect(sfxBus);
     nbuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     // saturator curve for everything low: a sub thump gains harmonics, so it is heard on a phone speaker too
     sat=new Float32Array(1024);for(let i=0;i<1024;i++)sat[i]=Math.tanh((i/511.5-1)*2.5);
     // tape echo (dotted sixteenth at 72 BPM): each repeat darker than the last
     echo=AC.createGain();const eh=AC.createBiquadFilter(),dl=AC.createDelay(1),el=AC.createBiquadFilter(),fb=AC.createGain();
     eh.type='highpass';eh.frequency.value=350;dl.delayTime.value=.3125;el.type='lowpass';el.frequency.value=2400;fb.gain.value=.34;
-    echo.connect(eh);eh.connect(dl);dl.connect(el);el.connect(fb);fb.connect(dl);el.connect(master);
+    echo.connect(eh);eh.connect(dl);dl.connect(el);el.connect(fb);fb.connect(dl);el.connect(sfxBus);
     SB=makeSamples()}catch(e){AC=null}}
   if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});
-  if(AC)musicSet();
+  if(AC){musicSet();master.gain.setTargetAtTime(.8*(save.vol??1),AC.currentTime,.05);sfxBus.gain.setTargetAtTime(save.sfxv??1,AC.currentTime,.05)}
 }
 // the sample set, rendered once in code: relay clicks, key ticks, bit-crushed noise, plucked wires, vinyl dust
 function mkbuf(len,fn,norm=0){const b=AC.createBuffer(1,Math.floor(len),AC.sampleRate),d=b.getChannelData(0);fn(d,AC.sampleRate);
@@ -1622,6 +1625,8 @@ $('wTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&
 const sndTxt=()=>$('sndBtn').textContent='Sound '+(save.snd?'on':'off');sndTxt();
 $('sndBtn').onclick=()=>{save.snd=!save.snd;store();sndTxt();audio();sfx.ui()};
 $('musVol').value=Math.round((save.mus??.45)*100);$('musVol').oninput=e=>{save.mus=e.target.value/100;store();audio()};
+$('volAll').value=Math.round((save.vol??1)*100);$('volAll').oninput=e=>{save.vol=e.target.value/100;store();audio()};
+$('volSfx').value=Math.round((save.sfxv??1)*100);$('volSfx').oninput=e=>{save.sfxv=e.target.value/100;store();audio()};$('volSfx').onchange=()=>sfx.ui();
 $('privBtn').onclick=()=>{sfx.ui();ADS&&ADS.showPrivacy()};privTxt();
 /* ---------- debug mode: tap the title 5 times to switch it on or off ---------- */
 const DBG={on:!!save.debug,inf:false,slow:1,aim:false,fps:false};
