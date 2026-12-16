@@ -59,6 +59,11 @@ button:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
   text-shadow:0 0 22px var(--c,#7dfcc0),0 3px 0 rgba(0,10,30,.8),0 0 3px rgba(0,10,30,.9)}
 #banner.go{animation:banner 1.25s cubic-bezier(.2,.9,.3,1) both}
 #banner.quick{animation-duration:.75s}
+#exp{position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(4,8,26,.35),rgba(4,8,26,.7));cursor:pointer}
+#exp.on{display:flex;animation:expIn .35s cubic-bezier(.2,.9,.3,1.2)}@keyframes expIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+#exp .ec{max-width:min(330px,84vw);padding:18px 20px 14px;border-radius:20px;text-align:center;background:linear-gradient(180deg,rgba(18,34,74,.94),rgba(8,14,34,.94));border:1px solid rgba(54,224,255,.45);box-shadow:0 0 40px rgba(54,224,255,.25)}
+#exp small{display:block;font-family:var(--tech);font-size:11px;letter-spacing:3px;color:#3dffa0}#expX b{color:#fff}#exp #expT{display:block;font-family:var(--tech);font-size:22px;margin:4px 0 8px;color:#e8fbff}
+#exp p{font-size:15px;line-height:1.4;margin:0 0 10px;color:#cfe6ff}#exp i{font-style:normal;font-size:12px;opacity:.6}
 #hint{position:absolute;z-index:3;left:50%;bottom:calc(var(--sb) + 40px);transform:translateX(-50%);padding:10px 18px;border-radius:999px;font-size:15px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s;background:rgba(4,14,36,.78);border:1px solid rgba(54,224,255,.3)}
 #hint.on{opacity:1;animation:bob 2.4s ease-in-out infinite}
 #hint b{color:var(--gold);font-weight:700}
@@ -202,6 +207,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
   <div id="chain"><span></span></div>
   <div id="gauge" aria-label="Free packet gauge"><i>FREE PACKET</i><div><b></b></div><span>$0</span><em></em></div>
   <div id="duelBar"><div class="ds" id="dsYou"><b>YOU</b><span>$0</span><i></i></div><div class="ds" id="dsAi"><b>AI</b><span>$0</span><i></i></div></div>
+  <div id="exp" aria-live="polite"><div class="ec"><small>NEW</small><b id="expT"></b><p id="expX"></p><i>Tap anywhere to continue</i></div></div>
   <div id="hint"><b>Drag</b> anywhere to aim · <b>Tap</b> to fire</div>
   <button class="glass" id="burstBtn" aria-label="Burst mode: rapid fire for 8 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5L4 13.5h6.2L9 22.5l10-12.5h-6.4z"/></svg><span id="burstTxt">BURST</span></button>
   <div class="ov on" id="menu"><div class="card">
@@ -965,6 +971,7 @@ function draw(){
     if(p.hp>1){const r=p.r||PR,bx=p.x+r*.8,by=p.y-r*.8,br=p.boss?9:6.5;X.globalAlpha=1;X.fillStyle='#10141e';X.beginPath();X.arc(bx,by,br,0,7);X.fill();
       X.strokeStyle='#ffe2bf';X.lineWidth=1.4;X.stroke();X.fillStyle='#fff';X.font=`700 ${p.boss?12:9.5}px 'Chakra Petch',sans-serif`;X.textAlign='center';X.textBaseline='middle';X.fillText(p.hp,bx,by+.5)}}
   X.globalCompositeOperation='lighter';
+  if(ANN&&(state==='aim'||state==='fly')&&!paused)drawAnn(X);
   if(held){const o=held.o;X.save();X.strokeStyle='#ffd6dc';X.globalAlpha=.9;X.lineWidth=2;X.setLineDash([5,6]);X.lineDashOffset=-AT*40;
     const b={x:o.x,y:o.y,vx:Math.sin(held.ang)*SPD*1.05,vy:Math.cos(held.ang)*SPD*1.05};X.beginPath();X.moveTo(b.x,b.y);for(let i=0;i<180;i++){integrate(b,HS);if(i%6===5)X.lineTo(b.x,b.y)}X.stroke();X.setLineDash([]);
     X.lineWidth=3;X.beginPath();X.arc(o.x,o.y,16,-Math.PI/2,-Math.PI/2+6.283*Math.max(0,held.t)/3);X.stroke();X.restore()}
@@ -1041,7 +1048,7 @@ const BASE={b:10,o:100,p:10,g:50,y:50,f:50,k:50,v:50};
 const ENERGY_S=5,MAXORBS=24;
 let L=0,LV=null,WD=WORLDS[0],pegs=[],pearls=10,score=0,dispScore=0,shotScore=0,hits=0,oLeft=0,TOR=1,state='menu',orbs=[],aim=0,sight=0,T=0;
 let slow=false,slowHold=0,ts=1,zoom=1,camX=W/2,camY=H/2,finale=false,won=false,binsY=0,order=[],clearT=0,purple=null,slowOrb=null;
-let held=null,paddle=null,o0=()=>orbs[0],redShot=0,chainOn=false,bolts=[],respawn=[],orbsN=0,catchGlow=0,shake=0,flash=0,flashC='255,240,215',recoil=0,parts=[],pops=[],rings=[],shotT=0,fwT=0,drumT=0,paused=true,bx=W/2,bvx=0,freeGiven=0,boatGiven=0,binHit=-1,sparkT=0,dragging=false;
+let ANN=false,annShots=0,held=null,paddle=null,o0=()=>orbs[0],redShot=0,chainOn=false,bolts=[],respawn=[],orbsN=0,catchGlow=0,shake=0,flash=0,flashC='255,240,215',recoil=0,parts=[],pops=[],rings=[],shotT=0,fwT=0,drumT=0,paused=true,bx=W/2,bvx=0,freeGiven=0,boatGiven=0,binHit=-1,sparkT=0,dragging=false;
 let armed=false,splitOn=false,lastLight=0,floor=null,energy=0,suck=null,fx=[],hype=0,hitStop=0,lastMult=1,bgWorld=-1,shards=[];
 let duel=null,lifeClock=0,hms=[],burstT=0,burstUsed=false,shotN=0;
 const BURST_S=8,BURST_CD=5*60*1000;
@@ -1065,6 +1072,7 @@ function startLevel(i,dl){
   if(save.tokens>0){save.tokens--;store();armed=true;if(WD.power==='aim')sight=1;setTimeout(()=>banner('Power token: '+WD.label+' armed!','#d4ffe8'),900)}
   banner(LV.k===0?WD.name:LV.name,'#7dfcc0');if(LV.k===0)banner('New tool: '+WD.label,COL[WD.peg][1]);if(LV.k===9)banner('Boss: break the core','#ff8a96');hud();
   if(!save.tut)hint('<b>Drag</b> anywhere to aim · <b>Tap</b> to fire');else if(!save.seen[LV.w])hint(WD.intro,9000);else hint(null);
+  ANN=!DBG.noIntro&&!dl&&LV.k===0&&!(save.ann||{})[LV.w];annShots=0;
   introThreats();
 }
 function pickPurple(){if(purple&&!purple.gone&&!purple.lit)purple.t='b';purple=null;const c=pegs.filter(p=>p.t==='b'&&!p.gone&&!p.lit);if(c.length){purple=c[Math.floor(Math.random()*c.length)];purple.t='p'}}
@@ -1072,7 +1080,7 @@ function mult(){const f=(TOR-oLeft)/TOR;return f>=.9?10:f>=.8?5:f>=.6?3:f>=.4?2:
 // free-packet gauge: every $150k earned in one shot gives a packet (2 max per shot); fewer threats left = bigger multiplier = faster fill
 const FREE_AT=1500,FREE_MAX=2;let bountyX=1;
 function addShot(pts){score+=pts;shotScore+=pts;
-  while(freeGiven<FREE_MAX&&shotScore>=(freeGiven+1)*FREE_AT){freeGiven++;pearls++;sfx.free();banner(freeGiven>1?'Another free packet!':'Free packet!','#7dfcc0');
+  while(freeGiven<FREE_MAX&&shotScore>=(freeGiven+1)*FREE_AT){freeGiven++;pearls++;sfx.free();explain('free','Free packet!','Each shot fills the <b>FREE PACKET</b> gauge on the right with the budget you earn. Fill it and you get an extra packet. The fewer threats left, the bigger the multiplier, the faster it fills.');banner(freeGiven>1?'Another free packet!':'Free packet!','#7dfcc0');
     const g=$('gauge');g.classList.remove('full');void g.offsetWidth;g.classList.add('full');hud()}
   gaugeUI()}
 function gaugeUI(){const g=$('gauge');if(!g)return;const done=freeGiven>=FREE_MAX,u=done?1:(shotScore-freeGiven*FREE_AT)/FREE_AT;
@@ -1157,7 +1165,7 @@ function fire(){
   if(held&&!paused){releaseHeld();return true}
   if(state!=='aim'||pearls<=0||paused)return false;audio();
   if(duel)duel.s0=score;
-  shotN++;if(!DBG.inf&&!(duel&&duel.phase==='qual'))pearls--;orbsN++;orbs=[newOrb(launch(aim))];shotScore=0;redShot=0;hits=0;order=[];freeGiven=0;bountyX=1;gaugeUI();boatGiven=0;shotT=0;lastLight=0;lastMult=mult();
+  shotN++;if(!DBG.inf&&!(duel&&duel.phase==='qual'))pearls--;orbsN++;orbs=[newOrb(launch(aim))];shotScore=0;redShot=0;if(ANN&&++annShots>3){ANN=false;save.ann=save.ann||{};save.ann[LV.w]=1;store()}hits=0;order=[];freeGiven=0;bountyX=1;gaugeUI();boatGiven=0;shotT=0;lastLight=0;lastMult=mult();
   // a power earned with a green lantern applies to this shot only
   const act=armed;armed=false;sight=0;splitOn=act&&(WD.power==='split'||WD.power==='fireworks');
   if(act&&WD.power==='floor'){floor={hp:5+2*BOOST,hit:0,flash:1,cracks:[]};ringAt(W/2,FLOORY,'#e8f6ff',300)}
@@ -1181,6 +1189,20 @@ function hitPeg(p,imp,o){
   if(o&&o.blast&&wasWhite)shockwave(o,p);
 }
 // Lockdown (world 6): the packet sticks to a red threat, the player drags a new direction, a tap (or 3 s) relaunches it
+// in-level annotations on the first level of each world: labels pinned to the key nodes for the first 3 shots
+function drawAnn(X){const L=[],alive=p=>!p.gone&&!p.lit,near=(f)=>pegs.filter(p=>alive(p)&&f(p)).sort((a,b)=>Math.hypot(a.x-220,a.y-380)-Math.hypot(b.x-220,b.y-380))[0];
+  const red=near(p=>p.t==='o'&&!p.hp&&!p.worm),grn=near(p=>p.t==='g'&&!p.fake),arm=near(p=>p.t==='o'&&p.hp>1&&!p.boss),wrm=near(p=>p.worm);
+  if(red)L.push([red,'Destroy every red malware','#ff8a96']);if(grn)L.push([grn,'Patch: arms '+WD.label,'#7dfcc0']);
+  if(purple&&alive(purple)&&LV.w===0)L.push([purple,'Bug bounty ×2, moves each shot','#ffe27a']);
+  if(arm)L.push([arm,'Ransomware: number = hits left','#ffc48a']);if(wrm)L.push([wrm,'Worm: copies itself','#ff9af0']);
+  const a=state==='aim'?1:.35;X.save();X.font="700 12px 'Chakra Petch',sans-serif";X.textBaseline='middle';X.textAlign='left';
+  L.forEach(([p,t,c],i)=>{const up=p.y>200,lx=Math.max(8,Math.min(W-8-X.measureText(t).width-16,p.x-X.measureText(t).width/2-8)),ly=p.y+(up?-38:30)+(i%2?-6:0),w=X.measureText(t).width+16;
+    X.globalAlpha=a*(.6+.4*Math.sin(AT*4));X.strokeStyle=c;X.lineWidth=2;X.beginPath();X.arc(p.x,p.y,(p.r||PR)+6,0,7);X.stroke();
+    X.globalAlpha=a;X.beginPath();X.moveTo(p.x,p.y+(up?-(PR+6):PR+6));X.lineTo(Math.max(lx+8,Math.min(lx+w-8,p.x)),ly+(up?10:-10));X.stroke();
+    X.fillStyle='rgba(6,12,30,.88)';X.beginPath();X.roundRect(lx,ly-10,w,20,10);X.fill();X.stroke();X.fillStyle='#fff';X.fillText(t,lx+8,ly+.5)});
+  if(LV.w===0&&state==='aim'){X.globalAlpha=a;X.fillStyle='rgba(6,12,30,.88)';const t='Sandbox: catch the packet = free packet',w=X.measureText(t).width+16,x=Math.max(8,Math.min(W-w-8,bx-w/2));
+    X.beginPath();X.roundRect(x,BY-58,w,20,10);X.fill();X.strokeStyle='#9ff3ff';X.stroke();X.fillStyle='#fff';X.fillText(t,x+8,BY-47.5)}
+  X.restore()}
 function stickTo(o,p){o.stick--;const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy)||1,r=(p.r||PR)+(o.r||BR)+1;o.x=p.x+dx/d*r;o.y=p.y+dy/d*r;o.vx=o.vy=0;o.held=1;
   held={o,p,t:3,ang:Math.atan2(dx,dy)};sfx.power();ringAt(o.x,o.y,'#ffd6dc',120);banner(`Locked on! Drag to aim, tap to relaunch (${o.stick} left)`,'#ffd6dc');hud()}
 function releaseHeld(){if(!held)return;const o=held.o,sp=SPD*1.05;o.vx=Math.sin(held.ang)*sp;o.vy=Math.cos(held.ang)*sp;o.held=0;o.x+=Math.sin(held.ang)*3;o.y+=Math.cos(held.ang)*3;
@@ -1190,6 +1212,7 @@ function shockwave(o,p){const R=o.blast===1?62:36;o.blast=2;ringAt(p.x,p.y,'#e8f
   for(const q of pegs){if(q===p||q.gone||q.lit)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<R)fx.push({t:d/500,p:q,c:'#9ff3ff',sx:p.x,sy:p.y})}}
 // a hit on armored ransomware: shell cracks, hitmarker, small budget
 function armorHit(p){
+  explain('armor','Ransomware','Orange threats are armored. The <b>number</b> shows the hits left. Every hit counts, even on your next shots.');
   p.hp--;p.pulse=1;hms.push({x:p.x,y:p.y,l:1,kill:0});sfx.hit();buzz(12);shake=Math.max(shake,3);if(!slow)hitStop=.03;
   const pts=25*mult()*bountyX;addShot(pts);lastLight=shotT;pops.push({x:p.x,y:p.y-18,t:'+'+money(pts),l:1,c:'#ffd6dc',s:13});
   burst(p.x,p.y,'#ffd6dc',8,170);ringAt(p.x,p.y,'#ffffff',90)}
@@ -1207,9 +1230,9 @@ function light(p,o,viaFw){
   burst(p.x,p.y,COL[p.t][0],p.t==='b'?5:12,150);burst(p.x,p.y,COL[p.t][1],p.t==='b'?2:5,90);ringAt(p.x,p.y,COL[p.t][1],p.t==='b'?80:150);
   PANX=(p.x-W/2)/(W/2);note(hits-1,p.t==='o'||p.t==='p'?p.t:p.t==='b'?'b':'g');
   if(p.t!=='b'){shake=Math.max(shake,4);buzz(8);if(!slow)hitStop=.045}
-  if(p.t==='o'&&oLeft>0&&m!==mult()){const nm=mult();banner('Multiplier ×'+nm,nm>=5?'#ffb86b':'#ff9ee0');sfx.multi(nm);flash=.35;flashC='255,190,120';hype=1;
+  if(p.t==='o'&&oLeft>0&&m!==mult()){const nm=mult();explain('mult','Multiplier up','The more red threats you clear, the higher the <b>multiplier</b> (×2, ×3, ×5, ×10). Every node is worth more and the free-packet gauge fills faster.');banner('Multiplier ×'+nm,nm>=5?'#ffb86b':'#ff9ee0');sfx.multi(nm);flash=.35;flashC='255,190,120';hype=1;
     rings.push({x:W/2,y:H/2,r:20,vr:900,l:1,d:.6,c:'#7dfcc0'})}
-  if(p.t==='p'){bountyX=2;banner('Bug bounty: ×2 this shot!','#fff4b0');gaugeUI()}
+  if(p.t==='p'){explain('bounty','Bug bounty','The gold <b>$</b> node doubles your budget for this shot. It jumps to a new white node after every shot.');bountyX=2;banner('Bug bounty: ×2 this shot!','#fff4b0');gaugeUI()}
   if(p.fake){deepfake(p);}else if(p.t===WD.peg)power(p,o);
   if(p.t==='o'&&chainOn&&!viaFw){const near=pegs.filter(q=>q.t==='o'&&!q.lit&&!q.gone&&q!==p).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)).slice(0,2);
     near.forEach((q,i)=>{fx.push({t:.08+i*.1,p:q,c:'#9ff3ff',sx:p.x,sy:p.y});bolts.push({x1:p.x,y1:p.y,x2:q.x,y2:q.y,l:1,d:i*.1})});if(near.length)sfx.split(2)}
@@ -1219,12 +1242,13 @@ function light(p,o,viaFw){
   chainUI();hud();
 }
 // a deepfake patch: looks like a patch, spawns two threats instead
-function deepfake(p){let n=0;for(let i=0;i<2;i++){const s=freeSpot(p.x,p.y,24,60);if(s){addRed(s.x,s.y,p);n++}}
+function deepfake(p){explain('fake','Deepfake patch','That green was a <b>fake</b>: it spawned 2 new threats instead of arming your tool. Real patches don\'t glitch.');let n=0;for(let i=0;i<2;i++){const s=freeSpot(p.x,p.y,24,60);if(s){addRed(s.x,s.y,p);n++}}
   sfx.worm();flash=.25;flashC='255,60,200';banner('Deepfake patch! +'+n+' threats','#ff9af0');pops.push({x:p.x,y:p.y-30,t:'FAKE',l:1.2,c:'#ff9af0',s:16});hud()}
 function power(p,o){
   if(!save.seen[LV.w]){save.seen[LV.w]=1;store();hint(null)}
   const c=COL[p.t];
   if(!armed){armed=true;if(WD.power==='aim')sight=1;banner(WD.label+' next shot!',c[1]);sfx.power();
+    explain('pw_'+WD.power,WD.label+' unlocked',(WD.pdesc||WD.intro.replace(/^Green patch: /,'')).replace(/^./,m=>m.toUpperCase())+'<br><br>It works on your <b>next shot</b>.');
     if(WD.power==='vacuum'&&!save.pullTut)hint('Next shot: <b>hold</b> the screen to lure the packet',7000)}
 }
 // split: the pearl that lit an orange lantern becomes two
@@ -1268,9 +1292,9 @@ function addRed(x,y,from){pegs.push({x,y,m:null,vx:0,vy:0,t:'o',lit:false,gone:f
 // the attacker's move after a shot: insiders turn assets red (world 6, 10), the hacker drops new malware (world 5, 10)
 function attackerTurn(){const w=LV.w;if(won)return;
   if((w===5&&LV.k>=1||w===9)&&shotN%3===0){const c=pegs.filter(p=>p.t==='b'&&!p.lit&&!p.gone);if(c.length){const p=c[Math.floor(Math.random()*c.length)];p.t='o';p.pulse=1;TOR++;oLeft++;
-    burst(p.x,p.y,'#ff3b4e',14,160);ringAt(p.x,p.y,'#ff3b4e',120);PANX=(p.x-W/2)/(W/2);sfx.worm();banner('An insider turned!','#ffb000');hud()}}
+    burst(p.x,p.y,'#ff3b4e',14,160);ringAt(p.x,p.y,'#ff3b4e',120);PANX=(p.x-W/2)/(W/2);sfx.worm();explain('insider','Insider threat','Every 3 shots, one of your white assets <b>turns red</b>. Clear them before more turn.');banner('An insider turned!','#ffb000');hud()}}
   if((w===3&&LV.k>=1||w===4&&LV.k>=5||w===9)&&shotN%3===0){let n=0;for(let i=0;i<(LV.k>=6?2:1);i++){const s=freeSpot(W/2,(TOPY+BOTY)/2,0,260);if(s){addRed(s.x,s.y);n++}}
-    if(n){sfx.worm();banner('Hacker strikes back!','#ff8a96');shake=Math.max(shake,5);hud()}}}
+    if(n){explain('hacker','Hacker strikes back','Every 3 shots, the attacker drops <b>new red malware</b> on the board. Be quick.');sfx.worm();banner('Hacker strikes back!','#ff8a96');shake=Math.max(shake,5);hud()}}}
 
 /* ---------- duel vs AI (offline MVP; online duels later) ----------
    shared board, no green patches, 10 packets each, the opening shot decides who starts, biggest budget wins */
@@ -1330,7 +1354,7 @@ function wormsSpread(){let n=0;
     for(let t=0;t<40;t++){const a=Math.random()*6.283,d=25+Math.random()*22,x=w.x+Math.cos(a)*d,y=w.y+Math.sin(a)*d;
       if(x<XL||x>XR||y<TOPY-20||y>BOTY+8||Math.hypot(x-LX,y-LY)<92)continue;if(pegs.some(q=>!q.gone&&Math.hypot(q.x-x,q.y-y)<24))continue;
       addRed(x,y,w);n++;break}}
-  if(n){PANX=0;sfx.worm();banner(n>1?`Worms replicated ×${n}`:'Worm replicated!','#ff8a96');shake=Math.max(shake,4);hud()}}
+  if(n){explain('worm','Worm replicated','<b>Pink worms</b> copy themselves every 2 shots while alive. Kill them first.');PANX=0;sfx.worm();banner(n>1?`Worms replicated ×${n}`:'Worm replicated!','#ff8a96');shake=Math.max(shake,4);hud()}}
 /* ---------- Burst mode: rapid fire for a few seconds, once per level, then a 5 minute cooldown ---------- */
 // Burst unlocks on a level only after you have lost that level once, then recharges for 5 minutes
 const burstOpen=()=>!!save.lost[L];
@@ -1384,7 +1408,7 @@ function stepWorld(gdt){
         if(paddle&&paddle.n>0&&o.vy>0&&o.y>BY-16&&o.y<BY+6&&Math.abs(o.x-bx)<46){paddle.n--;o.y=BY-16;o.vy=-Math.max(Math.abs(o.vy)*1.05,860);o.vx=(o.x-bx)*9+bvx*.3;o.fast=1;
           catchGlow=1;buzz(20);shake=Math.max(shake,4);burst(o.x,BY-12,'#9ff3ff',16,240);ringAt(o.x,BY-12,'#9ff3ff',160);sfx.floor(paddle.n);if(!paddle.n)banner('Sandbox back to catching','#9ff3ff');hud();continue}
         if(o.vy>0&&o.y>BY-10&&Math.abs(o.x-bx)<38){catchGlow=1;buzz(25);burst(bx,BY-8,'#9ff3ff',22,220);ringAt(bx,BY-8,'#9ff3ff',170);
-          if(!boatGiven){boatGiven=1;pearls++;sfx.free();banner('Sandboxed: free packet!','#9ff3ff')}else{score+=1000;pops.push({x:bx,y:BY-30,t:'+'+money(1000),l:1,c:'#9ff3ff',s:16});sfx.ping()}
+          if(!boatGiven){boatGiven=1;pearls++;sfx.free();explain('sandbox','Sandboxed!','The <b>sandbox</b> moving at the bottom catches falling packets. A catch gives you the packet back for free.');banner('Sandboxed: free packet!','#9ff3ff')}else{score+=1000;pops.push({x:bx,y:BY-30,t:'+'+money(1000),l:1,c:'#9ff3ff',s:16});sfx.ping()}
           hud();o.done=true;continue}
         if(o.y>WATER+2&&!o.wet){o.wet=1;splash(o.x);if(o.fail){o.fail=0;respawn.push(o.aim)}}}
       if(o.y>H+20)o.done=true;
@@ -1405,7 +1429,7 @@ function update(dt){
   if(slow&&fo){const tgt=pegs.find(p=>p.t==='o'&&!p.lit)||fo;camX+=((fo.x+tgt.x)/2-camX)*Math.min(1,dt*6);camY+=((fo.y+tgt.y)/2-camY)*Math.min(1,dt*6)}
   if(slow&&!won){drumT-=dt;if(drumT<=0){drumT=.055;sfx.drum(Math.min(1,zoom-1))}}
   app.classList.toggle('slow',slow&&!won);
-  let gdt=dt*ts*DBG.slow;if(hitStop>0){hitStop-=dt;gdt*=.15}
+  let gdt=dt*ts*DBG.slow*(EXP?.04:1);if(hitStop>0){hitStop-=dt;gdt*=.15}
   // pull power drains in real seconds
   if(suck&&state==='fly'&&energy>0){energy=Math.max(0,energy-dt/(ENERGY_S+1.5*BOOST));suckSound(true);if(Math.random()<.9)suckParts();if(energy<=0){suck=null;stopSuck();sfx.empty();banner('Honeypot empty','#c9b8ff')}hud()}
   else stopSuck();
@@ -1551,6 +1575,12 @@ function introThreats(){if(DBG.noIntro)return;const list=newThreats();if(!save.s
   $('resCard').innerHTML=`<h2>${save.tut?'New threat':'Know your network'}</h2>${thrHTML(list)}<button class="big" id="thrOk">Got it</button>`;show('res');
   $('thrOk').onclick=()=>{sfx.ui();show(null);paused=false}}
 function openGuide(){$('resCard').innerHTML=`<h2>Threat guide</h2>${thrHTML(THREATS)}<button class="big alt" id="gBack">Back</button>`;show('res');$('gBack').onclick=()=>{sfx.ui();openMenu()}}
+/* ---------- first-time explainers: the game slows almost to a stop, a card explains, a tap anywhere continues ---------- */
+let EXP=null;
+function explain(id,title,text){if(DBG.noIntro||duel)return;if(!save.ex)save.ex={};if(save.ex[id])return;save.ex[id]=1;store();
+  if(EXP){EXQ.push([id,title,text]);return}EXP={id};$('expT').textContent=title;$('expX').innerHTML=text;$('exp').classList.add('on');sfx.ui()}
+const EXQ=[];
+function closeExplain(){if(!EXP)return;EXP=null;$('exp').classList.remove('on');sfx.ui();if(EXQ.length){const [a,b,c]=EXQ.shift();save.ex[a]=0;setTimeout(()=>explain(a,b,c),250)}}
 function cardHTML(c,extra=''){return `<div class="card2 r-${c.r}" style="--fc:${FAM[c.f][1]}"${extra}><small>${FAM[c.f][0]} · ${RAR[c.r]}</small><b>${c.n.replace(/&/g,'&amp;')}</b></div>`}
 let cardSel=-1;
 function openCards(){sfx.ui();const own=save.cards||{},hi=handInfo(),n=Object.keys(own).length;
@@ -1632,7 +1662,9 @@ function sens(speed){const base=1.75/Math.min(Math.max(cw,320),560);return base*
 function toWorld(cx,cy){let x=(cx-ox)/sc,y=(cy-oy)/sc;if(zoom>1.001){const k=(zoom-1)/.9,ccx=W/2+(camX-W/2)*k,ccy=H/2+(camY-H/2)*k;x=(x-W/2)/zoom+ccx;y=(y-H/2)/zoom+ccy}return{x,y}}
 const canPull=()=>WD.power==='vacuum'&&energy>0&&state==='fly'&&!paused;
 let ptr=null;
+$('exp').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();closeExplain()});
 cv.addEventListener('pointerdown',e=>{
+  if(EXP){closeExplain();return}
   if(ptr||(e.pointerType==='mouse'&&e.button!==0))return;audio();
   ptr={id:e.pointerId,x0:e.clientX,y0:e.clientY,lx:e.clientX,t0:performance.now(),lt:performance.now(),max:0,drag:false,spd:0,pull:canPull()};
   if(paddle&&state==='fly'&&!held)paddle.x=toWorld(e.clientX,e.clientY).x;
@@ -1660,6 +1692,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();if(!paused)aim=clampAim(aim+(e.deltaY||e.deltaX)*.0006)},{passive:false});
 addEventListener('keydown',e=>{const s=e.shiftKey?.003:.012;
   if(e.key==='ArrowLeft'){if(!paused)aim=clampAim(aim-s)}else if(e.key==='ArrowRight'){if(!paused)aim=clampAim(aim+s)}
+  else if((e.key===' '||e.key==='Enter')&&EXP){e.preventDefault();closeExplain()}
   else if((e.key===' '||e.key==='Enter')&&!paused&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();fire()}
   else if(e.key==='Escape'&&!paused)openMenu()});
 $('burstBtn').onclick=e=>{e.stopPropagation();startBurst()};
