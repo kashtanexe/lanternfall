@@ -44,6 +44,8 @@ button:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
 .dot.ember{background:radial-gradient(circle at 35% 30%,#ffd0d6,#ff3b4e 50%,#8a0a1e);box-shadow:0 0 10px #ff3b4ecc}
 .dot.sight{background:radial-gradient(circle at 35% 30%,#f2fff0,#5dffa0 50%,#12a455);box-shadow:0 0 10px #5dffa0cc}
 #sightChip{display:none}#sightChip.on{display:flex}
+#score{min-width:0;white-space:nowrap}@media (max-width:420px){#hud{gap:3px}.chip{padding:0 7px 0 5px;font-size:15px;gap:4px}#shareBtn{width:34px}#menuBtn{width:40px}#score{font-size:clamp(15px,4.6vw,22px)}}@media (max-width:380px){.chip{font-size:14px;padding:0 6px 0 4px}#hud .dot{width:14px;height:14px}}
+#shareBtn{pointer-events:auto;width:40px;height:40px;flex:none;border-radius:14px;display:grid;place-items:center;color:#fff;padding:0;transition:opacity .3s}#shareBtn:disabled{opacity:.35}#shareBtn.new{color:#3dffa0;box-shadow:0 0 0 2px #3dffa0 inset}.duelOn #shareBtn{visibility:hidden}
 #mul{padding:0 9px;color:var(--gold);transition:background .3s,color .3s}
 #mul[data-m=mid]{background:linear-gradient(180deg,#5aa8ff,#3a4ad0);color:#fff;border-color:#ffffff66}
 #mul[data-m=hi]{background:linear-gradient(180deg,#9dffcf,#20d08a);color:#002414;border-color:#fff3;box-shadow:0 0 18px #3dffa0aa}
@@ -60,6 +62,7 @@ button:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
 #banner.go{animation:banner 1.25s cubic-bezier(.2,.9,.3,1) both}
 #banner.quick{animation-duration:.75s}
 #repChip{position:absolute;z-index:9;left:50%;bottom:calc(var(--sb) + 96px);transform:translateX(-50%) scale(.8);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;padding:12px 18px;border-radius:999px;border:1px solid #ff5f7a;background:linear-gradient(180deg,#ff4d6d,#b3123a);color:#fff;font:700 15px var(--tech);letter-spacing:.04em;box-shadow:0 6px 26px rgba(255,60,100,.45);white-space:nowrap}
+#repChip u{text-decoration:none;margin-left:6px;padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.22)}
 #repChip.on{opacity:1;transform:translateX(-50%) scale(1);pointer-events:auto}
 #rep{position:absolute;inset:0;z-index:12;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(var(--st) + 12px) 14px calc(var(--sb) + 14px);background:rgba(3,6,18,.92)}
 #rep.on{display:flex}#rep .box{position:relative;height:min(68vh,140vw);aspect-ratio:var(--ar,9/16);border-radius:18px;overflow:hidden;border:1px solid rgba(54,224,255,.4);background:#000}
@@ -205,7 +208,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
     <div class="chip glass" title="Packets left"><span class="dot pearl"></span><span id="pearls">12</span></div>
     <div class="chip glass" title="Threats left"><span class="dot ember"></span><span id="embers">0</span></div>
     <div class="chip glass" id="pwChip" title="Power"><span class="dot"></span><span id="pwTxt"></span><span id="pwBar"><b></b></span></div>
-    <div class="chip glass" id="mul">×1</div>
+    <div class="chip glass" id="mul">×1</div><button class="glass" id="shareBtn" aria-label="Share the last shot" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
     <div id="score">0</div>
   </div>
   <div id="prog"><b id="progFill"></b><i style="left:40%"></i><i style="left:60%"></i><i style="left:80%"></i><i style="left:90%"></i></div>
@@ -232,7 +235,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
     <div id="lvList"></div>
     <div class="how"><span><b>Drag</b> anywhere to aim</span><span><b>Tap</b> to fire</span><span>Catch the <b>sandbox</b> for a free packet</span><span><b>Green patch</b> arms a defense tool</span><span><b>Burst</b>: rapid fire after a lost try</span></div>
     <div class="vols"><label>Volume<input type="range" id="volAll" min="0" max="100" step="5"></label><label>Effects<input type="range" id="volSfx" min="0" max="100" step="5"></label><label>Music<input type="range" id="musVol" min="0" max="100" step="5"></label></div>
-    <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
+    <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="recBtn">Replays on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
   </div></div>
   <div class="ov" id="res"><div class="card" id="resCard"></div></div>
   <div id="sab"></div>
@@ -856,6 +859,7 @@ let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;AT+=dt;
   if(!paused)update(dt);
+  if(REC.mr)RX.drawImage(cv,0,0,RC.width,RC.height);
   if(ptr&&!ptr.pull&&state==='aim'&&!paused&&!PREC&&now-ptr.at>700&&now-ptr.t0>700){PREC=true;precT=0;buzz(25);sfx.ui();ringAt(LX,LY,'#7dfcc0',220);rings.push({x:LX,y:LY,r:20,vr:600,l:1,d:.5,c:'#7dfcc0'})}
   if(PREC){precT+=dt;if(state!=='aim'||!ptr){PREC=false;precT=0}}
   if(dispScore!==score){dispScore+=(score-dispScore)*Math.min(1,dt*12);if(Math.abs(score-dispScore)<1)dispScore=score;const se=$('score');se.textContent=money(dispScore);se.classList.toggle('long',dispScore>=1000000)}
@@ -1823,32 +1827,43 @@ DBG.noIntro=1;startLevel(Math.min(save.un,LEVELS.length)-1);DBG.noIntro=0;resize
 // ---------- super-shot replay, with an optional hidden facecam ----------
 // every shot is filmed (board + sound); a super shot keeps the clip and offers a share button, any other shot throws it away.
 // the front camera (opt-in) is filmed apart and only shown on the replay screen, where it can be switched off before sharing.
+const RC=document.createElement('canvas'),RX=RC.getContext('2d');
 const REC={ok:typeof MediaRecorder!=='undefined'&&!!cv.captureStream,mr:null,cm:null,mime:'',cam:null,asked:false,last:null,camOn:true,busy:false,url:[]};
 function recMime(){for(const t of['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'])if(MediaRecorder.isTypeSupported(t))return t;return ''}
 function newRec(stream,bits,type){const mr=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:bits}:{videoBitsPerSecond:bits});mr._ch=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)mr._ch.push(e.data)};mr.start(250);return mr}
-function recStart(){if(!REC.ok||REC.mr)return;camEnsure();
-  try{REC.mime=REC.mime||recMime();const st=cv.captureStream(30);if(recDest)recDest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
-    REC.mr=newRec(st,3500000,REC.mime);REC.cm=REC.cam&&REC.cam.active?newRec(REC.cam,900000,(REC.mime||'video/webm').split(';')[0]):null;REC.t0=performance.now();REC.reds0=oLeft}
+function recStart(){if(!REC.ok||REC.mr||save.recOn===false)return;camEnsure();
+  try{REC.mime=REC.mime||recMime();RC.width=Math.min(540,cv.width)&~1;RC.height=Math.round(RC.width*cv.height/cv.width)&~1;RX.drawImage(cv,0,0,RC.width,RC.height);const st=RC.captureStream(24);if(recDest)recDest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
+    REC.mr=newRec(st,1800000,REC.mime);REC.cm=REC.cam&&REC.cam.active?newRec(REC.cam,900000,(REC.mime||'video/webm').split(';')[0]):null;REC.t0=performance.now();REC.reds0=oLeft;REC.m0=mult()}
   catch(e){REC.ok=false;REC.mr=REC.cm=null}}
 // super shot: 5 threats in one shot early on; the fewer threats are left when you fire, the fewer you need (never under 3)
 function superNeed(left){return Math.max(3,Math.min(5,Math.ceil(left*.4)))}
-function recEnd(){if(!REC.mr)return;const mr=REC.mr,cm=REC.cm,reds=redShot,score=shotScore,keep=(REC.force||reds>=superNeed(REC.reds0))&&performance.now()-REC.t0<40000;REC.mr=REC.cm=null;
+// every shot's clip is kept (the share button in the HUD shares the last one); the game proposes a share only on stylish shots
+function styleReason(reds,left0,won,h,free,m0,m1){
+  if(won&&(reds>=2||h>=12))return reds>=2?`Final blow: ${reds} threats!`:`Final blow after ${h} hits!`;
+  if(reds>=superNeed(left0))return `Kill chain: ${reds} threats in one shot!`;
+  if(h>=25)return `${h}-hit combo!`;
+  if(free>=2)return 'Double free packet!';
+  if(m1>=m0*2.5&&m1>=5)return `Multiplier ×${m0} → ×${m1}!`;
+  return ''}
+function recEnd(){if(!REC.mr)return;const mr=REC.mr,cm=REC.cm,reds=redShot,score=shotScore,long=performance.now()-REC.t0>40000,
+    why=REC.force?'Test shot':styleReason(reds,REC.reds0,oLeft===0,hits,freeGiven,REC.m0||1,mult());REC.mr=REC.cm=null;
   const stop=r=>new Promise(ok=>{if(!r||r.state==='inactive')return ok();r.onstop=ok;r.stop()});
-  if(!keep){stop(mr);stop(cm);return}
+  if(long){stop(mr);stop(cm);return}
   setTimeout(()=>Promise.all([stop(mr),stop(cm)]).then(()=>{const ty=(REC.mime||'video/webm').split(';')[0];
-    REC.last={game:new Blob(mr._ch,{type:ty}),cam:cm&&cm._ch.length?new Blob(cm._ch,{type:ty}):null,reds,score,ty};repChip()}),900)}
+    REC.last={game:new Blob(mr._ch,{type:ty}),cam:cm&&cm._ch.length?new Blob(cm._ch,{type:ty}):null,reds,score,ty,why};const b=$('shareBtn');b.disabled=false;
+    if(why){b.classList.add('new');repChip(why)}else b.classList.remove('new')}),why?900:350)}
 function camEnsure(){if(!save.cam||REC.cam||REC.asked||!navigator.mediaDevices)return;REC.asked=true;
   navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:360},height:{ideal:360}},audio:false}).then(s=>{REC.cam=s}).catch(()=>{save.cam=0;store();camTxt();banner('Camera not available here','#ffb86b')})}
 const camTxt=()=>$('camBtn').textContent='Facecam '+(save.cam?'on':'off');
 let chipT=0;
-function repChip(){const c=$('repChip');c.classList.add('on');clearTimeout(chipT);chipT=setTimeout(()=>c.classList.remove('on'),9000)}
+function repChip(why){const c=$('repChip');c.innerHTML='&#9654; '+why+' <u>Share</u>';c.classList.add('on');clearTimeout(chipT);chipT=setTimeout(()=>c.classList.remove('on'),9000)}
 let repWas=false,repAud=null;
 function openReplay(){const L=REC.last;if(!L)return;$('repChip').classList.remove('on');sfx.ui();repWas=paused;paused=true;
   REC.url.forEach(u=>URL.revokeObjectURL(u));REC.url=[];const v=$('repV'),c=$('repC');
   $('rep').style.setProperty('--ar',cv.width+'/'+cv.height);
   v.src=URL.createObjectURL(L.game);REC.url.push(v.src);v.loop=true;v.currentTime=0;v.play().catch(()=>{});
   REC.camOn=!!L.cam;if(L.cam){c.src=URL.createObjectURL(L.cam);REC.url.push(c.src);c.currentTime=0;c.play().catch(()=>{})}
-  $('repCam').style.display=L.cam?'':'none';repCamTxt();$('repT').textContent=`Super shot: ${L.reds} threats in one shot`;$('repMsg').textContent='';$('rep').classList.add('on')}
+  $('repCam').style.display=L.cam?'':'none';repCamTxt();$('repT').textContent=L.why||'Your last shot';$('shareBtn').classList.remove('new');$('repMsg').textContent='';$('rep').classList.add('on')}
 function repCamTxt(){$('repCam').textContent='Camera: '+(REC.camOn?'on':'off');$('repC').style.display=REC.camOn&&REC.last&&REC.last.cam?'':'none'}
 function closeReplay(){const v=$('repV'),c=$('repC');v.pause();c.pause();$('rep').classList.remove('on');paused=repWas;sfx.ui()}
 // burns the camera circle into the video (only when it is on): plays both clips once into a canvas and films that
@@ -1872,10 +1887,12 @@ async function shareReplay(){const L=REC.last;if(!L||REC.busy)return;REC.busy=tr
     else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();m.textContent='Video saved to your downloads.'}}
   catch(e){if(e&&e.name!=='AbortError')m.textContent='Could not share this video here.';else m.textContent=''}
   REC.busy=false}
-$('repChip').onclick=e=>{e.stopPropagation();openReplay()};
+$('repChip').onclick=e=>{e.stopPropagation();openReplay()};$('shareBtn').onclick=e=>{e.stopPropagation();if(REC.mr){$('repMsg').textContent='';}openReplay()};$('shareBtn').addEventListener('pointerdown',e=>e.stopPropagation());
 $('repChip').addEventListener('pointerdown',e=>e.stopPropagation());
 $('repClose').onclick=closeReplay;$('repShare').onclick=()=>{sfx.ui();shareReplay()};
 $('repCam').onclick=()=>{REC.camOn=!REC.camOn;repCamTxt();sfx.ui()};
+const recTxt=()=>{const on=save.recOn!==false;$('recBtn').textContent='Replays '+(on?'on':'off');$('shareBtn').style.display=on?'':'none';$('camBtn').style.display=on?'':'none'};recTxt();
+$('recBtn').onclick=()=>{save.recOn=save.recOn===false;store();recTxt();sfx.ui();if(!save.recOn&&REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui();
   if(save.cam){REC.asked=false;camEnsure()}else if(REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 window.__game={get rec(){return REC},openReplay,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
