@@ -584,28 +584,28 @@ const WORLDS=[
    hills:['#0e1032','#1a1e52'],lake:[[0,'#141a4a'],[1,'#03030e']],
    aur:['#9a6bff','#36e0ff','#ff4dd2','#5a7bff'],moon:['#e4d6ff','#9a6bff'],glint:'#9a6bff'},
   // worlds 6-10: no fixed tool, the green patch arms the tool of your card hand (until cards exist: a tool per level)
-  {name:'Insider Threat',power:'hand',peg:'g',pw:2,label:'Your hand',em:'badge',
-   intro:'Insiders: every 3 shots, one white asset turns red. Clear them fast',
+  {name:'Insider Threat',power:'pierce',peg:'g',pw:2,label:'Zero Trust',pdesc:'Your next packet drills straight through red threats without bouncing off them. Armored ones still lose one shield per pass.',em:'badge',
+   intro:'Green patch: your next packet drills through red threats (Zero Trust)',
    sky:[[0,'#120a02'],[.4,'#2a1806'],[.75,'#4a2c0a'],[1,'#6a420e']],
    hills:['#2a1806','#44280a'],lake:[[0,'#3a2208'],[1,'#0a0602']],
    aur:['#ffb000','#ff8a24','#ffe14d','#ffc85a'],moon:['#fff0c0','#ffb000'],glint:'#ffb000'},
-  {name:'IoT & Industry',power:'hand',peg:'g',pw:2,label:'Your hand',em:'chip',
-   intro:'Factory floor: rows of sensors slide like a conveyor belt',
+  {name:'IoT & Industry',power:'big',peg:'g',pw:2,label:'Mass Update',pdesc:'Your next packet is twice as big, so it hits far more nodes on the way down.',em:'chip',
+   intro:'Green patch: your next packet is twice as big (Mass Update)',
    sky:[[0,'#04100c'],[.4,'#0a2418'],[.75,'#123e26'],[1,'#1c5a34']],
    hills:['#0a2418','#123a24'],lake:[[0,'#0e3020'],[1,'#020a06']],
    aur:['#b4ff5a','#3dffa0','#e4ff6a','#5aff8a'],moon:['#eaffc8','#b4ff5a'],glint:'#b4ff5a'},
-  {name:'Cloud Misconfig',power:'hand',peg:'g',pw:2,label:'Your hand',em:'bucket',
-   intro:'Cloaked threats: some red nodes hide as white assets and only flicker red',
+  {name:'Cloud Misconfig',power:'failover',peg:'g',pw:2,label:'Failover',pdesc:'If your next packet falls out, a backup packet relaunches once from the top, same aim, for free.',em:'bucket',
+   intro:'Green patch: if your next packet falls out, a backup relaunches once (Failover)',
    sky:[[0,'#020a18'],[.4,'#06203e'],[.75,'#0c3a68'],[1,'#14568e']],
    hills:['#061c38','#0c3058'],lake:[[0,'#0a2a50'],[1,'#02060e']],
    aur:['#7ad0ff','#36e0ff','#c8f0ff','#5aa8ff'],moon:['#e8f8ff','#7ad0ff'],glint:'#7ad0ff'},
-  {name:'AI & Deepfakes',power:'hand',peg:'g',pw:2,label:'Your hand',em:'face',
-   intro:'Deepfake patches: a glitchy green node is a trap that spawns 2 threats',
+  {name:'AI & Deepfakes',power:'homing',peg:'g',pw:2,label:'AI Copilot',pdesc:'For 4 seconds your next packet steers itself toward the closest red threat.',em:'face',
+   intro:'Green patch: your next packet steers itself toward red threats for 4 s (AI Copilot)',
    sky:[[0,'#0e0414'],[.4,'#240a32'],[.75,'#3e1052'],[1,'#5a1670']],
    hills:['#220a30','#381048'],lake:[[0,'#2e0c40'],[1,'#08020c']],
    aur:['#ff4dd2','#36e0ff','#ff9af0','#c86bff'],moon:['#ffd8f6','#ff4dd2'],glint:'#ff4dd2'},
-  {name:'Zero-Day',power:'hand',peg:'g',pw:2,label:'Your hand',em:'core',
-   intro:'Zero-day: every trick at once, and the hacker strikes back',
+  {name:'Zero-Day',power:'chain',peg:'g',pw:2,label:'SOAR Chain',pdesc:'On your next shot, every red threat you hit fires lightning at the 2 closest red threats and wipes them too.',em:'core',
+   intro:'Green patch: on your next shot, each red hit chains lightning to 2 more (SOAR Chain)',
    sky:[[0,'#0a0000'],[.4,'#1e0004'],[.75,'#380008'],[1,'#58000e']],
    hills:['#1e0004','#34000a'],lake:[[0,'#2a0006'],[1,'#060000']],
    aur:['#ff1a3a','#ff5a1a','#ff3b8a','#ffffff'],moon:['#ffd0d6','#ff1a3a'],glint:'#ff2a4a'}
@@ -918,6 +918,8 @@ function draw(){
     if(p.hp>1){const r=p.r||PR,bx=p.x+r*.8,by=p.y-r*.8,br=p.boss?9:6.5;X.globalAlpha=1;X.fillStyle='#10141e';X.beginPath();X.arc(bx,by,br,0,7);X.fill();
       X.strokeStyle='#ffe2bf';X.lineWidth=1.4;X.stroke();X.fillStyle='#fff';X.font=`700 ${p.boss?12:9.5}px 'Chakra Petch',sans-serif`;X.textAlign='center';X.textBaseline='middle';X.fillText(p.hp,bx,by+.5)}}
   X.globalCompositeOperation='lighter';
+  for(const b of bolts){if(b.d>0)continue;X.globalAlpha=Math.max(0,b.l);X.strokeStyle='#bff4ff';X.lineWidth=2.2;X.beginPath();X.moveTo(b.x1,b.y1);
+    for(let i=1;i<6;i++){const u=i/6;X.lineTo(b.x1+(b.x2-b.x1)*u+(Math.random()-.5)*14,b.y1+(b.y2-b.y1)*u+(Math.random()-.5)*14)}X.lineTo(b.x2,b.y2);X.stroke()}
   for(const r of rings){X.globalAlpha=Math.max(0,r.l)*.5;X.strokeStyle=r.c;X.lineWidth=.6+2.4*r.l;X.beginPath();if(r.flat)X.ellipse(r.x,r.y,r.r,r.r*.16,0,0,7);else X.arc(r.x,r.y,r.r,0,7);X.stroke()}
   X.globalAlpha=1;X.globalCompositeOperation='source-over';
 
@@ -963,7 +965,7 @@ function draw(){
     for(let i=2;i<n;i+=2){const a=i/n;X.globalAlpha=a*.7;X.strokeStyle=tc;X.lineWidth=1+a*3;X.beginPath();X.moveTo(t[i-2],t[i-1]);X.lineTo(t[i],t[i+1]);X.stroke()}}
   X.globalAlpha=1;
   for(const o of orbs){if(!(finale||o.y<WATER+4))continue;X.fillStyle='rgba(18,8,48,.6)';X.beginPath();X.arc(o.x,o.y,BR+2.6,0,7);X.fill()}
-  for(const o of orbs){if(!(finale||o.y<WATER+4))continue;const k=40*(1+o.hit*.25);X.drawImage(PEARL,o.x-k/2,o.y-k/2,k,k);
+  for(const o of orbs){if(!(finale||o.y<WATER+4))continue;const k=40*(1+o.hit*.25)*((o.r||BR)/BR);X.drawImage(PEARL,o.x-k/2,o.y-k/2,k,k);
     if(STY==='holo'&&(o.hit>0||o.fast)){X.globalCompositeOperation='lighter';X.globalAlpha=Math.max(o.hit*.35,o.fast?.25:0);X.drawImage(glow(o.fast?'#bfefff':'#ffffff'),o.x-22,o.y-22,44,44);X.globalCompositeOperation='source-over';X.globalAlpha=1}}
   // score popups
   X.textAlign='center';X.lineJoin='round';X.strokeStyle='rgba(0,10,30,.9)';
@@ -989,7 +991,7 @@ const BASE={b:10,o:100,p:10,g:50,y:50,f:50,k:50,v:50};
 const ENERGY_S=5,MAXORBS=24;
 let L=0,LV=null,WD=WORLDS[0],pegs=[],pearls=10,score=0,dispScore=0,shotScore=0,hits=0,oLeft=0,TOR=1,state='menu',orbs=[],aim=0,sight=0,T=0;
 let slow=false,slowHold=0,ts=1,zoom=1,camX=W/2,camY=H/2,finale=false,won=false,binsY=0,order=[],clearT=0,purple=null,slowOrb=null;
-let orbsN=0,catchGlow=0,shake=0,flash=0,flashC='255,240,215',recoil=0,parts=[],pops=[],rings=[],shotT=0,fwT=0,drumT=0,paused=true,bx=W/2,bvx=0,freeGiven=0,boatGiven=0,binHit=-1,sparkT=0,dragging=false;
+let chainOn=false,bolts=[],respawn=[],orbsN=0,catchGlow=0,shake=0,flash=0,flashC='255,240,215',recoil=0,parts=[],pops=[],rings=[],shotT=0,fwT=0,drumT=0,paused=true,bx=W/2,bvx=0,freeGiven=0,boatGiven=0,binHit=-1,sparkT=0,dragging=false;
 let armed=false,splitOn=false,lastLight=0,floor=null,energy=0,suck=null,fx=[],hype=0,hitStop=0,lastMult=1,bgWorld=-1,shards=[];
 let duel=null,lifeClock=0,hms=[],burstT=0,burstUsed=false,shotN=0;
 const BURST_S=8,BURST_CD=5*60*1000;
@@ -997,7 +999,7 @@ const BURST_S=8,BURST_CD=5*60*1000;
 function startLevel(i,dl){
   duel=null;L=i;LV=getLevel(i);WD=Object.assign({},WORLDS[LV.w]);
   const hi=handInfo();
-  if(hi.combo&&!dl){WD.power=hi.combo;WD.label=FAM[hi.combo][0]+' Mk II'}
+  if(hi.combo&&!dl&&LV.w<5){WD.power=hi.combo;WD.label=FAM[hi.combo][0]+' Mk II'}
   else if(WD.power==='hand'){const t=hi.best?[hi.best,FAM[hi.best][0]]:handTool(i);WD.power=t[0];WD.label=t[1];WD.intro+=`. Green patch arms ${t[1]}`}
   BOOST=dl?0:(hi.c[WD.power]||0)+(hi.combo===WD.power?1:0);
   // fixed layout: every node keeps the role drawn for this level, so a level always looks the same
@@ -1038,7 +1040,9 @@ function hud(){
     if(WD.power==='floor'&&floor){on=true;txt=floor.hp}
     else if(WD.power==='vacuum'&&energy>0){on=true;bar=energy}
     else if(WD.power==='split'&&splitOn){on=true;txt='×'+orbs.length}
-    else if(WD.power==='fireworks'&&splitOn){on=true;txt='Boom'}}
+    else if(WD.power==='fireworks'&&splitOn){on=true;txt='Boom'}
+    else if(WD.power==='chain'&&chainOn){on=true;txt='Chain'}
+    else if(orbs.some(o=>o.pierce||o.r||o.fail||o.home&&o.age<4)){on=true;txt=WD.power==='failover'?'Backup':'On'}}
   pc.classList.toggle('on',on);pc.style.setProperty('--pc',COL[WD.peg][0]);if(pt.textContent!==String(txt))pt.textContent=txt;
   pb.style.display=bar>=0?'block':'none';if(bar>=0)pb.firstChild.style.transform=`scaleX(${bar})`;
   $('progFill').style.transform=`scaleX(${(TOR-oLeft)/TOR})`;
@@ -1059,9 +1063,10 @@ function chainUI(){const c=$('chain');if(hits<3||state!=='fly'){if(chainShown){c
 /* ---------- physics ---------- */
 function movePegs(h){for(const p of pegs){if(!p.m)continue;const q=mpos(p.m,T);p.vx=(q.x-p.x)/h;p.vy=(q.y-p.y)/h;p.x=q.x;p.y=q.y}}
 function integrate(b,h){b.vy+=G*h;const s=Math.hypot(b.vx,b.vy),mx=b.fast?1300:900;if(s>mx){b.vx*=mx/s;b.vy*=mx/s}b.x+=b.vx*h;b.y+=b.vy*h;
-  if(b.x<BR){b.x=BR;b.vx=Math.abs(b.vx)*.9}if(b.x>W-BR){b.x=W-BR;b.vx=-Math.abs(b.vx)*.9}if(b.y<BR){b.y=BR;b.vy=Math.abs(b.vy)*.9}}
+  const br=b.r||BR;if(b.x<br){b.x=br;b.vx=Math.abs(b.vx)*.9}if(b.x>W-br){b.x=W-br;b.vx=-Math.abs(b.vx)*.9}if(b.y<br){b.y=br;b.vy=Math.abs(b.vy)*.9}}
 function collide(b,list,rad,cb){
-  for(const p of list){if(p.gone)continue;const dx=b.x-p.x,dy=b.y-p.y,rr=BR+(p.r||rad),d2=dx*dx+dy*dy;if(d2>=rr*rr)continue;
+  for(const p of list){if(p.gone)continue;const dx=b.x-p.x,dy=b.y-p.y,rr=(b.r||BR)+(p.r||rad),d2=dx*dx+dy*dy;if(d2>=rr*rr)continue;
+    if(b.pierce&&p.t==='o'&&!p.lit&&!p.boss&&!p.m){if(cb)cb(p,250);continue} // Zero Trust: drill through threats
     const d=Math.sqrt(d2)||.001,nx=dx/d,ny=dy/d;b.x=p.x+nx*rr;b.y=p.y+ny*rr;
     const rvx=b.vx-(p.vx||0),rvy=b.vy-(p.vy||0),vn=rvx*nx+rvy*ny;
     if(vn<0){b.vx-=(1+E)*vn*nx;b.vy-=(1+E)*vn*ny}
@@ -1103,6 +1108,8 @@ function fire(){
   const act=armed;armed=false;sight=0;splitOn=act&&(WD.power==='split'||WD.power==='fireworks');
   if(act&&WD.power==='floor'){floor={hp:5+2*BOOST,hit:0,flash:1,cracks:[]};ringAt(W/2,FLOORY,'#e8f6ff',300)}
   if(act&&WD.power==='vacuum')energy=1;
+  {const o=orbs[0];if(act&&WD.power==='pierce')o.pierce=1;if(act&&WD.power==='big')o.r=BR*2;if(act&&WD.power==='failover')o.fail=1;if(act&&WD.power==='homing')o.home=1;o.aim=aim}
+  chainOn=act&&WD.power==='chain';
   if(act){banner(WD.label+'!',COL.g[1]);sfx.power()}
   state='fly';sfx.fire();shake=3;recoil=1;const o=orbs[0];burst(o.x,o.y,'#7dfcc0',12,150);ringAt(o.x,o.y,'#7dfcc0',70);hud();buzz(10);
   if(!save.tut){save.tut=1;store();if(!save.seen[LV.w])setTimeout(()=>{if(state==='fly'||state==='aim')hint(WD.intro,9000)},1400);else hint(null)}
@@ -1136,6 +1143,8 @@ function light(p,o,viaFw){
     rings.push({x:W/2,y:H/2,r:20,vr:900,l:1,d:.6,c:'#7dfcc0'})}
   if(p.t==='p'){bountyX=2;banner('Bug bounty: ×2 this shot!','#fff4b0');gaugeUI()}
   if(p.fake){deepfake(p);}else if(p.t===WD.peg)power(p,o);
+  if(p.t==='o'&&chainOn&&!viaFw){const near=pegs.filter(q=>q.t==='o'&&!q.lit&&!q.gone&&q!==p).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)).slice(0,2);
+    near.forEach((q,i)=>{fx.push({t:.08+i*.1,p:q,c:'#9ff3ff',sx:p.x,sy:p.y});bolts.push({x1:p.x,y1:p.y,x2:q.x,y2:q.y,l:1,d:i*.1})});if(near.length)sfx.split(2)}
   if(p.t==='o'&&splitOn&&o){if(WD.power==='split')splitOrb(o,p);else if(WD.power==='fireworks')firework(p)}
   if(p.t==='o'&&oLeft===0)winHit(p);
   if([10,20,30,40,50,75,100].includes(hits)){sfx.milestone(hits);ringAt(p.x,p.y,'#ffffff',260);hype=1;if(hits>=20){flash=.25;flashC='200,230,255'}}
@@ -1297,6 +1306,8 @@ function stepWorld(gdt){
     T+=h;movePegs(h);const nb=W/2+amp*Math.sin(T*LV.bs);bvx=(nb-bx)/h;bx=nb;
     for(const o of orbs){if(o.done)continue;
       if(suck&&energy>0){const dx=suck.x-o.x,dy=suck.y-o.y,d=Math.max(30,Math.hypot(dx,dy)),f=2300;o.vx+=dx/d*f*h;o.vy+=(dy/d*f-G*.7)*h;o.vx*=1-1.2*h;o.vy*=1-1.2*h}
+      if(o.home&&o.age<4){let t=null,bd=1e9;for(const p of pegs)if(p.t==='o'&&!p.lit&&!p.gone){const d=Math.hypot(p.x-o.x,p.y-o.y);if(d<bd){bd=d;t=p}}
+        if(t){const dx=t.x-o.x,dy=t.y-o.y,d=Math.max(20,bd);o.vx+=dx/d*1500*h;o.vy+=(dy/d*1500-G*.6)*h;o.vx*=1-.8*h;o.vy*=1-.8*h}}
       integrate(o,h);if(o.fast&&Math.hypot(o.vx,o.vy)<700)o.fast=0;
       collide(o,pegs,PR,(p,imp)=>{hitPeg(p,imp,o);return false});
       if(floor&&o.vy>0&&o.y>FLOORY-BR&&o.y<FLOORY+14)floorHit(o);
@@ -1307,11 +1318,13 @@ function stepWorld(gdt){
         if(o.vy>0&&o.y>BY-10&&Math.abs(o.x-bx)<38){catchGlow=1;buzz(25);burst(bx,BY-8,'#9ff3ff',22,220);ringAt(bx,BY-8,'#9ff3ff',170);
           if(!boatGiven){boatGiven=1;pearls++;sfx.free();banner('Sandboxed: free packet!','#9ff3ff')}else{score+=1000;pops.push({x:bx,y:BY-30,t:'+'+money(1000),l:1,c:'#9ff3ff',s:16});sfx.ping()}
           hud();o.done=true;continue}
-        if(o.y>WATER+2&&!o.wet){o.wet=1;splash(o.x)}}
+        if(o.y>WATER+2&&!o.wet){o.wet=1;splash(o.x);if(o.fail){o.fail=0;respawn.push(o.aim)}}}
       if(o.y>H+20)o.done=true;
     }
   }
   if(orbs.some(o=>o.done)){orbs=orbs.filter(o=>!o.done);hud()}
+  // Failover: the backup packet relaunches from the top with the same aim
+  while(respawn.length){const a=respawn.shift(),o=newOrb(launch(a));orbs.push(o);sfx.fire();recoil=1;burst(o.x,o.y,'#36e0ff',16,180);ringAt(o.x,o.y,'#36e0ff',120);banner('Failover: backup packet!','#9ff3ff');hud()}
 }
 
 function update(dt){
@@ -1330,6 +1343,7 @@ function update(dt){
   else stopSuck();
   if(state==='aim'||state==='fly'||state==='clear'||state==='won'||state==='lost')stepWorld(gdt);
   // fireworks wave
+  if(bolts.length){for(const b of bolts){if(b.d>0)b.d-=dt;else b.l-=dt*3}bolts=bolts.filter(b=>b.l>0)}
   if(fx.length){for(const f of fx){f.t-=gdt;if(f.t<=0&&!f.done){f.done=1;const q=f.p;if(!q.gone&&!q.lit&&q.t!=='x'){if(q.hp>1)armorHit(q);else light(q,null,true);burst(q.x,q.y,f.c,14,200);
       for(let i=0;i<4;i++)parts.push({x:f.sx+(q.x-f.sx)*i/4,y:f.sy+(q.y-f.sy)*i/4,vx:0,vy:0,l:1,d:.25,c:f.c,z:1.6,g:0});if(Math.random()<.5)sfx.crackle()}}}
     fx=fx.filter(f=>!f.done)}
@@ -1454,7 +1468,7 @@ const THREATS=[
   {id:'r',s:'r',n:'Ransomware',t:'Orange with a lock. The number is the hits left. Every hit counts, even on later shots.',has:p=>p.hp>1&&!p.boss},
   {id:'w',s:'w',n:'Worm',t:'Pink. While alive it copies itself next to it every 2 shots. Hit it early.',has:p=>p.worm},
   {id:'c',s:'o',n:'Stealth malware',t:'Red that flickers to white to hide. It is still a threat: hit it.',has:p=>p.cloak},
-  {id:'f',s:'g',n:'Fake patch',t:'A green that glitches and shakes. It is a deepfake: it does not arm your tool.',has:p=>p.fake},
+  {id:'f',s:'g',n:'Fake patch',t:'A green that glitches and shakes. It is a deepfake: hitting it spawns 2 new red threats and does not arm your tool.',has:p=>p.fake},
   {id:'x',s:'x',n:'Air-gap',t:'Black. Cannot be destroyed. Use it to bank your shots.',has:p=>p.t==='x'},
   {id:'k',s:'o',n:'Boss core',t:'Big armored malware. The number is the hits left. Break it to win.',has:p=>p.boss},
   {id:'h',i:'⚠',n:'Hacker strikes back',t:'Every 3 shots, new red malware appears on the board.',lv:(w,k)=>w===3&&k>=1||w===4&&k>=5||w===9},
@@ -1463,7 +1477,9 @@ const sprURL={};const sUrl=t=>sprURL[t]||(sprURL[t]=mk(88,g=>{const c=SPR[t][0],
 const thrHTML=list=>`<div class="thr">${list.map(o=>`<div>${o.s?`<img src="${sUrl(o.s)}" alt="">`:`<i class="ico">${o.i}</i>`}<p><b>${o.n}</b><span>${o.t}</span></p></div>`).join('')}</div>`;
 function newThreats(){if(!save.seenT)save.seenT={};const w=LV.w,k=LV.k;
   return THREATS.filter(o=>!save.seenT[o.id]&&(o.lv?o.lv(w,k):pegs.some(o.has)))}
-function introThreats(){const list=newThreats();if(!list.length||DBG.noIntro)return;list.forEach(o=>save.seenT[o.id]=1);store();paused=true;
+function introThreats(){if(DBG.noIntro)return;const list=newThreats();if(!save.seenP)save.seenP={};const pw=LV.k===0&&!save.seenP[LV.w]&&!duel;
+  if(!list.length&&!pw)return;list.forEach(o=>save.seenT[o.id]=1);if(pw)save.seenP[LV.w]=1;store();paused=true;
+  if(pw){const d=WD.pdesc||WD.intro.replace(/^Green patch: /,'');$('resCard').innerHTML=`<h2>World ${LV.w+1}: ${WD.name}</h2>${thrHTML([{s:'g',n:'Your tool: '+WD.label,t:'Hit a green patch to arm it. '+d[0].toUpperCase()+d.slice(1)}].concat(list.length?[]:[]))}${list.length?'<p style="margin:2px 0 4px;opacity:.8">New threats in this world</p>'+thrHTML(list):''}<button class="big" id="thrOk">Let's go</button>`;show('res');$('thrOk').onclick=()=>{sfx.ui();show(null);paused=false};return}
   $('resCard').innerHTML=`<h2>${save.tut?'New threat':'Know your network'}</h2>${thrHTML(list)}<button class="big" id="thrOk">Got it</button>`;show('res');
   $('thrOk').onclick=()=>{sfx.ui();show(null);paused=false}}
 function openGuide(){$('resCard').innerHTML=`<h2>Threat guide</h2>${thrHTML(THREATS)}<button class="big alt" id="gBack">Back</button>`;show('res');$('gBack').onclick=()=>{sfx.ui();openMenu()}}
