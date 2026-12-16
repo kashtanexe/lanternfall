@@ -608,18 +608,18 @@ const WORLDS=[
    hills:['#0e1032','#1a1e52'],lake:[[0,'#141a4a'],[1,'#03030e']],
    aur:['#9a6bff','#36e0ff','#ff4dd2','#5a7bff'],moon:['#e4d6ff','#9a6bff'],glint:'#9a6bff'},
   // worlds 6-10: no fixed tool, the green patch arms the tool of your card hand (until cards exist: a tool per level)
-  {name:'Insider Threat',power:'pierce',peg:'g',pw:2,label:'Zero Trust',pdesc:'Your next packet drills straight through red threats without bouncing off them. Armored ones still lose one shield per pass.',em:'badge',
-   intro:'Green patch: your next packet drills through red threats (Zero Trust)',
+  {name:'Insider Threat',power:'stick',peg:'g',pw:2,label:'Lockdown',pdesc:'Your next packet sticks to the first red threat it hits. You get 3 seconds to drag a new direction, then tap to relaunch it. Works 3 times in the shot.',em:'badge',
+   intro:'Green patch: your next packet sticks to red threats and you re-aim it, 3 times (Lockdown)',
    sky:[[0,'#120a02'],[.4,'#2a1806'],[.75,'#4a2c0a'],[1,'#6a420e']],
    hills:['#2a1806','#44280a'],lake:[[0,'#3a2208'],[1,'#0a0602']],
    aur:['#ffb000','#ff8a24','#ffe14d','#ffc85a'],moon:['#fff0c0','#ffb000'],glint:'#ffb000'},
-  {name:'IoT & Industry',power:'big',peg:'g',pw:2,label:'Mass Update',pdesc:'Your next packet is twice as big, so it hits far more nodes on the way down.',em:'chip',
-   intro:'Green patch: your next packet is twice as big (Mass Update)',
+  {name:'IoT & Industry',power:'blast',peg:'g',pw:2,label:'Shockwave',pdesc:'On your next shot, hitting a white asset sets off a shockwave that wipes every node around it: 2 nodes wide on the first one, then 1 node wide. Red hits only wipe themselves.',em:'chip',
+   intro:'Green patch: white hits blast the nodes around them (Shockwave)',
    sky:[[0,'#04100c'],[.4,'#0a2418'],[.75,'#123e26'],[1,'#1c5a34']],
    hills:['#0a2418','#123a24'],lake:[[0,'#0e3020'],[1,'#020a06']],
    aur:['#b4ff5a','#3dffa0','#e4ff6a','#5aff8a'],moon:['#eaffc8','#b4ff5a'],glint:'#b4ff5a'},
-  {name:'Cloud Misconfig',power:'failover',peg:'g',pw:2,label:'Failover',pdesc:'If your next packet falls out, a backup packet relaunches once from the top, same aim, for free.',em:'bucket',
-   intro:'Green patch: if your next packet falls out, a backup relaunches once (Failover)',
+  {name:'Cloud Misconfig',power:'paddle',peg:'g',pw:2,label:'Ping-Pong Sandbox',pdesc:'On your next shot, drag your finger to move the sandbox at the bottom. It bounces the packet back up 5 times like a ping-pong paddle, then it catches it.',em:'bucket',
+   intro:'Green patch: drag the sandbox to bounce the packet back up, 5 times (Ping-Pong Sandbox)',
    sky:[[0,'#020a18'],[.4,'#06203e'],[.75,'#0c3a68'],[1,'#14568e']],
    hills:['#061c38','#0c3058'],lake:[[0,'#0a2a50'],[1,'#02060e']],
    aur:['#7ad0ff','#36e0ff','#c8f0ff','#5aa8ff'],moon:['#e8f8ff','#7ad0ff'],glint:'#7ad0ff'},
@@ -924,6 +924,7 @@ function draw(){
       X.globalCompositeOperation='lighter';X.drawImage(glow('#36e0ff'),p.x-12,p.y-12,24,24);X.globalCompositeOperation='source-over';X.fillStyle='#e8fcff';X.beginPath();X.arc(p.x,p.y,3.4,0,7);X.fill()}
     X.restore()}
   else{X.save();X.translate(bx,BY);const gc=WD.glint;
+    if(paddle&&paddle.n>0&&state==='fly'){X.fillStyle='#9ff3ff';X.font="700 13px 'Chakra Petch',sans-serif";X.textAlign='center';X.fillText('PADDLE ×'+paddle.n,0,-26)}
     X.globalCompositeOperation='lighter';
     X.globalAlpha=.22;X.drawImage(streak(gc),-46,6,10,wh*.8);X.drawImage(streak(gc),36,6,10,wh*.8);X.globalAlpha=1;
     if(catchGlow>0){X.globalAlpha=catchGlow;X.drawImage(glow('#9ff3ff'),-80,-88,160,160);X.globalAlpha=1}
@@ -964,6 +965,9 @@ function draw(){
     if(p.hp>1){const r=p.r||PR,bx=p.x+r*.8,by=p.y-r*.8,br=p.boss?9:6.5;X.globalAlpha=1;X.fillStyle='#10141e';X.beginPath();X.arc(bx,by,br,0,7);X.fill();
       X.strokeStyle='#ffe2bf';X.lineWidth=1.4;X.stroke();X.fillStyle='#fff';X.font=`700 ${p.boss?12:9.5}px 'Chakra Petch',sans-serif`;X.textAlign='center';X.textBaseline='middle';X.fillText(p.hp,bx,by+.5)}}
   X.globalCompositeOperation='lighter';
+  if(held){const o=held.o;X.save();X.strokeStyle='#ffd6dc';X.globalAlpha=.9;X.lineWidth=2;X.setLineDash([5,6]);X.lineDashOffset=-AT*40;
+    const b={x:o.x,y:o.y,vx:Math.sin(held.ang)*SPD*1.05,vy:Math.cos(held.ang)*SPD*1.05};X.beginPath();X.moveTo(b.x,b.y);for(let i=0;i<180;i++){integrate(b,HS);if(i%6===5)X.lineTo(b.x,b.y)}X.stroke();X.setLineDash([]);
+    X.lineWidth=3;X.beginPath();X.arc(o.x,o.y,16,-Math.PI/2,-Math.PI/2+6.283*Math.max(0,held.t)/3);X.stroke();X.restore()}
   for(const b of bolts){if(b.d>0)continue;X.globalAlpha=Math.max(0,b.l);X.strokeStyle='#bff4ff';X.lineWidth=2.2;X.beginPath();X.moveTo(b.x1,b.y1);
     for(let i=1;i<6;i++){const u=i/6;X.lineTo(b.x1+(b.x2-b.x1)*u+(Math.random()-.5)*14,b.y1+(b.y2-b.y1)*u+(Math.random()-.5)*14)}X.lineTo(b.x2,b.y2);X.stroke()}
   for(const r of rings){X.globalAlpha=Math.max(0,r.l)*.5;X.strokeStyle=r.c;X.lineWidth=.6+2.4*r.l;X.beginPath();if(r.flat)X.ellipse(r.x,r.y,r.r,r.r*.16,0,0,7);else X.arc(r.x,r.y,r.r,0,7);X.stroke()}
@@ -1037,7 +1041,7 @@ const BASE={b:10,o:100,p:10,g:50,y:50,f:50,k:50,v:50};
 const ENERGY_S=5,MAXORBS=24;
 let L=0,LV=null,WD=WORLDS[0],pegs=[],pearls=10,score=0,dispScore=0,shotScore=0,hits=0,oLeft=0,TOR=1,state='menu',orbs=[],aim=0,sight=0,T=0;
 let slow=false,slowHold=0,ts=1,zoom=1,camX=W/2,camY=H/2,finale=false,won=false,binsY=0,order=[],clearT=0,purple=null,slowOrb=null;
-let redShot=0,chainOn=false,bolts=[],respawn=[],orbsN=0,catchGlow=0,shake=0,flash=0,flashC='255,240,215',recoil=0,parts=[],pops=[],rings=[],shotT=0,fwT=0,drumT=0,paused=true,bx=W/2,bvx=0,freeGiven=0,boatGiven=0,binHit=-1,sparkT=0,dragging=false;
+let held=null,paddle=null,o0=()=>orbs[0],redShot=0,chainOn=false,bolts=[],respawn=[],orbsN=0,catchGlow=0,shake=0,flash=0,flashC='255,240,215',recoil=0,parts=[],pops=[],rings=[],shotT=0,fwT=0,drumT=0,paused=true,bx=W/2,bvx=0,freeGiven=0,boatGiven=0,binHit=-1,sparkT=0,dragging=false;
 let armed=false,splitOn=false,lastLight=0,floor=null,energy=0,suck=null,fx=[],hype=0,hitStop=0,lastMult=1,bgWorld=-1,shards=[];
 let duel=null,lifeClock=0,hms=[],burstT=0,burstUsed=false,shotN=0;
 const BURST_S=8,BURST_CD=5*60*1000;
@@ -1088,6 +1092,9 @@ function hud(){
     else if(WD.power==='split'&&splitOn){on=true;txt='×'+orbs.length}
     else if(WD.power==='fireworks'&&splitOn){on=true;txt='Boom'}
     else if(WD.power==='chain'&&chainOn){on=true;txt='Chain'}
+    else if(held||orbs.some(o=>o.stick>0)){on=true;txt=(held?held.o.stick:orbs.find(o=>o.stick>0).stick)+' left'}
+    else if(paddle&&paddle.n>0){on=true;txt='×'+paddle.n}
+    else if(orbs.some(o=>o.blast)){on=true;txt='Blast'}
     else if(orbs.some(o=>o.pierce||o.r||o.fail||o.home&&o.age<4)){on=true;txt=WD.power==='failover'?'Backup':'On'}}
   pc.classList.toggle('on',on);pc.style.setProperty('--pc',COL[WD.peg][0]);if(pt.textContent!==String(txt))pt.textContent=txt;
   pb.style.display=bar>=0?'block':'none';if(bar>=0)pb.firstChild.style.transform=`scaleX(${bar})`;
@@ -1147,6 +1154,7 @@ function willHit(o,tgt){
 function fire(){
   if(duel&&(duel.side===1&&!duel.aiGo||duel.busy))return false;
   if(burstT>0&&state==='fly'&&pearls>0&&!paused){if(!DBG.inf)pearls--;const o=newOrb(launch(aim));orbs.push(o);sfx.fire();recoil=1;shake=2;burst(o.x,o.y,'#ffd000',8,130);hud();buzz(6);return true}
+  if(held&&!paused){releaseHeld();return true}
   if(state!=='aim'||pearls<=0||paused)return false;audio();
   if(duel)duel.s0=score;
   shotN++;if(!DBG.inf&&!(duel&&duel.phase==='qual'))pearls--;orbsN++;orbs=[newOrb(launch(aim))];shotScore=0;redShot=0;hits=0;order=[];freeGiven=0;bountyX=1;gaugeUI();boatGiven=0;shotT=0;lastLight=0;lastMult=mult();
@@ -1156,6 +1164,8 @@ function fire(){
   if(act&&WD.power==='vacuum')energy=1;
   {const o=orbs[0];if(act&&WD.power==='pierce')o.pierce=1;if(act&&WD.power==='big')o.r=BR*2;if(act&&WD.power==='failover')o.fail=1;if(act&&WD.power==='homing')o.home=1;o.aim=aim}
   chainOn=act&&WD.power==='chain';
+  if(act&&WD.power==='stick')o0().stick=3;if(act&&WD.power==='blast')o0().blast=1;
+  paddle=act&&WD.power==='paddle'?{n:5,x:bx,on:true}:null;held=null;
   if(act){banner(WD.label+'!',COL.g[1]);sfx.power()}
   state='fly';sfx.fire();shake=3;recoil=1;const o=orbs[0];burst(o.x,o.y,'#7dfcc0',12,150);ringAt(o.x,o.y,'#7dfcc0',70);hud();buzz(10);
   if(!save.tut){save.tut=1;store();if(!save.seen[LV.w])setTimeout(()=>{if(state==='fly'||state==='aim')hint(WD.intro,9000)},1400);else hint(null)}
@@ -1165,9 +1175,19 @@ function hitPeg(p,imp,o){
   p.pulse=1;if(o)o.hit=1;PANX=(p.x-W/2)/(W/2);
   if(p.t==='x'){if(imp>60)sfx.thud();return}
   if(p.lit){if(imp>80)sfx.ping();return}
-  if(p.hp>1){if(p.lo===orbsN&&shotT-p.lh<.18&&shotT>=p.lh)return;p.lh=shotT;p.lo=orbsN;armorHit(p);return}
-  light(p,o);
+  if(p.hp>1){if(p.lo===orbsN&&shotT-p.lh<.18&&shotT>=p.lh)return;p.lh=shotT;p.lo=orbsN;armorHit(p);if(o&&o.stick>0&&!held)stickTo(o,p);return}
+  const wasWhite=p.t==='b'||p.t==='p';light(p,o);
+  if(o&&o.stick>0&&p.t==='o'&&!held)stickTo(o,p);
+  if(o&&o.blast&&wasWhite)shockwave(o,p);
 }
+// Lockdown (world 6): the packet sticks to a red threat, the player drags a new direction, a tap (or 3 s) relaunches it
+function stickTo(o,p){o.stick--;const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy)||1,r=(p.r||PR)+(o.r||BR)+1;o.x=p.x+dx/d*r;o.y=p.y+dy/d*r;o.vx=o.vy=0;o.held=1;
+  held={o,p,t:3,ang:Math.atan2(dx,dy)};sfx.power();ringAt(o.x,o.y,'#ffd6dc',120);banner(`Locked on! Drag to aim, tap to relaunch (${o.stick} left)`,'#ffd6dc');hud()}
+function releaseHeld(){if(!held)return;const o=held.o,sp=SPD*1.05;o.vx=Math.sin(held.ang)*sp;o.vy=Math.cos(held.ang)*sp;o.held=0;o.x+=Math.sin(held.ang)*3;o.y+=Math.cos(held.ang)*3;
+  held=null;sfx.fire();burst(o.x,o.y,'#ffd6dc',10,160);ringAt(o.x,o.y,'#ffd6dc',90);hud()}
+// Shockwave (world 7): a white hit wipes every node around it, 2 nodes wide the first time, then 1 node wide
+function shockwave(o,p){const R=o.blast===1?62:36;o.blast=2;ringAt(p.x,p.y,'#e8f6ff',R*5);rings.push({x:p.x,y:p.y,r:PR,vr:R*4,l:1,d:.35,c:'#9ff3ff'});sfx.split(3);
+  for(const q of pegs){if(q===p||q.gone||q.lit)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<R)fx.push({t:d/500,p:q,c:'#9ff3ff',sx:p.x,sy:p.y})}}
 // a hit on armored ransomware: shell cracks, hitmarker, small budget
 function armorHit(p){
   p.hp--;p.pulse=1;hms.push({x:p.x,y:p.y,l:1,kill:0});sfx.hit();buzz(12);shake=Math.max(shake,3);if(!slow)hitStop=.03;
@@ -1224,7 +1244,7 @@ function winHit(p){
   won=true;finale=true;flash=1;flashC='255,240,215';shake=12;slowHold=.9;slow=true;buzz(60);sfx.win();
   ['#7dfcc0','#ff8a24','#36e0ff','#ff5fd2','#ffffff'].forEach((c,i)=>{burst(p.x,p.y,c,26,340);ringAt(p.x,p.y,c,160+i*70)});banner('Threat contained!','#7dfcc0');
 }
-function endShot(){bountyX=1;orbs=[];suck=null;stopSuck();splitOn=false;energy=0;if(floor){for(let i=0;i<14;i++)shards.push({x:Math.random()*W,y:FLOORY,vx:(Math.random()-.5)*120,vy:-40-Math.random()*120,r:Math.random()*6.28,vr:(Math.random()-.5)*10,s:2+Math.random()*4,l:1});floor=null}slow=false;state='clear';clearT=0;chainUI()}
+function endShot(){bountyX=1;paddle=null;held=null;orbs=[];suck=null;stopSuck();splitOn=false;energy=0;if(floor){for(let i=0;i<14;i++)shards.push({x:Math.random()*W,y:FLOORY,vx:(Math.random()-.5)*120,vy:-40-Math.random()*120,r:Math.random()*6.28,vr:(Math.random()-.5)*10,s:2+Math.random()*4,l:1});floor=null}slow=false;state='clear';clearT=0;chainUI()}
 function finishShot(){
   if(duel){duelAfterShot();return}
   if(won){
@@ -1349,8 +1369,8 @@ function stepWorld(gdt){
   // fixed physics step so the aim guide and the real shot follow exactly the same maths
   acc+=gdt;let n=Math.floor(acc/HS);acc-=n*HS;if(n>48){n=48;acc=0}const h=HS,amp=W/2-60;
   for(let s=0;s<n;s++){
-    T+=h;movePegs(h);const nb=W/2+amp*Math.sin(T*LV.bs);bvx=(nb-bx)/h;bx=nb;
-    for(const o of orbs){if(o.done)continue;
+    T+=h;movePegs(h);const nb=paddle?bx+Math.max(-2.6,Math.min(2.6,(paddle.x-bx)*.12)):W/2+amp*Math.sin(T*LV.bs);bvx=(nb-bx)/h;bx=Math.max(50,Math.min(W-50,nb));
+    for(const o of orbs){if(o.done||o.held)continue;
       if(suck&&energy>0){const dx=suck.x-o.x,dy=suck.y-o.y,d=Math.max(30,Math.hypot(dx,dy)),f=2300;o.vx+=dx/d*f*h;o.vy+=(dy/d*f-G*.7)*h;o.vx*=1-1.2*h;o.vy*=1-1.2*h}
       if(o.home&&o.age<4){let t=null,bd=1e9;for(const p of pegs)if(p.t==='o'&&!p.lit&&!p.gone){const d=Math.hypot(p.x-o.x,p.y-o.y);if(d<bd){bd=d;t=p}}
         if(t){const dx=t.x-o.x,dy=t.y-o.y,d=Math.max(20,bd);o.vx+=dx/d*1500*h;o.vy+=(dy/d*1500-G*.6)*h;o.vx*=1-.8*h;o.vy*=1-.8*h}}
@@ -1361,6 +1381,8 @@ function stepWorld(gdt){
         if(o.y>FLOORY+20){binHit=Math.max(0,Math.min(4,Math.floor(o.x/BW)));const v=BINS[binHit];score+=v;banner('Budget bonus +'+money(v),'#7dfcc0');sfx.bin();
           ['#7dfcc0','#36e0ff','#ff5fd2','#ff8a24'].forEach(c=>burst(binHit*BW+BW/2,FLOORY+18,c,18,280));ringAt(binHit*BW+BW/2,FLOORY+20,'#7dfcc0',220);hud();o.done=true;continue}}
       else{const rims=[{x:bx-44,y:BY-14,vx:bvx,vy:0},{x:bx+44,y:BY-14,vx:bvx,vy:0}];collide(o,rims,4);
+        if(paddle&&paddle.n>0&&o.vy>0&&o.y>BY-16&&o.y<BY+6&&Math.abs(o.x-bx)<46){paddle.n--;o.y=BY-16;o.vy=-Math.max(Math.abs(o.vy)*1.05,860);o.vx=(o.x-bx)*9+bvx*.3;o.fast=1;
+          catchGlow=1;buzz(20);shake=Math.max(shake,4);burst(o.x,BY-12,'#9ff3ff',16,240);ringAt(o.x,BY-12,'#9ff3ff',160);sfx.floor(paddle.n);if(!paddle.n)banner('Sandbox back to catching','#9ff3ff');hud();continue}
         if(o.vy>0&&o.y>BY-10&&Math.abs(o.x-bx)<38){catchGlow=1;buzz(25);burst(bx,BY-8,'#9ff3ff',22,220);ringAt(bx,BY-8,'#9ff3ff',170);
           if(!boatGiven){boatGiven=1;pearls++;sfx.free();banner('Sandboxed: free packet!','#9ff3ff')}else{score+=1000;pops.push({x:bx,y:BY-30,t:'+'+money(1000),l:1,c:'#9ff3ff',s:16});sfx.ping()}
           hud();o.done=true;continue}
@@ -1394,7 +1416,8 @@ function update(dt){
       for(let i=0;i<4;i++)parts.push({x:f.sx+(q.x-f.sx)*i/4,y:f.sy+(q.y-f.sy)*i/4,vx:0,vy:0,l:1,d:.25,c:f.c,z:1.6,g:0});if(Math.random()<.5)sfx.crackle()}}}
     fx=fx.filter(f=>!f.done)}
   if(state==='fly'){
-    for(const o of orbs){o.trail.push(o.x,o.y);if(o.trail.length>36)o.trail.splice(0,2);o.hit=Math.max(0,o.hit-dt*5);o.age+=gdt;
+    if(held&&!paused){held.t-=dt;if(held.t<=0)releaseHeld()}
+    for(const o of orbs){if(o.held)continue;o.trail.push(o.x,o.y);if(o.trail.length>36)o.trail.splice(0,2);o.hit=Math.max(0,o.hit-dt*5);o.age+=gdt;
       sparkT-=gdt/orbs.length;if(sparkT<=0){sparkT=.022;parts.push({x:o.x+(Math.random()-.5)*6,y:o.y+(Math.random()-.5)*6,vx:(Math.random()-.5)*30,vy:(Math.random()-.5)*30,l:1,d:.35+Math.random()*.3,c:trailCol(),z:.8+Math.random(),g:.15})}
       o.stuckT+=gdt;if(o.stuckT>.6){o.stuckT=0;if(Math.hypot(o.x-o.sp.x,o.y-o.sp.y)<4){if(++o.stuckN>=2){o.stuckN=0;let any=false;
           for(const p of pegs)if(p.lit&&!p.gone&&Math.hypot(p.x-o.x,p.y-o.y)<PR+BR+5){popPeg(p,3);any=true}
@@ -1612,6 +1635,7 @@ let ptr=null;
 cv.addEventListener('pointerdown',e=>{
   if(ptr||(e.pointerType==='mouse'&&e.button!==0))return;audio();
   ptr={id:e.pointerId,x0:e.clientX,y0:e.clientY,lx:e.clientX,t0:performance.now(),lt:performance.now(),max:0,drag:false,spd:0,pull:canPull()};
+  if(paddle&&state==='fly'&&!held)paddle.x=toWorld(e.clientX,e.clientY).x;
   if(ptr.pull){suck=toWorld(e.clientX,e.clientY);if(!save.pullTut){save.pullTut=1;store();hint(null)}}
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
 });
@@ -1621,6 +1645,8 @@ cv.addEventListener('pointermove',e=>{
   ptr.max=Math.max(ptr.max,Math.hypot(e.clientX-ptr.x0,e.clientY-ptr.y0));
   if(!ptr.drag){if(ptr.max>=TAP_PX||now-ptr.t0>=TAP_MS){ptr.drag=dragging=true;ptr.lx=e.clientX;ptr.lt=now}return}
   const dx=e.clientX-ptr.lx,dtm=Math.max(4,now-ptr.lt);ptr.spd+=(Math.abs(dx)/dtm*1000-ptr.spd)*.35;ptr.lx=e.clientX;ptr.lt=now;
+  if(held&&!paused){held.ang-=dx*sens(ptr.spd)*1.6;return}
+  if(paddle&&state==='fly'&&!paused){paddle.x=toWorld(e.clientX,e.clientY).x;return}
   if(!paused&&!(duel&&duel.side===1)&&(state==='aim'||state==='fly'||state==='clear'))aim=clampAim(aim+dx*sens(ptr.spd));
 });
 function lift(e,cancel){
@@ -1718,7 +1744,7 @@ function resize(){cw=app.clientWidth;ch=app.clientHeight;if(!cw||!ch)return;dpr=
 new ResizeObserver(resize).observe(app);
 // a live lake behind the title screen
 DBG.noIntro=1;startLevel(Math.min(save.un,LEVELS.length)-1);DBG.noIntro=0;resize();paused=true;state='menu';bq.length=0;$('banner').classList.remove('go');hint(null);openMenu();livesUI();
-window.__game={get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
+window.__game={get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
   get orbs(){return orbs},get energy(){return energy},get floor(){return floor},get level(){return LV},setSuck:(x,y)=>{suck=x==null?null:{x,y}},
   forceOne:()=>{pegs.filter(p=>p.t==='o'&&!p.lit).slice(1).forEach(p=>p.gone=true);oLeft=1;hud()},
   lightPower:()=>{power({t:WD.peg,x:W/2,y:320},orbs[0]);hud()},get armed(){return armed},get duel(){return duel},winNow:()=>{for(const p of pegs)if(p.t==='o'&&!p.lit)p.lit=true;oLeft=0;orbs=[];fx=[];won=true;finale=true;state='won';hud();showWin()},get BOOST(){return BOOST},get WD(){return WD},preview:()=>preview(),loseNow:()=>{pearls=0;orbs=[];fx=[];state='lost';hud();showLose()},get T(){return T},armorHit:p=>armorHit(p),get hms(){return hms}};
