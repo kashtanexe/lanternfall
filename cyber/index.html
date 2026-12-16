@@ -401,13 +401,24 @@ const pf=k=>261.63*Math.pow(2,(PENTA[k%5]+12*Math.min(3,Math.floor(k/5)))/12);
 function note(k,type){const f=pf(k),pan=PANX*.6;if(NOTE[STY])return NOTE[STY](k,type,f,pan)}
 const STY='holo';
 // hit notes: a rising bell scale with every node of the shot. Assets are one clean chime; malware adds a fifth, an octave sparkle and a soft knock
+// electric piano (DX-style FM): a 1:1 pair for the warm body with a quick "bark", plus a 14:1 pair for the glassy tine click
+function ep(f,{v=.15,when=0,pan=0,d=1.2,rv=.18,bright=1}={}){
+  if(!on())return;const now=AC.currentTime,t=now+when;BV=BV.filter(e=>e>now);if(BV.length>30)return;if(BV.length>16)d*=.6;BV.push(t+d);
+  const g=AC.createGain(),hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;g.connect(hp);out(hp,t,pan,rv);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.003);g.gain.exponentialRampToValueAtTime(v*.45,t+.18);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  const pair=(ratio,idx0,idx1,dec,amp)=>{const c=AC.createOscillator(),m=AC.createOscillator(),mg=AC.createGain(),cg=AC.createGain();
+    c.frequency.value=f;m.frequency.value=f*ratio;mg.gain.setValueAtTime(f*idx0*bright,t);mg.gain.exponentialRampToValueAtTime(Math.max(.01,f*idx1),t+dec);
+    cg.gain.value=amp;m.connect(mg);mg.connect(c.frequency);c.connect(cg);cg.connect(g);c.start(t);m.start(t);c.stop(t+d+.05);m.stop(t+d+.05)};
+  pair(1,1.6,.25,.35,1);            // body: bright attack that mellows
+  pair(14,f>1200?.6:1.1,.01,.06,.22); // tine: short metallic click on the strike
+}
 const NOTE={
   holo(k,ty,f,pan){
-    if(ty==='b'){bell(f,{v:.15,pan,d:.95});return}
-    if(ty==='o'){bell(f,{v:.19,pan,d:1.25,bright:1.5,rv:.2});bell(f*1.5,{v:.06,pan:pan*.6,d:.8,parts:2,tick:0});bell(f*2,{v:.085,pan:pan*.6,when:.04,d:.9,parts:3,rv:.24});
+    if(ty==='b'){ep(f,{v:.15,pan,d:.95});return}
+    if(ty==='o'){ep(f,{v:.19,pan,d:1.25,bright:1.5,rv:.2});ep(f*1.5,{v:.06,pan:pan*.6,d:.8,parts:2,tick:0});ep(f*2,{v:.085,pan:pan*.6,when:.04,d:.9,parts:3,rv:.24});
       osc(110,.07,{v:.1,slide:.6,att:.002,pan,rv:0});return}
-    if(ty==='g'){[1,1.25,1.5,2].forEach((m,i)=>bell(f*m,{v:.12,when:i*.06,pan:pan+(i-1.5)*.2,d:1.1,parts:3,rv:.24}));return}
-    [1,1.5,2,2.5,3,4].forEach((m,i)=>bell(f*m,{v:.105,when:i*.045,pan:pan+(i-2.5)*.16,d:1.2,parts:3,rv:.28,bright:1.3}))}
+    if(ty==='g'){[1,1.25,1.5,2].forEach((m,i)=>ep(f*m,{v:.12,when:i*.06,pan:pan+(i-1.5)*.2,d:1.1,parts:3,rv:.24}));return}
+    [1,1.5,2,2.5,3,4].forEach((m,i)=>ep(f*m,{v:.105,when:i*.045,pan:pan+(i-2.5)*.16,d:1.2,parts:3,rv:.28,bright:1.3}))}
 };
 const PACK={holo:{}};
 // short bit-crushed noise stutter: the sound of malicious code breaking apart (part of the hitmarker, unchanged)
