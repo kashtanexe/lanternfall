@@ -835,7 +835,7 @@ let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;AT+=dt;
   if(!paused)update(dt);
-  if(ptr&&!ptr.pull&&state==='aim'&&!paused&&!PREC&&now-ptr.at>1000&&now-ptr.t0>1000){PREC=true;precT=0;buzz(25);sfx.ui();ringAt(LX,LY,'#7dfcc0',220);rings.push({x:LX,y:LY,r:20,vr:600,l:1,d:.5,c:'#7dfcc0'})}
+  if(ptr&&!ptr.pull&&state==='aim'&&!paused&&!PREC&&now-ptr.at>200&&now-ptr.t0>200){PREC=true;precT=0;buzz(25);sfx.ui();ringAt(LX,LY,'#7dfcc0',220);rings.push({x:LX,y:LY,r:20,vr:600,l:1,d:.5,c:'#7dfcc0'})}
   if(PREC){precT+=dt;if(state!=='aim'||!ptr){PREC=false;precT=0}}
   if(dispScore!==score){dispScore+=(score-dispScore)*Math.min(1,dt*12);if(Math.abs(score-dispScore)<1)dispScore=score;const se=$('score');se.textContent=money(dispScore);se.classList.toggle('long',dispScore>=1000000)}
   if(DBG.fps){fpsN++;if(now-fpsT>500){$('fps').textContent=Math.round(fpsN*1000/(now-fpsT))+' fps · '+parts.length+' parts · '+orbs.length+' orbs';fpsN=0;fpsT=now}}
@@ -1697,7 +1697,7 @@ cv.addEventListener('pointermove',e=>{
   if(ptr.pull){if(canPull())suck=toWorld(e.clientX,e.clientY);else suck=null;return}
   ptr.max=Math.max(ptr.max,Math.hypot(e.clientX-ptr.x0,e.clientY-ptr.y0));
   if(!ptr.drag){if(ptr.max>=TAP_PX||now-ptr.t0>=TAP_MS){ptr.drag=dragging=true;ptr.lx=e.clientX;ptr.lt=now}return}
-  if(Math.hypot(e.clientX-ptr.ax,e.clientY-ptr.ay)>(PREC?40:7)){ptr.ax=e.clientX;ptr.ay=e.clientY;ptr.at=now}
+  if(Math.hypot(e.clientX-ptr.ax,e.clientY-ptr.ay)>(PREC?40:10)){ptr.ax=e.clientX;ptr.ay=e.clientY;ptr.at=now}
   const dx=e.clientX-ptr.lx,dtm=Math.max(4,now-ptr.lt);ptr.spd+=(Math.abs(dx)/dtm*1000-ptr.spd)*.35;ptr.lx=e.clientX;ptr.lt=now;
   if(held&&!paused){held.ang-=dx*sens(ptr.spd)*1.6;return}
   if(paddle&&state==='fly'&&!paused){paddle.x=toWorld(e.clientX,e.clientY).x;return}
