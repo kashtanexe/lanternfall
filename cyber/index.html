@@ -3,6 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Cyber Drop</title>
+<meta name="theme-color" content="#04081a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cyber Drop">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <meta name="claude:search" content="Cyber Drop is a cybersecurity peg-shooter for phones. Drag to aim, tap to fire a defense packet and neutralize red malware across 100 levels in 10 attack worlds, breaking armored ransomware with hitmarkers and stopping worms. Collect Intel cards that teach real security terms, and duel an AI on a shared board. Neon security-operations-center look; budget replaces points.">
 <meta name="theme-color" content="#060a1c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -213,7 +216,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
     <div id="wHead"></div>
     <div id="lvList"></div>
     <div class="how"><span><b>Drag</b> anywhere to aim</span><span><b>Tap</b> to fire</span><span>Catch the <b>sandbox</b> for a free packet</span><span><b>Green patch</b> arms a defense tool</span><span><b>Burst</b>: rapid fire after a lost try</span></div>
-    <div class="foot"><button class="sm" id="sndBtn">Sound on</button><label class="sm mus">Music <input type="range" id="musVol" min="0" max="100" step="5" aria-label="Music volume"></label><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
+    <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><label class="sm mus">Music <input type="range" id="musVol" min="0" max="100" step="5" aria-label="Music volume"></label><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
   </div></div>
   <div class="ov" id="res"><div class="card" id="resCard"></div></div>
   <div id="sab"></div>
@@ -1611,6 +1614,11 @@ $('resumeBtn').onclick=()=>{audio();sfx.ui();paused=false;show(null)};
 $('lvList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){audio();sfx.ui();tryStart(+b.dataset.l)}});
 $('wTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){sfx.ui();tab=+b.dataset.w;grid()}});
 // switching style swaps the sound pack and the look, and plays a short preview so they can be compared by ear
+// fullscreen where the browser allows it (Android, desktop); hidden elsewhere (iPhone: use Add to Home Screen)
+{const de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,fb=$('fsBtn');
+ if(req&&document.fullscreenEnabled!==false&&!matchMedia('(display-mode: standalone)').matches){fb.style.display='';
+  const t=()=>fb.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';document.addEventListener('fullscreenchange',t);
+  fb.onclick=()=>{sfx.ui();if(document.fullscreenElement)document.exitFullscreen();else req.call(de).catch(()=>fb.style.display='none')}}}
 const sndTxt=()=>$('sndBtn').textContent='Sound '+(save.snd?'on':'off');sndTxt();
 $('sndBtn').onclick=()=>{save.snd=!save.snd;store();sndTxt();audio();sfx.ui()};
 $('musVol').value=Math.round((save.mus??.45)*100);$('musVol').oninput=e=>{save.mus=e.target.value/100;store();audio()};
