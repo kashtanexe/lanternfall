@@ -624,7 +624,7 @@ const WORLDS=[
    sky:[[0,'#04100c'],[.4,'#0a2418'],[.75,'#123e26'],[1,'#1c5a34']],
    hills:['#0a2418','#123a24'],lake:[[0,'#0e3020'],[1,'#020a06']],
    aur:['#b4ff5a','#3dffa0','#e4ff6a','#5aff8a'],moon:['#eaffc8','#b4ff5a'],glint:'#b4ff5a'},
-  {name:'Cloud Misconfig',power:'paddle',peg:'g',pw:2,label:'Ping-Pong Sandbox',pdesc:'On your next shot, drag your finger to move the sandbox at the bottom. It bounces the packet back up 5 times like a ping-pong paddle, then it catches it.',em:'bucket',
+  {name:'Cloud Misconfig',power:'paddle',peg:'g',pw:2,label:'Ping-Pong Sandbox',pdesc:'On your next shot, once the packet is launched, drag left or right anywhere on the screen to move the sandbox at the bottom. It bounces the packet back up 5 times like a ping-pong paddle, then it catches it.',em:'bucket',
    intro:'Green patch: drag the sandbox to bounce the packet back up, 5 times (Ping-Pong Sandbox)',
    sky:[[0,'#020a18'],[.4,'#06203e'],[.75,'#0c3a68'],[1,'#14568e']],
    hills:['#061c38','#0c3058'],lake:[[0,'#0a2a50'],[1,'#02060e']],
@@ -1688,7 +1688,6 @@ cv.addEventListener('pointerdown',e=>{
   if(EXP){closeExplain();return}
   if(ptr||(e.pointerType==='mouse'&&e.button!==0))return;audio();
   ptr={ax:e.clientX,ay:e.clientY,at:performance.now(),id:e.pointerId,x0:e.clientX,y0:e.clientY,lx:e.clientX,t0:performance.now(),lt:performance.now(),max:0,drag:false,spd:0,pull:canPull()};
-  if(paddle&&state==='fly'&&!held)paddle.x=toWorld(e.clientX,e.clientY).x;
   if(ptr.pull){suck=toWorld(e.clientX,e.clientY);if(!save.pullTut){save.pullTut=1;store();hint(null)}}
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
 });
@@ -1700,7 +1699,7 @@ cv.addEventListener('pointermove',e=>{
   if(Math.hypot(e.clientX-ptr.ax,e.clientY-ptr.ay)>(PREC?40:10)){ptr.ax=e.clientX;ptr.ay=e.clientY;ptr.at=now}
   const dx=e.clientX-ptr.lx,dtm=Math.max(4,now-ptr.lt);ptr.spd+=(Math.abs(dx)/dtm*1000-ptr.spd)*.35;ptr.lx=e.clientX;ptr.lt=now;
   if(held&&!paused){held.ang-=dx*sens(ptr.spd)*1.6;return}
-  if(paddle&&state==='fly'&&!paused){paddle.x=toWorld(e.clientX,e.clientY).x;return}
+  if(paddle&&state==='fly'&&!paused){paddle.x=Math.max(40,Math.min(W-40,paddle.x+dx/sc*1.4));return}
   if(!paused&&!(duel&&duel.side===1)&&(state==='aim'||state==='fly'||state==='clear'))aim=clampAim(aim+dx*sens(ptr.spd)*(PREC?.16:1));
 });
 function lift(e,cancel){
@@ -1799,7 +1798,7 @@ function resize(){cw=app.clientWidth;ch=app.clientHeight;if(!cw||!ch)return;dpr=
 new ResizeObserver(resize).observe(app);
 // a live lake behind the title screen
 DBG.noIntro=1;startLevel(Math.min(save.un,LEVELS.length)-1);DBG.noIntro=0;resize();paused=true;state='menu';bq.length=0;$('banner').classList.remove('go');hint(null);openMenu();livesUI();
-window.__game={get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
+window.__game={get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
   get orbs(){return orbs},get energy(){return energy},get floor(){return floor},get level(){return LV},setSuck:(x,y)=>{suck=x==null?null:{x,y}},
   forceOne:()=>{pegs.filter(p=>p.t==='o'&&!p.lit).slice(1).forEach(p=>p.gone=true);oLeft=1;hud()},
   lightPower:()=>{power({t:WD.peg,x:W/2,y:320},orbs[0]);hud()},get armed(){return armed},get duel(){return duel},winNow:()=>{for(const p of pegs)if(p.t==='o'&&!p.lit)p.lit=true;oLeft=0;orbs=[];fx=[];won=true;finale=true;state='won';hud();showWin()},get BOOST(){return BOOST},get WD(){return WD},preview:()=>preview(),loseNow:()=>{pearls=0;orbs=[];fx=[];state='lost';hud();showLose()},get T(){return T},armorHit:p=>armorHit(p),get hms(){return hms}};
