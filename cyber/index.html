@@ -252,6 +252,7 @@ const store=()=>{try{localStorage.setItem('packetdrop-v1',JSON.stringify(save))}
    - MACHINE : relay clicks, key ticks, servo whirs, bit-crushed debris, sub thumps through a saturator (launch, UI, impacts, malware)
    - SIGNAL  : a plucked steel wire (Karplus-Strong, rendered once into buffers) through a tape echo, and brass-like stabs (rewards, victory)
    Every sound is layered transient + body + tail, and every trigger varies a little in pitch and sample so repeats never sound stamped. */
+const SOFT=.5; // user: every effect except the rising bell notes plays at half level (bell() compensates)
 let sfxBus=null,AC=null,master=null,dry=null,wet=null,nbuf=null,PANX=0,sat=null,echo=null,SB=null,RR=0;
 const rnd=(a,b)=>a+Math.random()*(b-a),cents=c=>Math.pow(2,rnd(-c,c)/1200);
 function audio(){
@@ -259,7 +260,7 @@ function audio(){
     const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=12;comp.ratio.value=3.5;comp.attack.value=.004;comp.release.value=.18;
     master=AC.createGain();master.gain.value=.8*(save.vol??1);master.connect(comp);comp.connect(AC.destination);
     // all sound effects go through their own bus so they have their own volume; music has its own too
-    sfxBus=AC.createGain();sfxBus.gain.value=save.sfxv??1;sfxBus.connect(master);
+    sfxBus=AC.createGain();sfxBus.gain.value=(save.sfxv??1)*SOFT;sfxBus.connect(master);
     dry=AC.createGain();dry.connect(sfxBus);
     // generated stereo room: decaying, darkening noise
     const len=Math.floor(AC.sampleRate*2.4),ir=AC.createBuffer(2,len,AC.sampleRate);
@@ -275,7 +276,7 @@ function audio(){
     echo.connect(eh);eh.connect(dl);dl.connect(el);el.connect(fb);fb.connect(dl);el.connect(sfxBus);
     SB=makeSamples()}catch(e){AC=null}}
   if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});
-  if(AC){musicSet();master.gain.setTargetAtTime(.8*(save.vol??1),AC.currentTime,.05);sfxBus.gain.setTargetAtTime(save.sfxv??1,AC.currentTime,.05)}
+  if(AC){musicSet();master.gain.setTargetAtTime(.8*(save.vol??1),AC.currentTime,.05);sfxBus.gain.setTargetAtTime((save.sfxv??1)*SOFT,AC.currentTime,.05)}
 }
 // the sample set, rendered once in code: relay clicks, key ticks, bit-crushed noise, plucked wires, vinyl dust
 function mkbuf(len,fn,norm=0){const b=AC.createBuffer(1,Math.floor(len),AC.sampleRate),d=b.getChannelData(0);fn(d,AC.sampleRate);
@@ -396,7 +397,7 @@ function duck(depth,d){if(!AC||!MUS)return;const t=AC.currentTime;MUS.dk.gain.ca
 const BELLP=[[1,1,1],[2.756,.3,.42],[5.404,.17,.2],[8.933,.08,.1]];
 let BV=[];
 function bell(f,{v=.15,when=0,pan=0,d=1,rv=.16,bright=1,parts=4,tick=1}={}){
-  if(!on())return;const now=AC.currentTime,t=now+when;
+  if(!on())return;v/=SOFT;const now=AC.currentTime,t=now+when;
   // voice limiter: when many bells already ring, new ones get fewer partials and shorter tails
   BV=BV.filter(e=>e>now);const n=BV.length;if(n>30)return;if(n>18){parts=Math.min(parts,2);d*=.6}else if(n>10){parts=Math.min(parts,3);d*=.8}
   BV.push(t+d*.5);
