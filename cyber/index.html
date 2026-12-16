@@ -702,7 +702,9 @@ function genLevel(i){
   const st=pts.map(p=>Object.assign(P(p.x,p.y),{h:p.h,role:'b'}));
   // threats: about 8 on level 1, up to 24 on level 9, never more than 42% of the nodes
   const nR=Math.min(Math.round(st.length*.42),8+2*k+Math.floor(w/3)),hot=st.filter(p=>p.h),cold=st.filter(p=>!p.h);
-  const fromHot=Math.min(hot.length,Math.ceil(nR*.55));spread(hot,fromHot).forEach(p=>p.role='o');spread(cold,nR-fromHot,.3).forEach(p=>p.role='o');
+  // spread threats evenly over the whole shape: each new one goes to the node farthest from the threats already placed
+  {const ch=[];let first=st.reduce((b,p)=>Math.hypot(p.x-220,p.y-300)<Math.hypot(b.x-220,b.y-300)?p:b,st[0]);ch.push(first);first.role='o';
+   while(ch.length<nR){let best=null,bv=-1;for(const p of st){if(p.role==='o')continue;let m=1e9;for(const c of ch){const d=Math.hypot(p.x-c.x,p.y-c.y);if(d<m)m=d}const v=m+(p.h?6:0);if(v>bv){bv=v;best=p}}if(!best)break;best.role='o';ch.push(best)}}
   if(mv)spread(pegs,k-5,.5).forEach(p=>p.role='o'); // a few threats ride the moving rows
   // two green patches always on the same reachable spots, upper left and upper right of the shape
   const free=()=>st.filter(p=>p.role==='b');const near=(x,y)=>free().sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
