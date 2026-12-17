@@ -109,6 +109,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
 .how{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;font-size:13.5px}
 .how span{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1)}
 .how b{color:var(--gold);font-weight:700}
+#modeBox{text-align:center;margin:4px 0 10px}#modeBox small{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin-bottom:5px}#modeRow{display:flex;justify-content:center;gap:6px}#modeRow button.on{background:linear-gradient(180deg,#3dffa0,#1aa86a);color:#04140c}#modeInfo{margin:6px 0 0;font-size:13px;color:#9fdcff;min-height:18px}#modeWarn{display:none;margin-top:6px;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px;color:#ffd48a}#modeWarn.on{display:flex}
 .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px}.foot button{white-space:nowrap}
 .sm{height:44px;padding:0 16px;border-radius:14px;font-size:14.5px;font-weight:600;opacity:.85;background:rgba(255,255,255,.07)}
 .stars{display:flex;justify-content:center;gap:8px;margin:2px 0}
@@ -235,7 +236,9 @@ p{margin:0;opacity:.82;font-size:15.5px}
     <div id="lvList"></div>
     <div class="how"><span><b>Drag</b> anywhere to aim</span><span><b>Tap</b> to fire</span><span>Catch the <b>sandbox</b> for a free packet</span><span><b>Green patch</b> arms a defense tool</span><span><b>Burst</b>: rapid fire after a lost try</span></div>
     <div class="vols"><label>Volume<input type="range" id="volAll" min="0" max="100" step="5"></label><label>Effects<input type="range" id="volSfx" min="0" max="100" step="5"></label><label>Music<input type="range" id="musVol" min="0" max="100" step="5"></label></div>
-    <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="proBtn">Pro aim off</button><button class="sm" id="recBtn">Replays on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
+    <div id="modeBox"><small>Mode</small><div class="row" id="modeRow"><button class="sm" data-m="0">Normal</button><button class="sm" data-m="1">Pro</button><button class="sm" data-m="2">Elite</button></div>
+      <p id="modeInfo"></p><div id="modeWarn"><span>Changing mode restarts this level.</span><button class="sm" id="modeYes">Restart</button><button class="sm" id="modeNo">Cancel</button></div></div>
+    <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="recBtn">Replays on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
   </div></div>
   <div class="ov" id="res"><div class="card" id="resCard"></div></div>
   <div id="sab"></div>
@@ -1005,7 +1008,7 @@ function frame(now){
 const EMB={x:W-70,y:104,r:24};
 const GLYPHS=[['0','1'],['₿','$','0x'],['01','<>','::'],['>>','!!','SYN'],['</>','{}','.dll'],['₿','Ξ','$'],['⚙','~','°C'],['{}','S3','*'],['AI','◆','?'],['0day','!?','0x']];
 const glyph=()=>{const a=GLYPHS[bgWorld>=0?bgWorld:0]||GLYPHS[0];return a[Math.floor(Math.random()*a.length)]};
-let bgKey=-1,twinkle=[],floaters=[],flies=[],rackLeds=[];
+let MODE=0,bgKey=-1,twinkle=[],floaters=[],flies=[],rackLeds=[];
 // each level varies its world's sky: hue, time of day, where the big feature sits and how big it is, skyline, extra light
 const BGV={hue:[0,-14,10,-6,18,-20,6,-10,14,0],lit:[0,.03,-.03,.05,-.02,.02,-.05,.04,-.04,-.06],x:[0,-.22,.2,-.12,.25,-.25,.1,.18,-.18,0],s:[1,.8,1.15,.9,1.25,.85,1.05,.75,1.2,1.3],dy:[0,30,-20,50,-40,10,60,-10,20,-30]};
 function hexShift(h,deg,dl){let r=parseInt(h.slice(1,3),16)/255,g=parseInt(h.slice(3,5),16)/255,b=parseInt(h.slice(5,7),16)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let H=0,S=0,L=(mx+mn)/2;
@@ -1277,9 +1280,10 @@ function startLevel(i,dl){
   if(bgKey!==i){bgWorld=LV.w;bgKey=i;buildBg()}buildWires();
   const w=LV.w,k=LV.k;
   if(k===9){const c=pegs[LV.pegs.findIndex(p=>p.boss)];Object.assign(c,{boss:1,r:19,hp:3+Math.floor(w/3),val:2000,worm:0,cloak:0})}
-  if(save.pro&&!dl){const q=pegs.filter(p=>p.t==='b'&&!p.m).sort((a,b)=>Math.hypot(a.x-220,a.y-560)-Math.hypot(b.x-220,b.y-560))[0];if(q)q.t=WD.peg}
+  MODE=dl?0:(save.mode||0);
+  if(MODE===1){const q=pegs.filter(p=>p.t==='b'&&!p.m).sort((a,b)=>Math.hypot(a.x-220,a.y-560)-Math.hypot(b.x-220,b.y-560))[0];if(q)q.t=WD.peg}
   TOR=pegs.filter(p=>p.t==='o').length;
-  oLeft=TOR;pearls=LV.pearls+(save.pro&&!dl?3:0);score=0;dispScore=0;sight=0;T=0;orbs=[];slow=false;slowHold=0;ts=1;zoom=1;finale=false;won=false;binsY=0;binHit=-1;order=[];parts=[];pops=[];rings=[];purple=null;aim=0;flash=0;
+  oLeft=TOR;pearls=LV.pearls+(MODE===1?3:0);score=0;dispScore=0;sight=0;T=0;orbs=[];slow=false;slowHold=0;ts=1;zoom=1;finale=false;won=false;binsY=0;binHit=-1;order=[];parts=[];pops=[];rings=[];purple=null;aim=0;flash=0;
   armed=false;splitOn=false;floor=null;energy=0;suck=null;fx=[];hype=0;hitStop=0;lastMult=1;shards=[];hms=[];burstT=0;burstUsed=false;shotN=0;burstUI();
   if(dl){setupDuel(dl);return}
   bq.length=0;pickPurple();state='aim';if(window.LFAds)LFAds.newLevel();WEBAD.newLevel();paused=false;show(null);duelUI();
@@ -1293,7 +1297,7 @@ function pickPurple(){if(purple&&!purple.gone&&!purple.lit)purple.t='b';purple=n
 function mult(){const f=(TOR-oLeft)/TOR;return f>=.9?10:f>=.8?5:f>=.6?3:f>=.4?2:1}
 // free-packet gauge: every $150k earned in one shot gives a packet (2 max per shot); fewer threats left = bigger multiplier = faster fill
 const FREE_AT=1500,FREE_MAX=2;let bountyX=1;
-function addShot(pts){if(save.pro)pts=Math.round(pts*1.3);score+=pts;shotScore+=pts;
+function addShot(pts){if(MODE)pts=Math.round(pts*(MODE===2?1.5:1.2));score+=pts;shotScore+=pts;
   while(freeGiven<FREE_MAX&&shotScore>=(freeGiven+1)*FREE_AT){freeGiven++;pearls++;sfx.free();explain('free','Free packet!','Each shot fills the <b>FREE PACKET</b> gauge on the right with the budget you earn. Fill it and you get an extra packet. The fewer threats left, the bigger the multiplier, the faster it fills.');banner(freeGiven>1?'Another free packet!':'Free packet!','#7dfcc0');
     const g=$('gauge');g.classList.remove('full');void g.offsetWidth;g.classList.add('full');hud()}
   gaugeUI()}
@@ -1356,7 +1360,7 @@ function preview(){
   for(const p of pegs)if(!p.gone)ps.push({x:p.x,y:p.y,vx:0,vy:0,m:p.m,r:p.r});
   const lng=sight||DBG.aim;let left=lng?3+BOOST:1,last=null,t=T,dist=0;const steps=lng?1600+BOOST*400:960;
   // without the long-aim power the guide is short: it stops at the first wall, after a set length, and in Pro aim it is shorter still and never shows the contact
-  const pro=!lng&&save.pro,maxD=lng?1e9:pro?150:360;
+  const pro=!lng&&MODE>0,maxD=lng?1e9:pro?150:360;
   for(let i=0;i<steps;i++){t+=h;for(const q of ps)if(q.m){const n=mpos(q.m,t);q.vx=(n.x-q.x)/h;q.vy=(n.y-q.y)/h;q.x=n.x;q.y=n.y}
     const x0=b.x,y0=b.y;integrate(b,h);dist+=Math.hypot(b.x-x0,b.y-y0);
     if(!lng&&(dist>maxD||b.x<=BR+.01||b.x>=W-BR-.01)){pts.push(b.x,b.y);break}if(i%4===3)pts.push(b.x,b.y);let hit=null;collide(b,ps,PR,q=>{hit=hit||q;return false});
@@ -1711,7 +1715,7 @@ function grid(){
     h+=`<button class="lv" data-l="${i}" ${lock?'disabled':''} aria-label="Level ${i+1}, ${LEVELS[i].name}${lock?', locked':''}"><span class="num">${lock?LOCK:i+1}</span><span class="st">${stars(st)}</span></button>`}
   $('lvList').innerHTML=h;
 }
-function openMenu(){const live=state==='aim'||state==='fly'||state==='clear';paused=true;tab=live?Math.floor(L/10):Math.floor((Math.min(save.un,LEVELS.length)-1)/10);grid();
+function openMenu(){modePick=null;modeUI();const live=state==='aim'||state==='fly'||state==='clear';paused=true;tab=live?Math.floor(L/10):Math.floor((Math.min(save.un,LEVELS.length)-1)/10);grid();
   $('resumeRow').style.display=live?'flex':'none';$('playBtn').style.display=live?'none':'block';$('duelBtn').parentNode.style.display=live?'none':'flex';$('cardRec').textContent=Object.keys(save.cards||{}).length+'/'+CARDS.length;
   const dr=save.duels||{w:0,l:0};$('duelRec').textContent=dr.w+dr.l?`${dr.w}W ${dr.l}L`:'';
   $('tag').textContent=live?`Paused on ${LEVELS[L].name}`:'Neutralize every red threat before it breaches your network.';show('menu')}
@@ -2065,8 +2069,17 @@ $('repChip').onclick=e=>{e.stopPropagation();openReplay()};$('shareBtn').onclick
 $('repChip').addEventListener('pointerdown',e=>e.stopPropagation());
 $('repClose').onclick=closeReplay;$('repShare').onclick=()=>{sfx.ui();shareReplay()};
 $('repCam').onclick=()=>{REC.camOn=!REC.camOn;repCamTxt();sfx.ui()};
-const proTxt=()=>$('proBtn').textContent='Pro mode '+(save.pro?'on':'off');proTxt();
-$('proBtn').onclick=()=>{save.pro=save.pro?0:1;store();proTxt();sfx.ui();if(save.pro)explain('pro','Pro mode','The aim line gets <b>very short</b> and no longer shows where the packet lands. In exchange you get <b>+3 packets</b>, a <b>third green patch</b> and <b>+30% budget</b> on every level (from the next level). Turn it off in the menu any time.')};
+// play mode: chosen in the menu, it only takes effect when a level starts; changing it mid-level restarts the level
+var MODES=[['Normal','Full aim line, standard budget.'],['Pro','Short aim line without contact. +3 packets, a 3rd green patch, +20% budget.'],['Elite','Short aim line without contact. No extras, +50% budget.']];
+var modePick=null;
+function modeUI(){if(!MODES)return;const m=save.mode||0;document.querySelectorAll('#modeRow button').forEach(b=>b.classList.toggle('on',+b.dataset.m===m));$('modeInfo').textContent=MODES[m][1];$('modeWarn').classList.toggle('on',modePick!==null)}
+$('modeRow').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=+b.dataset.m;sfx.ui();if(m===(save.mode||0)){modePick=null;modeUI();return}
+  const live=(state==='aim'||state==='fly'||state==='clear')&&!duel;
+  if(live){modePick=m;$('modeWarn').firstChild.textContent=`Switching to ${MODES[m][0]} restarts this level.`;modeUI();return}
+  save.mode=m;store();modeUI()};
+$('modeYes').onclick=()=>{if(modePick===null)return;save.mode=modePick;modePick=null;store();modeUI();sfx.ui();startLevel(L)};
+$('modeNo').onclick=()=>{modePick=null;modeUI();sfx.ui()};
+if(save.pro&&save.mode===undefined){save.mode=1;delete save.pro}modeUI();
 const recTxt=()=>{const on=save.recOn!==false;$('recBtn').textContent='Replays '+(on?'on':'off');$('shareBtn').style.display=on?'':'none';$('camBtn').style.display=on?'':'none'};recTxt();
 $('recBtn').onclick=()=>{save.recOn=save.recOn===false;store();recTxt();sfx.ui();if(!save.recOn&&REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui();
