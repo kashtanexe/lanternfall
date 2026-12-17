@@ -242,7 +242,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
 #wHead{background:none!important;border:0!important;border-radius:0!important;min-height:0!important;padding:2px 2px 8px 14px!important;border-left:3px solid var(--pc,#3dffa0)!important}#wHead::before{display:none}#wHead,#wHead>*{text-align:left!important}#wHead{align-items:flex-start!important;display:flex!important;flex-direction:column}#wHead>*{align-self:flex-start!important;width:100%}
 
 #helpBtn{position:absolute;top:12px;left:12px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#dff6ff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);z-index:2;font:700 20px var(--tech)}#helpBtn:active{transform:scale(.92)}
-#vWorld .vbar{padding-left:48px}#pauseBox{display:flex;flex-direction:column;gap:8px}#pauseTag{margin:0;opacity:.8}
+#vWorld .vbar,#vOpt .vbar{padding-left:48px}#pauseBox{display:flex;flex-direction:column;gap:8px}#pauseTag{margin:0;opacity:.8}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -949,11 +949,13 @@ function drawWires(X){if(!WIRES)return;const lite=WD.feat==='clouds',c=lite?'#1d
   X.fillStyle='#ffffff';let k=0;for(const g of WIRES.segs){if(g.c)continue;k++;if(k%2)continue;const n=g.length/2-1;if(n<1)continue;const u=((AT*.35+k*.37)%1)*n,j=Math.floor(u),f=u-j;
     const x=g[j*2]+(g[j*2+2]-g[j*2])*f,y=g[j*2+1]+(g[j*2+3]-g[j*2+1])*f;X.globalAlpha=.55;X.beginPath();X.arc(x,y,2.2,0,7);X.fill()}
   X.restore()}
-const THREATS_PER_LEVEL=20; // user 2026-12-17: 20 threats in every level
+// threats per level (user 2026-12-17): world 1 climbs 10 -> 20, worlds 2-9 start at 15 and reach 20 by level 4,
+// world 10 climbs 20 -> 30; every boss has 25 (30 in world 10)
+function threatCount(w,k){if(w===9)return k===9?30:20+k;if(k===9)return 25;if(w===0)return [10,11,12,14,15,16,17,19,20][k];return Math.min(20,[15,16,18,20][k]||20)}
 function genLevel(i){
   const w=Math.floor(i/10),k=i%10,mv=k>=6;let pegs=[];
   if(k===9){ // boss: armored core in the middle, a rotating guard ring, a static outer ring
-    const cx=220,cy=400;pegs=drawShape([BOSS_OUT[w]?BOSS_OUT[w](cx,cy):Ci(cx,cy,175),Gr(70,660,370,660,50,1)],0).map(p=>P(p.x,p.y));pegs.forEach(p=>p.role='b');spread(pegs,16).forEach(p=>p.role='o');
+    const cx=220,cy=400;pegs=drawShape([BOSS_OUT[w]?BOSS_OUT[w](cx,cy):Ci(cx,cy,175),Gr(70,660,370,660,50,1)],0).map(p=>P(p.x,p.y));pegs.forEach(p=>p.role='b');spread(pegs,threatCount(w,9)-4).forEach(p=>p.role='o');
     const n=12;for(let j=0;j<n;j++){const a=j/n*6.283,s=w%2?-.45:.45;const q=P(cx+Math.cos(a)*92,cy+Math.sin(a)*92,{o:1,cx,cy,r:92,ry:92,a,s});q.role=j%4===2?'o':'b';pegs.push(q)}
     const core=P(cx,cy);core.role='o';core.boss=1;pegs.push(core);
     [[95,250],[345,250],[95,560],[345,560]].forEach(([x,y])=>{const q=pegs.filter(p=>!p.m&&p.role==='b').sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(q&&(y<400))q.role='g'});
@@ -979,7 +981,7 @@ function genLevel(i){
     for(let c=0;c<len;c++)pegs.push(Object.assign(P(x0+c*30,y,{sl:1,x0:x0+c*30,y0:y,ax:A,ay:0,s:sp+j*.15,ph:j*2.1}),{role:'b'}))})}
   const st=pts.map(p=>Object.assign(P(p.x,p.y),{h:p.h,role:'b'}));
   // threats: about 8 on level 1, up to 24 on level 9, never more than 42% of the nodes
-  const nR=Math.min(Math.round(st.length*.36),THREATS_PER_LEVEL-(mv?k-5:0)),hot=st.filter(p=>p.h),cold=st.filter(p=>!p.h);
+  const nR=Math.min(Math.round(st.length*.45),threatCount(w,k)-(mv?k-5:0)),hot=st.filter(p=>p.h),cold=st.filter(p=>!p.h);
   // spread threats evenly over the whole shape: each new one goes to the node farthest from the threats already placed
   {const ch=[];let first=st.reduce((b,p)=>Math.hypot(p.x-220,p.y-300)<Math.hypot(b.x-220,b.y-300)?p:b,st[0]);ch.push(first);first.role='o';
    while(ch.length<nR){let best=null,bv=-1;for(const p of st){if(p.role==='o')continue;let m=1e9;for(const c of ch){const d=Math.hypot(p.x-c.x,p.y-c.y);if(d<m)m=d}const v=m+(p.h?6:0);if(v>bv){bv=v;best=p}}if(!best)break;best.role='o';ch.push(best)}}
@@ -1356,7 +1358,7 @@ function startLevel(i,dl){MK=lvK(i);if(!save.bank2){save.bank=(save.bank||0)*.01
   banner(LV.k===0?WD.name:LV.name,'#7dfcc0');if(LV.k===0)banner('New tool: '+WD.label,COL[WD.peg][1]);if(LV.k===9)banner('Boss: break the core','#ff8a96');hud();
   if(!save.tut)hint('<b>Drag</b> anywhere to aim · <b>Tap</b> to fire');else if(!save.seen[LV.w])hint(WD.intro,9000);else hint(null);
   ANN=!DBG.noIntro&&!dl&&LV.k===0&&!(save.ann||{})[LV.w];annShots=0;
-  introThreats();
+  introThreats();if(LV.k===9&&!duel)setTimeout(()=>{if(state==='aim')hint(`<b>Boss:</b> ${LV.pegs.filter(p=>p.role==='o').length} threats. Use your power to destroy them all!`,4500)},EXP?2500:900);
 }
 function pickPurple(){if(purple&&!purple.gone&&!purple.lit)purple.t='b';purple=null;const c=pegs.filter(p=>p.t==='b'&&!p.gone&&!p.lit);if(c.length){purple=c[Math.floor(Math.random()*c.length)];purple.t='p'}}
 function mult(){const f=(TOR-oLeft)/TOR;return f>=.9?10:f>=.8?5:f>=.6?3:f>=.4?2:1}
