@@ -59,8 +59,8 @@ button:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
 /* ---------- banner, hint, slow-motion vignette ---------- */
 #banner{position:absolute;z-index:4;left:0;right:0;top:31%;text-align:center;pointer-events:none;padding:0 16px;font-family:var(--tech);font-weight:700;font-size:clamp(26px,8.4vw,40px);line-height:1.1;letter-spacing:.03em;text-transform:uppercase;color:var(--c,#7dfcc0);opacity:0;text-wrap:balance;
   text-shadow:0 0 22px var(--c,#7dfcc0),0 3px 0 rgba(0,10,30,.8),0 0 3px rgba(0,10,30,.9)}
-#banner.go{animation:banner 1.25s cubic-bezier(.2,.9,.3,1) both}
-#banner.quick{animation-duration:.75s}
+#banner.go{animation:banner 2.1s cubic-bezier(.2,.9,.3,1) both}
+#banner.quick{animation-duration:1.3s}
 #repChip{position:absolute;z-index:9;left:50%;bottom:calc(var(--sb) + 96px);transform:translateX(-50%) scale(.8);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;padding:12px 18px;border-radius:999px;border:1px solid #ff5f7a;background:linear-gradient(180deg,#ff4d6d,#b3123a);color:#fff;font:700 15px var(--tech);letter-spacing:.04em;box-shadow:0 6px 26px rgba(255,60,100,.45);white-space:nowrap}
 #repChip u{text-decoration:none;margin-left:6px;padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.22)}
 #repChip.on{opacity:1;transform:translateX(-50%) scale(1);pointer-events:auto}
@@ -124,7 +124,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
 @keyframes rise{from{opacity:0;transform:translateY(26px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes star{from{opacity:0;scale:.2;rotate:-40deg}to{opacity:1;scale:1;rotate:0deg}}
-@keyframes banner{0%{opacity:0;transform:scale(.55)}14%{opacity:1;transform:scale(1.08)}24%{transform:scale(1)}78%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-22px)}}
+@keyframes banner{0%{opacity:0;transform:scale(.55)}14%{opacity:1;transform:scale(1.08)}24%{transform:scale(1)}86%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-22px)}}
 @keyframes bob{0%,100%{margin-bottom:0}50%{margin-bottom:6px}}
 @media (prefers-reduced-motion:reduce){.card,.stars svg.f,.chip.pop,#hint.on{animation:none}}
 
@@ -1232,7 +1232,7 @@ function draw(){
     if(STY==='holo'&&(o.hit>0||o.fast)){X.globalCompositeOperation='lighter';X.globalAlpha=Math.max(o.hit*.35,o.fast?.25:0);X.drawImage(glow(o.fast?'#bfefff':'#ffffff'),o.x-22,o.y-22,44,44);X.globalCompositeOperation='source-over';X.globalAlpha=1}}
   // score popups
   X.textAlign='center';X.lineJoin='round';X.strokeStyle='rgba(0,10,30,.9)';
-  for(const p of pops){const age=(p.big?1.6:1)-p.l,s=age<.12?.5+age/.12*.7:1.2-Math.min(.2,(age-.12)*2);X.globalAlpha=Math.min(1,p.l*2.5);X.font=`700 ${p.s*s}px 'Chakra Petch',Outfit,sans-serif`;X.lineWidth=p.big?5:3.5;X.strokeText(p.t,p.x,p.y);X.fillStyle=p.c;X.fillText(p.t,p.x,p.y)}
+  for(const p of pops){const age=(p.big?1.6:1)-p.l,s=age<.12?.5+age/.12*.7:1.2-Math.min(.2,(age-.12)*2);X.globalAlpha=Math.min(1,p.l*4);X.font=`700 ${p.s*s}px 'Chakra Petch',Outfit,sans-serif`;X.lineWidth=p.big?5:3.5;X.strokeText(p.t,p.x,p.y);X.fillStyle=p.c;X.fillText(p.t,p.x,p.y)}
   X.globalAlpha=1;
   // hitmarkers: four strokes around the hit, white for a hit, red for the kill
   for(const h of hms){const age=1-h.l,k=h.kill?1.35:1,sc2=(age<.08?1.5-age/.08*.5:1)*k,g0=5*sc2,g1=13*sc2;
@@ -1332,7 +1332,7 @@ function hint(html,ms){const h=$('hint');clearTimeout(hintT);if(!html){h.classLi
 const bq=[];let bBusy=0;
 function banner(t,c){bq.push([t,c]);if(bq.length>3)bq.splice(0,bq.length-3);if(!bBusy)nextBanner()}
 function nextBanner(){const b=bq.shift(),el=$('banner');if(!b){bBusy=0;return}bBusy=1;const quick=bq.length>0;
-  el.textContent=b[0];el.style.setProperty('--c',b[1]);el.classList.remove('go');void el.offsetWidth;el.classList.toggle('quick',quick);el.classList.add('go');setTimeout(nextBanner,quick?620:1050)}
+  el.textContent=b[0];el.style.setProperty('--c',b[1]);el.classList.remove('go');void el.offsetWidth;el.classList.toggle('quick',quick);el.classList.add('go');setTimeout(nextBanner,quick?1150:1800)}
 // live chain counter
 let chainShown=0;
 function chainUI(){const c=$('chain');if(hits<3||state!=='fly'){if(chainShown){c.classList.remove('on');chainShown=0}return}
@@ -1693,7 +1693,7 @@ function update(dt){
   for(const p of parts){p.vy+=260*p.g*gdt;p.vx*=1-gdt*.8;p.x+=p.vx*gdt;p.y+=p.vy*gdt;p.l-=gdt/p.d}parts=parts.filter(p=>p.l>0);
   if(parts.length>760)parts.splice(0,parts.length-760);
   for(const r of rings){r.r+=r.vr*gdt;r.vr*=1-gdt*2.5;r.l-=gdt/r.d}rings=rings.filter(r=>r.l>0);
-  for(const p of pops){p.y-=(p.big?14:30)*dt;p.l-=dt/1.1}pops=pops.filter(p=>p.l>0);
+  for(const p of pops){p.y-=(p.big?10:20)*dt;p.l-=dt/1.8}pops=pops.filter(p=>p.l>0);
 }
 // the pearl's trail warms up as the chain grows
 function trailCol(){return hits>=30?['#ff4dd2','#ffd000','#36e0ff','#3dffa0'][Math.floor(AT*12)%4]:hits>=18?'#c86bff':hits>=8?'#3dffa0':'#7ae8ff'}
