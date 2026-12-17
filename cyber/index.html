@@ -269,6 +269,8 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 .lv:disabled{filter:none!important}.lv:disabled canvas{filter:grayscale(1) brightness(.45)!important;transform:none!important}.lv:disabled .st,.lv:disabled .nm{opacity:.55}
 .lv:disabled .num svg{width:15px;height:15px}.lv:disabled::before{content:'🔒';position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:24px;z-index:2;opacity:.9}
 .wcard.lock{filter:grayscale(1) brightness(.55)!important}
+
+.tut small{font-family:var(--tech);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#3dffa0}.tut h2{margin:4px 0 6px}.tut p{text-align:left;font-size:14.5px;line-height:1.45;margin:6px 0;padding-left:12px;border-left:2px solid rgba(54,224,255,.5)}.tut b.r{color:#ff6b7c}.tut b.y{color:#ffd35a}.tut b.g{color:#3dffa0}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -980,6 +982,22 @@ function drawWires(X){if(!WIRES)return;const lite=WD.feat==='clouds',c=lite?'#1d
   X.restore()}
 // threats per level (user 2026-12-17): world 1 climbs 10 -> 20, worlds 2-9 start at 15 and reach 20 by level 4,
 // world 10 climbs 20 -> 30; every boss has 25 (30 in world 10)
+// world 1 is the tutorial (user 2026-12-17): one new idea per level
+const TUT_OFF=(f,w,k)=>w===0&&({bounty:k<1,green:k<2,free:k<3})[f];
+const TUT=[
+ ['How to play',['<b>Drag</b> anywhere to aim, <b>tap</b> to fire your packet.','Destroy every <b class="r">red threat</b> to clear the level. White nodes are your assets: hitting them earns budget.','Packets you have left at the end pay a bonus.']],
+ ['New: bug bounty',['A gold <b class="y">$</b> node appears on every shot.','Hit it to <b>double</b> the budget of that shot. It moves after each shot.']],
+ ['New: green patch',['Hit a <b class="g">green patch</b> to arm your tool for the next shot.','In this world the tool is <b>Threat Intel</b>: it shows the full path of your packet.']],
+ ['New: free packets',['Big shots fill the <b>gauge</b> on the right side. Fill it to win a <b>free packet</b>.','The fewer threats are left, the higher your multiplier and the faster it fills.']],
+ ['New: the sandbox',['The basket sliding at the bottom is the <b>sandbox</b>.','Drop your packet into it and you get it back for free.']],
+ ['Pro tip: precision aim',['While aiming, keep your finger <b>still</b> for a moment.','A zoom appears and aiming becomes finer, perfect for tight shots.']],
+ ['New: moving rows',['Some rows now <b>slide</b> left and right.','Watch them for a second, then time your shot.']],
+ ['Combo shots',['Hit many nodes with one packet for bonus budget: <b>Great shot</b>, <b>Firewall storm</b> and more.','Clearing several threats in one shot also lets you share a replay.']],
+ ['Burst mode',['Lost a level once? Next time a <b>Burst</b> button appears: rapid fire for a few seconds.','It can be used once every 5 minutes.']],
+ ['Boss level',['An armored core sits behind a spinning ring, with <b>25 threats</b> around it.','Hit the green patches and use your <b>power</b> to clear them all.']]];
+function tutCard(){if(DBG.noIntro||duel||LV.w!==0)return false;if(!save.tutL)save.tutL={};if(save.tutL[LV.k])return false;save.tutL[LV.k]=1;store();
+  const t=TUT[LV.k];paused=true;$('resCard').innerHTML=`<div class="tut"><small>Level ${LV.k+1} · tutorial</small><h2>${t[0]}</h2>${t[1].map(x=>`<p>${x}</p>`).join('')}</div><button class="big" id="tutOk">Got it</button>`;
+  show('res');$('tutOk').onclick=()=>{sfx.ui();show(null);paused=false;introThreats()};return true}
 function threatCount(w,k){if(w===9)return k===9?30:20+k;if(k===9)return 25;if(w===0)return [10,11,12,14,15,16,17,19,20][k];return Math.min(20,[15,16,18,20][k]||20)}
 function genLevel(i){
   const w=Math.floor(i/10),k=i%10,mv=k>=6;let pegs=[];
@@ -1017,7 +1035,7 @@ function genLevel(i){
   if(mv)spread(pegs,k-5,.5).forEach(p=>p.role='o'); // a few threats ride the moving rows
   // two green patches always on the same reachable spots, upper left and upper right of the shape
   const free=()=>st.filter(p=>p.role==='b');const near=(x,y)=>free().sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
-  [[k%2?320:120,300],[k%2?120:320,470]].forEach(([x,y])=>{const q=near(x,y);if(q)q.role='g'});
+  if(!TUT_OFF('green',w,k))[[k%2?320:120,300],[k%2?120:320,470]].forEach(([x,y])=>{const q=near(x,y);if(q)q.role='g'});
   // black air-gaps: none before level 5, then 1 to 3, low on the board and spaced apart so they never wall off a shot
   const nB=0,bl=[]; // black air-gaps removed for now (user 2026-12-16)
   const reds0=st.filter(p=>p.role==='o'),guard=q=>reds0.filter(r=>r.y>q.y+8&&Math.hypot(r.x-q.x,r.y-q.y)<60).length;
@@ -1382,22 +1400,22 @@ function startLevel(i,dl){MK=lvK(i);if(!save.bank2){save.bank=(save.bank||0)*.01
   oLeft=TOR;pearls=LV.pearls+(MODE===1?3:0);score=0;dispScore=0;sight=0;T=0;orbs=[];slow=false;slowHold=0;ts=1;zoom=1;finale=false;won=false;binsY=0;binHit=-1;order=[];parts=[];pops=[];rings=[];purple=null;aim=0;flash=0;
   armed=false;splitOn=false;floor=null;energy=0;suck=null;fx=[];hype=0;hitStop=0;lastMult=1;shards=[];hms=[];burstT=0;burstUsed=false;shotN=0;burstUI();
   if(dl){setupDuel(dl);return}
-  bq.length=0;pickPurple();state='aim';if(window.LFAds)LFAds.newLevel();WEBAD.newLevel();paused=false;show(null);duelUI();
+  bq.length=0;pickPurple();gaugeUI();state='aim';if(window.LFAds)LFAds.newLevel();WEBAD.newLevel();paused=false;show(null);duelUI();
   if(save.tokens>0){save.tokens--;store();armed=true;if(WD.power==='aim')sight=1;setTimeout(()=>banner('Power token: '+WD.label+' armed!','#d4ffe8'),900)}
   banner(LV.k===0?WD.name:LV.name,'#7dfcc0');if(LV.k===0)banner('New tool: '+WD.label,COL[WD.peg][1]);if(LV.k===9)banner('Boss: break the core','#ff8a96');hud();
   if(!save.tut)hint('<b>Drag</b> anywhere to aim · <b>Tap</b> to fire');else if(!save.seen[LV.w])hint(WD.intro,9000);else hint(null);
-  ANN=!DBG.noIntro&&!dl&&LV.k===0&&!(save.ann||{})[LV.w];annShots=0;
-  introThreats();if(LV.k===9&&!duel)setTimeout(()=>{if(state==='aim')hint(`<b>Boss:</b> ${LV.pegs.filter(p=>p.role==='o').length} threats. Use your power to destroy them all!`,4500)},EXP?2500:900);
+  const annK=LV.w===0?'0_'+LV.k:LV.w;ANN=!DBG.noIntro&&!dl&&(LV.w===0?(LV.k<=2||LV.k===4):LV.k===0)&&!(save.ann||{})[annK];annShots=0;
+  if(!tutCard())introThreats();if(LV.k===9&&!duel)setTimeout(()=>{if(state==='aim')hint(`<b>Boss:</b> ${LV.pegs.filter(p=>p.role==='o').length} threats. Use your power to destroy them all!`,4500)},EXP?2500:900);
 }
-function pickPurple(){if(purple&&!purple.gone&&!purple.lit)purple.t='b';purple=null;const c=pegs.filter(p=>p.t==='b'&&!p.gone&&!p.lit);if(c.length){purple=c[Math.floor(Math.random()*c.length)];purple.t='p'}}
+function pickPurple(){if(purple&&!purple.gone&&!purple.lit)purple.t='b';purple=null;if(LV&&!duel&&TUT_OFF('bounty',LV.w,LV.k))return;const c=pegs.filter(p=>p.t==='b'&&!p.gone&&!p.lit);if(c.length){purple=c[Math.floor(Math.random()*c.length)];purple.t='p'}}
 function mult(){const f=(TOR-oLeft)/TOR;return f>=.9?10:f>=.8?5:f>=.6?3:f>=.4?2:1}
 // free-packet gauge: every $150k earned in one shot gives a packet (2 max per shot); fewer threats left = bigger multiplier = faster fill
 const FREE_AT=1500,FREE_MAX=2;let bountyX=1;
 function addShot(pts){if(MODE)pts=Math.round(pts*(MODE===2?1.5:1.2));score+=pts;shotScore+=pts;
-  while(freeGiven<FREE_MAX&&shotScore>=(freeGiven+1)*FREE_AT){freeGiven++;pearls++;sfx.free();explain('free','Free packet!','Each shot fills the <b>FREE PACKET</b> gauge on the right with the budget you earn. Fill it and you get an extra packet. The fewer threats left, the bigger the multiplier, the faster it fills.');banner(freeGiven>1?'Another free packet!':'Free packet!','#7dfcc0');
+  while(!(LV&&!duel&&TUT_OFF('free',LV.w,LV.k))&&freeGiven<FREE_MAX&&shotScore>=(freeGiven+1)*FREE_AT){freeGiven++;pearls++;sfx.free();explain('free','Free packet!','Each shot fills the <b>FREE PACKET</b> gauge on the right with the budget you earn. Fill it and you get an extra packet. The fewer threats left, the bigger the multiplier, the faster it fills.');banner(freeGiven>1?'Another free packet!':'Free packet!','#7dfcc0');
     const g=$('gauge');g.classList.remove('full');void g.offsetWidth;g.classList.add('full');hud()}
   gaugeUI()}
-function gaugeUI(){const g=$('gauge');if(!g)return;const done=freeGiven>=FREE_MAX,u=done?1:(shotScore-freeGiven*FREE_AT)/FREE_AT;
+function gaugeUI(){const g=$('gauge');if(!g)return;g.style.visibility=LV&&!duel&&TUT_OFF('free',LV.w,LV.k)?'hidden':'';const done=freeGiven>=FREE_MAX,u=done?1:(shotScore-freeGiven*FREE_AT)/FREE_AT;
   g.querySelector('b').style.transform=`scaleY(${Math.max(0,Math.min(1,u))})`;g.classList.toggle('max',done);
   g.querySelector('span').textContent=done?'MAX':money(Math.max(0,shotScore-freeGiven*FREE_AT));g.querySelector('em').textContent=bountyX>1?'×2':'';g.classList.toggle('x2',bountyX>1)}
 function setChip(id,v){const e=$(id);if(e.textContent!==String(v)){e.textContent=v;const c=e.parentNode;c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}}
@@ -1482,7 +1500,7 @@ function fire(){
   if(held&&!paused){releaseHeld();return true}
   if(state!=='aim'||pearls<=0||paused)return false;audio();
   if(duel)duel.s0=score;
-  if(!duel)recStart();shotN++;if(!DBG.inf&&!(duel&&duel.phase==='qual'))pearls--;orbsN++;orbs=[newOrb(launch(aim))];shotScore=0;redShot=0;if(ANN){ANN=false;save.ann=save.ann||{};save.ann[LV.w]=1;store()}hits=0;order=[];freeGiven=0;bountyX=1;gaugeUI();boatGiven=0;shotT=0;lastLight=0;lastMult=mult();
+  if(!duel)recStart();shotN++;if(!DBG.inf&&!(duel&&duel.phase==='qual'))pearls--;orbsN++;orbs=[newOrb(launch(aim))];shotScore=0;redShot=0;if(ANN){ANN=false;save.ann=save.ann||{};save.ann[LV.w===0?'0_'+LV.k:LV.w]=1;store()}hits=0;order=[];freeGiven=0;bountyX=1;gaugeUI();boatGiven=0;shotT=0;lastLight=0;lastMult=mult();
   // a power earned with a green lantern applies to this shot only
   const act=armed;armed=false;sight=0;splitOn=act&&(WD.power==='split'||WD.power==='fireworks');
   if(act&&WD.power==='floor'){floor={hp:5+2*BOOST,hit:0,flash:1,cracks:[]};ringAt(W/2,FLOORY,'#e8f6ff',300)}
@@ -1517,7 +1535,7 @@ function drawAnn(X){const L=[],alive=p=>!p.gone&&!p.lit,near=(f)=>pegs.filter(p=
     X.globalAlpha=a*(.6+.4*Math.sin(AT*4));X.strokeStyle=c;X.lineWidth=2;X.beginPath();X.arc(p.x,p.y,(p.r||PR)+6,0,7);X.stroke();
     X.globalAlpha=a;X.beginPath();X.moveTo(p.x,p.y+(up?-(PR+6):PR+6));X.lineTo(Math.max(lx+8,Math.min(lx+w-8,p.x)),ly+(up?10:-10));X.stroke();
     X.fillStyle='rgba(6,12,30,.88)';X.beginPath();X.roundRect(lx,ly-10,w,20,10);X.fill();X.stroke();X.fillStyle='#fff';X.fillText(t,lx+8,ly+.5)});
-  if(LV.w===0&&state==='aim'){X.globalAlpha=a;X.fillStyle='rgba(6,12,30,.88)';const t='Sandbox: catch the packet = free packet',w=X.measureText(t).width+16,x=Math.max(8,Math.min(W-w-8,bx-w/2));
+  if(LV.w===0&&LV.k>=4&&state==='aim'){X.globalAlpha=a;X.fillStyle='rgba(6,12,30,.88)';const t='Sandbox: catch the packet = free packet',w=X.measureText(t).width+16,x=Math.max(8,Math.min(W-w-8,bx-w/2));
     X.beginPath();X.roundRect(x,BY-58,w,20,10);X.fill();X.strokeStyle='#9ff3ff';X.stroke();X.fillStyle='#fff';X.fillText(t,x+8,BY-47.5)}
   X.restore()}
 function stickTo(o,p){o.stick--;const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy)||1,r=(p.r||PR)+(o.r||BR)+1;o.x=p.x+dx/d*r;o.y=p.y+dy/d*r;o.vx=o.vy=0;o.held=1;
@@ -1547,6 +1565,7 @@ function light(p,o,viaFw){
   burst(p.x,p.y,COL[p.t][0],p.t==='b'?5:12,150);burst(p.x,p.y,COL[p.t][1],p.t==='b'?2:5,90);ringAt(p.x,p.y,COL[p.t][1],p.t==='b'?80:150);
   PANX=(p.x-W/2)/(W/2);note(hits-1,p.t==='o'||p.t==='p'?p.t:p.t==='b'?'b':'g');
   if(p.t!=='b'){shake=Math.max(shake,4);buzz(8);if(!slow)hitStop=.045}
+  if(p.t==='o'&&LV.w===0&&!duel)explain('red1','Threat destroyed','Nice hit. Clear <b>every red threat</b> to win the level. Each one you clear raises your <b>multiplier</b>, so later hits pay more.');
   if(p.t==='o'&&oLeft>0&&m!==mult()){const nm=mult();explain('mult','Multiplier up','The more red threats you clear, the higher the <b>multiplier</b> (×2, ×3, ×5, ×10). Every node is worth more and the free-packet gauge fills faster.');banner('Multiplier ×'+nm,nm>=5?'#ffb86b':'#ff9ee0');sfx.multi(nm);flash=.35;flashC='255,190,120';hype=1;
     rings.push({x:W/2,y:H/2,r:20,vr:900,l:1,d:.6,c:'#7dfcc0'})}
   if(p.t==='p'){explain('bounty','Bug bounty','The gold <b>$</b> node doubles your budget for this shot. It jumps to a new white node after every shot.');bountyX=2;banner('Bug bounty: ×2 this shot!','#fff4b0');gaugeUI()}
@@ -1907,7 +1926,7 @@ const sprURL={};const sUrl=t=>sprURL[t]||(sprURL[t]=mk(88,g=>{const c=SPR[t][0],
 const thrHTML=list=>`<div class="thr">${list.map(o=>`<div>${o.s?`<img src="${sUrl(o.s)}" alt="">`:`<i class="ico">${o.i}</i>`}<p><b>${o.n}</b><span>${o.t}</span></p></div>`).join('')}</div>`;
 function newThreats(){if(!save.seenT)save.seenT={};const w=LV.w,k=LV.k;
   return THREATS.filter(o=>!save.seenT[o.id]&&(o.lv?o.lv(w,k):pegs.some(o.has)))}
-function introThreats(){if(DBG.noIntro)return;const list=newThreats();if(!save.seenP)save.seenP={};const pw=LV.k===0&&!save.seenP[LV.w]&&!duel;
+function introThreats(){if(DBG.noIntro)return;const list=newThreats();if(!save.seenP)save.seenP={};const pw=LV.w>0&&LV.k===0&&!save.seenP[LV.w]&&!duel;
   if(!list.length&&!pw)return;list.forEach(o=>save.seenT[o.id]=1);if(pw)save.seenP[LV.w]=1;store();paused=true;
   if(pw){const d=WD.pdesc||WD.intro.replace(/^Green patch: /,'');$('resCard').innerHTML=`<h2>World ${LV.w+1}: ${WD.name}</h2>${thrHTML([{s:'g',n:'Your tool: '+WD.label,t:'Hit a green patch to arm it. '+d[0].toUpperCase()+d.slice(1)}].concat(list.length?[]:[]))}${list.length?'<p style="margin:2px 0 4px;opacity:.8">New threats in this world</p>'+thrHTML(list):''}<button class="big" id="thrOk">Let's go</button>`;show('res');$('thrOk').onclick=()=>{sfx.ui();show(null);paused=false};return}
   $('resCard').innerHTML=`<h2>${save.tut?'New threat':'Know your network'}</h2>${thrHTML(list)}<button class="big" id="thrOk">Got it</button>`;show('res');
