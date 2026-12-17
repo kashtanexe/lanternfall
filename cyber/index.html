@@ -272,10 +272,15 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 
 .tut small{font-family:var(--tech);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#3dffa0}.tut h2{margin:4px 0 6px}.tut p{text-align:left;font-size:14.5px;line-height:1.45;margin:6px 0;padding-left:12px;border-left:2px solid rgba(54,224,255,.5)}.tut b.r{color:#ff6b7c}.tut b.y{color:#ffd35a}.tut b.g{color:#3dffa0}
 #preModes button:disabled{opacity:.45}
+
+#fsGame{position:absolute;z-index:7;top:calc(var(--st) + 72px);right:calc(var(--sr) + 10px);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#dff6ff;background:rgba(10,24,50,.75);border:1px solid rgba(54,224,255,.4);transition:opacity .3s}
+#fsGame.in{width:28px;height:28px;border-radius:9px;opacity:.35;background:rgba(10,24,50,.35);border-color:rgba(255,255,255,.15)}
+.menuopen #fsGame{opacity:0;pointer-events:none}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
   <div id="slowv"></div>
+  <button id="fsGame" aria-label="Fullscreen" style="display:none"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <div id="hud">
     <button class="glass" id="menuBtn" aria-label="Pause and menu"><i></i></button>
     <div class="chip glass" title="Packets left"><span class="dot pearl"></span><span id="pearls">12</span></div>
@@ -2236,7 +2241,12 @@ $('wBack').onclick=()=>{sfx.ui();menuWorld=null;grid();mview('vWorlds')};$('back
 {const de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,fb=$('fsBtn');
  if(req&&document.fullscreenEnabled!==false&&!matchMedia('(display-mode: standalone)').matches){fb.style.display='';
   const t=()=>fb.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';document.addEventListener('fullscreenchange',t);
-  fb.onclick=()=>{sfx.ui();if(document.fullscreenElement)document.exitFullscreen();else req.call(de).catch(()=>fb.style.display='none')}}}
+  fb.onclick=()=>{sfx.ui();if(document.fullscreenElement)document.exitFullscreen();else req.call(de).catch(()=>fb.style.display='none')}
+  // in-game fullscreen toggle, top right (user 2026-12-17): big when windowed, small and faint in fullscreen
+  const fg=$('fsGame'),ic=on=>fg.innerHTML=on?'<svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':'<svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  fg.style.display='';const t2=()=>{const on=!!document.fullscreenElement;fg.classList.toggle('in',on);ic(on)};document.addEventListener('fullscreenchange',t2);
+  fg.onclick=e=>{e.stopPropagation();if(document.fullscreenElement)document.exitFullscreen();else req.call(de).catch(()=>fg.style.display='none')};
+  ['pointerdown','touchstart'].forEach(ev=>fg.addEventListener(ev,e=>e.stopPropagation(),{passive:true}))}}
 const sndTxt=()=>$('sndBtn').textContent='Sound '+(save.snd?'on':'off');sndTxt();
 $('sndBtn').onclick=()=>{save.snd=!save.snd;store();sndTxt();audio();sfx.ui()};
 $('musVol').value=Math.round((save.mus??.45)*100);$('musVol').oninput=e=>{save.mus=e.target.value/100;store();audio()};
