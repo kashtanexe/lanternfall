@@ -241,8 +241,19 @@ p{margin:0;opacity:.82;font-size:15.5px}
 /* world screen header is plain text, not a card (user 2026-12-17) */
 #wHead{background:none!important;border:0!important;border-radius:0!important;min-height:0!important;padding:2px 2px 8px 14px!important;border-left:3px solid var(--pc,#3dffa0)!important}#wHead::before{display:none}#wHead,#wHead>*{text-align:left!important}#wHead{align-items:flex-start!important;display:flex!important;flex-direction:column}#wHead>*{align-self:flex-start!important;width:100%}
 
-#helpBtn{position:absolute;top:12px;left:12px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#dff6ff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);z-index:2;font:700 20px var(--tech)}#helpBtn:active{transform:scale(.92)}
+
 #vWorld .vbar,#vOpt .vbar{padding-left:48px}#pauseBox{display:flex;flex-direction:column;gap:8px}#pauseTag{margin:0;opacity:.8}
+
+#homeBtn{position:absolute;top:12px;left:12px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#dff6ff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);z-index:2}#homeBtn:active{transform:scale(.92)}
+#vWorlds .vbar{padding-left:48px}#vWorlds .vbar b{flex:1;text-align:left}
+.fab{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));z-index:60;width:52px;height:52px;border-radius:50%;display:none;place-items:center;font:700 24px var(--tech);color:#04101f;box-shadow:0 8px 22px rgba(0,0,0,.45),0 0 18px rgba(54,224,255,.35);animation:fabBob 2.6s ease-in-out infinite}
+#helpBtn{right:18px;background:linear-gradient(180deg,#7df3ff,#2fb8e6)}#shopBtn{left:18px;background:linear-gradient(180deg,#9dffcf,#2fd88d);font-size:30px;animation-delay:-1.3s}
+body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
+@keyframes fabBob{0%,100%{translate:0 0}50%{translate:0 -6px}}
+.shopL{display:flex;flex-direction:column;gap:8px}.shopL div{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}.shopL span{font-size:12px;padding:3px 9px;border-radius:99px;background:rgba(255,211,90,.18);color:#ffd35a}
+.lv canvas{filter:blur(2.5px) brightness(.72) saturate(1.1);transform:scale(1.08)}
+.lv .st{bottom:5px!important;transform:none!important;display:flex;justify-content:center}.lv .st svg{width:17px!important;height:17px!important;fill:rgba(255,255,255,.28)!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}.lv .st svg.f{fill:var(--gold)!important;filter:drop-shadow(0 0 4px rgba(255,211,90,.7))!important}
+.lv .nm{font-size:11.5px!important;font-weight:600;bottom:25px!important;text-shadow:0 1px 3px #000}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -267,7 +278,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
   <div id="hint"><b>Drag</b> anywhere to aim · <b>Tap</b> to fire</div>
   <button class="glass" id="burstBtn" aria-label="Burst mode: rapid fire for 8 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5L4 13.5h6.2L9 22.5l10-12.5h-6.4z"/></svg><span id="burstTxt">BURST</span></button>
   <div class="ov on" id="menu"><div class="card">
-    <button id="helpBtn" aria-label="Threat guide">?</button><button id="gearBtn" aria-label="Options"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+    <button id="homeBtn" aria-label="Home"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg></button><button id="gearBtn" aria-label="Options"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
     <div class="mv on" id="vHome">
     <h1>Cyber Drop</h1>
     <p id="tag">Neutralize every red threat before it breaches your network.</p>
@@ -277,11 +288,13 @@ p{margin:0;opacity:.82;font-size:15.5px}
     
     <div id="lives" class="livesRow"></div>
     
-    <h3 class="secT" id="wTitle">Worlds</h3>
+    </div>
+    <div class="mv" id="vWorlds">
+    <div class="vbar"><b>Worlds</b></div>
     <div id="wTabs"></div>
     </div>
     <div class="mv" id="vWorld">
-    <div class="vbar"><button class="sm back" id="wBack">‹ Main menu</button></div>
+    <div class="vbar"><button class="sm back" id="wBack">‹ Worlds</button></div>
     <div id="pauseBox" style="display:none"><p id="pauseTag"></p><button class="big" id="resume2">Resume</button></div>
     <div id="wHead"></div>
     <div id="lvList"></div>
@@ -295,6 +308,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
     <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="recBtn">Replays on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
     </div>
   </div></div>
+  <button class="fab" id="helpBtn" aria-label="Threat guide">?</button><button class="fab" id="shopBtn" aria-label="Shop">+</button>
   <div class="ov" id="res"><div class="card" id="resCard"></div></div>
   <div class="ov" id="pre"><div class="card" id="preCard"><small id="preW"></small><h2 id="preT"></h2><p id="preStory"></p><div class="preTop"><canvas id="preMap"></canvas><div class="preInfo"><div id="preObj"></div><div class="preStats" id="preStats"></div></div></div><div id="preSpec"></div>
     <b class="preQ">Which difficulty would you like to play at?</b><div class="row" id="preModes"><button class="sm" data-m="0">Normal</button><button class="sm" data-m="1">Pro</button><button class="sm" data-m="2">Elite</button></div><p id="preMI"></p>
@@ -1771,7 +1785,7 @@ function suckParts(){if(!suck)return;const a=Math.random()*6.283,d=50+Math.rando
 const STAR='<svg viewBox="0 0 24 24" class="CLS" aria-hidden="true"><path d="M12 2.2l2.95 6.3 6.85.85-5.05 4.7 1.35 6.8L12 17.5l-6.1 3.35 1.35-6.8L2.2 9.35l6.85-.85z"/></svg>';
 const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7.5a5 5 0 0110 0V10h1.2c.7 0 1.3.6 1.3 1.3v8.4c0 .7-.6 1.3-1.3 1.3H5.8c-.7 0-1.3-.6-1.3-1.3v-8.4C4.5 10.6 5.1 10 5.8 10zm2.2 0h5.6V7.5a2.8 2.8 0 00-5.6 0z"/></svg>';
 const stars=n=>[0,1,2].map(i=>STAR.replace('CLS',i<n?'f':'')).join('');
-function show(id){if(id&&EXP){EXP=null;EXQ.length=0;$('exp').classList.remove('on')}$('menu').classList.toggle('on',id==='menu');$('res').classList.toggle('on',id==='res');$('pre').classList.toggle('on',id==='pre');app.classList.toggle('menuopen',!!id);if(id)app.classList.remove('slow');if(id)chainUI()}
+function show(id){if(id&&EXP){EXP=null;EXQ.length=0;$('exp').classList.remove('on')}document.body.classList.toggle('mnu',id==='menu');$('menu').classList.toggle('on',id==='menu');$('res').classList.toggle('on',id==='res');$('pre').classList.toggle('on',id==='pre');app.classList.toggle('menuopen',!!id);if(id)app.classList.remove('slow');if(id)chainUI()}
 let tab=0;
 const WBLURB=['Fake emails, cloned logins and a CEO who never sent that wire.','Locked files, polite ransom notes and a countdown.','Self-spreading malware and armies of hijacked devices.','Floods of traffic built to knock you offline.','Quiet intruders who move slowly and stay for months.','The threat already has a badge.','Cameras, pumps and power grids under attack.','Open buckets, leaked keys, one wrong click.','Fake voices, fake faces, poisoned models.','Bugs nobody has seen yet. Except them.'];
 let menuWorld=null;const WIMG={};
@@ -1788,7 +1802,7 @@ function worldImg(i){if(!WIMG[i]){const w=420,h=130,c=document.createElement('ca
   [1,4,7].forEach((k,j)=>{paintLv(t,getLevel(i*10+k),84,h-16);g.save();g.setTransform(1,0,0,1,0,0);const x=(w-3*92+j*92)*d,y=8*d;g.globalAlpha=.95;g.drawImage(t,x,y,84*d,(h-16)*d);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=d;g.strokeRect(x,y,84*d,(h-16)*d);g.restore()});
   const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const og=o.getContext('2d');og.filter='blur('+Math.round(4*d)+'px) brightness(.8)';og.drawImage(c,-8*d,-8*d,c.width+16*d,c.height+16*d);
   WIMG[i]=o.toDataURL('image/jpeg',.82)}return WIMG[i]}
-function mview(v){['vHome','vWorld','vOpt'].forEach(id=>$(id).classList.toggle('on',id===v));$('gearBtn').style.display=v==='vOpt'?'none':'';const c=$('menu').querySelector('.card');if(c)c.scrollTop=0;$('menu').scrollTop=0}
+function mview(v){$('homeBtn').style.display=v==='vHome'?'none':'';['vHome','vWorlds','vWorld','vOpt'].forEach(id=>$(id).classList.toggle('on',id===v));$('gearBtn').style.display=v==='vOpt'?'none':'';const c=$('menu').querySelector('.card');if(c)c.scrollTop=0;$('menu').scrollTop=0}
 function grid(){
   const tot=w=>{let s=0;for(let i=w*10;i<w*10+10;i++)s+=save.stars[i]||0;return s};
   $('wTabs').innerHTML=WORLDS.map((w,i)=>{const lock=i*10+1>save.un,t=tot(i),done=Math.max(0,Math.min(10,save.un-1-i*10));
@@ -1883,6 +1897,7 @@ function introThreats(){if(DBG.noIntro)return;const list=newThreats();if(!save.s
   if(pw){const d=WD.pdesc||WD.intro.replace(/^Green patch: /,'');$('resCard').innerHTML=`<h2>World ${LV.w+1}: ${WD.name}</h2>${thrHTML([{s:'g',n:'Your tool: '+WD.label,t:'Hit a green patch to arm it. '+d[0].toUpperCase()+d.slice(1)}].concat(list.length?[]:[]))}${list.length?'<p style="margin:2px 0 4px;opacity:.8">New threats in this world</p>'+thrHTML(list):''}<button class="big" id="thrOk">Let's go</button>`;show('res');$('thrOk').onclick=()=>{sfx.ui();show(null);paused=false};return}
   $('resCard').innerHTML=`<h2>${save.tut?'New threat':'Know your network'}</h2>${thrHTML(list)}<button class="big" id="thrOk">Got it</button>`;show('res');
   $('thrOk').onclick=()=>{sfx.ui();show(null);paused=false}}
+function openShop(){$('resCard').innerHTML=`<h2>Shop</h2><p>Extra packets, powers and lives. Coming soon.</p><div class="shopL"><div><b>+3 packets</b><span>Soon</span></div><div><b>+1 power charge</b><span>Soon</span></div><div><b>+1 life</b><span>Soon</span></div><div><b>Full lives refill</b><span>Soon</span></div></div><button class="big alt" id="shBack">Back</button>`;show('res');$('shBack').onclick=()=>{sfx.ui();openMenu()}}
 function openGuide(){$('resCard').innerHTML=`<h2>Threat guide</h2>${thrHTML(THREATS)}<button class="big alt" id="gBack">Back</button>`;show('res');$('gBack').onclick=()=>{sfx.ui();openMenu()}}
 /* ---------- first-time explainers: the game slows almost to a stop, a card explains, a tap anywhere continues ---------- */
 let EXP=null;
@@ -2163,11 +2178,11 @@ $('burstBtn').onclick=e=>{e.stopPropagation();startBurst()};
 $('cardsBtn').onclick=()=>{cardSel=-1;openCards()};
 $('duelBtn').onclick=()=>{sfx.ui();openDuel()};
 $('menuBtn').onclick=()=>{audio();sfx.ui();openMenu()};
-$('playBtn').onclick=()=>{audio();sfx.ui();openPreview(Math.min(save.un,LEVELS.length)-1)};
+$('playBtn').onclick=()=>{audio();sfx.ui();menuWorld=null;grid();mview('vWorlds')};
 $('resumeBtn').onclick=()=>{audio();sfx.ui();paused=false;show(null)};
 $('lvList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){audio();sfx.ui();openPreview(+b.dataset.l)}});
 $('wTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){audio();sfx.ui();mview('vWorld');worldUI(+b.dataset.w)}});
-$('wBack').onclick=()=>{sfx.ui();menuWorld=null;grid();mview('vHome')};$('gearBtn').onclick=()=>{sfx.ui();mview('vOpt')};$('resume2').onclick=()=>$('resumeBtn').click();$('helpBtn').onclick=()=>{sfx.ui();openGuide()};$('oBack').onclick=()=>{sfx.ui();mview(menuWorld!=null?'vWorld':'vHome')};
+$('wBack').onclick=()=>{sfx.ui();menuWorld=null;grid();mview('vWorlds')};$('homeBtn').onclick=()=>{sfx.ui();menuWorld=null;grid();mview('vHome')};$('shopBtn').onclick=()=>{sfx.ui();openShop()};$('gearBtn').onclick=()=>{sfx.ui();$('vWorlds').dataset.was=$('vWorlds').classList.contains('on')?'1':'';mview('vOpt')};$('resume2').onclick=()=>$('resumeBtn').click();$('helpBtn').onclick=()=>{sfx.ui();openGuide()};$('oBack').onclick=()=>{sfx.ui();mview(menuWorld!=null?'vWorld':$('vWorlds').dataset.was?'vWorlds':'vHome')};
 // switching style swaps the sound pack and the look, and plays a short preview so they can be compared by ear
 // fullscreen where the browser allows it (Android, desktop); hidden elsewhere (iPhone: use Add to Home Screen)
 {const de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,fb=$('fsBtn');
