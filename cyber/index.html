@@ -271,6 +271,7 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 .wcard.lock{filter:grayscale(1) brightness(.55)!important}
 
 .tut small{font-family:var(--tech);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#3dffa0}.tut h2{margin:4px 0 6px}.tut p{text-align:left;font-size:14.5px;line-height:1.45;margin:6px 0;padding-left:12px;border-left:2px solid rgba(54,224,255,.5)}.tut b.r{color:#ff6b7c}.tut b.y{color:#ffd35a}.tut b.g{color:#3dffa0}
+#preModes button:disabled{opacity:.45}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -1394,7 +1395,7 @@ function startLevel(i,dl){MK=lvK(i);if(!save.bank2){save.bank=(save.bank||0)*.01
   if(bgKey!==i){bgWorld=LV.w;bgKey=i;buildBg()}buildWires();
   const w=LV.w,k=LV.k;
   if(k===9){const c=pegs[LV.pegs.findIndex(p=>p.boss)];Object.assign(c,{boss:1,r:19,hp:3+Math.floor(w/3),val:2000,worm:0,cloak:0})}
-  MODE=dl?0:(save.mode||0);
+  MODE=dl?0:(modeOk(i,save.mode||0)?(save.mode||0):0);
   if(MODE===1){const q=pegs.filter(p=>p.t==='b'&&!p.m).sort((a,b)=>Math.hypot(a.x-220,a.y-560)-Math.hypot(b.x-220,b.y-560))[0];if(q)q.t=WD.peg}
   TOR=pegs.filter(p=>p.t==='o').length;
   oLeft=TOR;pearls=LV.pearls+(MODE===1?3:0);score=0;dispScore=0;sight=0;T=0;orbs=[];slow=false;slowHold=0;ts=1;zoom=1;finale=false;won=false;binsY=0;binHit=-1;order=[];parts=[];pops=[];rings=[];purple=null;aim=0;flash=0;
@@ -1856,7 +1857,7 @@ function countUp(el,to){const t0=performance.now(),d=900;(function f(n){const u=
 function showWin(){
   const pre=score,bonus=pearls*1000;score+=bonus;const st=pearls>=4?3:pearls>=1?2:1;
   save.cards=save.cards||{};const nc=drawCard(L%10===9),dup=!!save.cards[nc.id];save.cards[nc.id]=(save.cards[nc.id]||0)+1;save.bank=(save.bank||0)+(score+(dup?500:0))*MK;
-  const prevBest=save.best[L]||0;save.best[L]=Math.max(prevBest,score);save.stars[L]=Math.max(save.stars[L]||0,st);save.un=realUn();store();hud();
+  if(MODE===0){save.nd=save.nd||{};save.nd[L]=1}const prevBest=save.best[L]||0;save.best[L]=Math.max(prevBest,score);save.stars[L]=Math.max(save.stars[L]||0,st);save.un=realUn();store();hud();
   const next=L+1<LEVELS.length,newWorld=next&&(L+1)%10===0;
   $('resCard').innerHTML=`<h2>Threat contained</h2><p>${LEVELS[L].name} · Level ${L+1}</p><div class="stars">${stars(st)}</div>
     ${score>prevBest?'<div class="badge">New best budget</div>':''}<div class="stat" id="statNum">$0</div>
@@ -2116,8 +2117,8 @@ function drawMini(lv){const c=$('preMap'),d=2,w=220,h=400;c.width=w*d;c.height=h
   const col={o:'#ff3b4e',b:'#c8d6f0',g:'#3dffa0',f:'#3dffa0',x:'#465068'};
   for(const p of lv.pegs){let c2=col[p.role]||'#c8d6f0';if(p.role==='o'&&p.hp>1)c2='#ff8a1e';if(p.worm)c2='#ff4fd8';if(p.boss)c2='#ff1a3a';g.fillStyle=c2;g.beginPath();g.arc(p.m&&p.m.x0!==undefined?p.m.x0:p.x,p.m&&p.m.y0!==undefined?p.m.y0:p.y,p.boss?19:PR,0,7);g.fill()}
   g.fillStyle='#9ff3ff';g.beginPath();g.arc(LX,LY+12,12,0,7);g.fill()}
-function preUI(){const lv=getLevel(preL),m=save.mode||0,th=WORLDS[lv.w],reds=lv.pegs.filter(p=>p.role==='o').length,gr=lv.pegs.filter(p=>p.role==='g').length+(m===1?1:0);
-  document.querySelectorAll('#preModes button').forEach(b=>b.classList.toggle('on',+b.dataset.m===m));$('preMI').textContent=MODES[m][1];
+function preUI(){const m=modeOk(preL,save.mode||0)?(save.mode||0):0,lv=getLevel(preL),th=WORLDS[lv.w],reds=lv.pegs.filter(p=>p.role==='o').length,gr=lv.pegs.filter(p=>p.role==='g').length+(m===1?1:0);
+  document.querySelectorAll('#preModes button').forEach(b=>{const k=+b.dataset.m,ok=modeOk(preL,k);b.classList.toggle('on',k===m);b.disabled=!ok;b.innerHTML=(ok?'':'🔒 ')+MODES[k][0]});$('preMI').textContent=modeOk(preL,1)?MODES[m][1]:'Clear this level in Normal to unlock Pro and Elite.';
   const tool=lv.w<5?th.label:th.label,par=parBudget(lv)*(m===2?1.5:m===1?1.2:1),best=save.best[preL]||0,st=save.stars[preL]||0;
   $('preObj').innerHTML=`Objective: clear all <b>${reds}</b> red threats<br>Target budget: <b>${money(par,lvK(preL))}</b>${best?` · Your best: ${money(best,lvK(preL))} ${'★'.repeat(st)}`:''}`;
   $('preStats').innerHTML=`<span>🔵 ${lv.pearls+(m===1?3:0)} packets</span><span>🟢 ${gr} patches: ${tool}</span><span>🔴 ${reds} threats</span>`+(lv.k>=6&&lv.k<9?'<span>↔ moving rows</span>':'')+(lv.k===9?'<span>👑 boss</span>':'');
@@ -2246,6 +2247,8 @@ $('privBtn').onclick=()=>{sfx.ui();ADS&&ADS.showPrivacy()};privTxt();
 function realUn(){let n=1;while(n<LEVELS.length&&(save.stars[n-1]||0)>=1)n++;return n}
 function isUn(i){return (typeof DBG!=='undefined'&&DBG.on)||i<realUn()}
 save.un=realUn();
+if(!save.nd){save.nd={};for(const k in save.stars)if(save.stars[k]>=1)save.nd[k]=1}
+function modeOk(i,m){return !m||(typeof DBG!=='undefined'&&DBG.on)||!!(save.nd&&save.nd[i])}
 const DBG={on:!!save.debug,inf:false,slow:1,aim:false,fps:false};
 const dbgAllowed=!(window.LANTERNFALL_ADS&&window.LANTERNFALL_ADS.allowDebug===false);
 {const st=document.createElement('style');st.textContent=`
