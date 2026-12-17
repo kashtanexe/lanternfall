@@ -265,6 +265,10 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 #homeBtn{top:12px!important;left:62px!important}#wBack,#oBack{display:none!important}
 #vWorld .vbar,#vOpt .vbar{min-height:0;padding:0 48px}#vOpt .vbar{justify-content:center;min-height:42px}#vWorld .vbar{display:none}
 #vWorld{padding-top:44px}#vOpt .vbar{padding:0 104px!important}#vWorlds .vbar b,#vOpt .vbar b{text-align:center;flex:1}#vWorlds .vbar{padding:0 48px}
+
+.lv:disabled{filter:none!important}.lv:disabled canvas{filter:grayscale(1) brightness(.45)!important;transform:none!important}.lv:disabled .st,.lv:disabled .nm{opacity:.55}
+.lv:disabled .num svg{width:15px;height:15px}.lv:disabled::before{content:'🔒';position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:24px;z-index:2;opacity:.9}
+.wcard.lock{filter:grayscale(1) brightness(.55)!important}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -1816,13 +1820,13 @@ function worldImg(i){if(!WIMG[i]){const w=420,h=130,c=document.createElement('ca
 function mview(v){$('menu').classList.toggle('home',v==='vHome');$('homeBtn').style.display=v==='vWorld'||v==='vOpt'?'':'none';$('backBtn').style.display=v==='vHome'?'none':'';['vHome','vWorlds','vWorld','vOpt'].forEach(id=>$(id).classList.toggle('on',id===v));$('gearBtn').style.display=v==='vOpt'?'none':'';const c=$('menu').querySelector('.card');if(c)c.scrollTop=0;$('menu').scrollTop=0}
 function grid(){
   const tot=w=>{let s=0;for(let i=w*10;i<w*10+10;i++)s+=save.stars[i]||0;return s};
-  $('wTabs').innerHTML=WORLDS.map((w,i)=>{const lock=i*10+1>save.un,t=tot(i),done=Math.max(0,Math.min(10,save.un-1-i*10));
+  $('wTabs').innerHTML=WORLDS.map((w,i)=>{const lock=!isUn(i*10),t=tot(i),done=(()=>{let n=0;for(let j=i*10;j<i*10+10;j++)if((save.stars[j]||0)>=1)n++;return n})();
     return `<button class="wcard${lock?' lock':''}" data-w="${i}" ${lock?'disabled':''} style="--pc:${w.aur[0]};background-image:url(${worldImg(i)})" aria-label="World ${i+1}, ${w.name}${lock?', locked':''}"><small>World ${i+1} · ${CHAP[i][0]}</small><b>${w.name}</b><p>${WBLURB[i]}</p>
       <div class="wfoot">${lock?`<span>Clear world ${i} to unlock</span>`:`<span>★ ${t}/30</span><span>${done}/10 levels</span><span>${w.label}</span>`}</div><i class="bar" style="width:${done*10}%"></i></button>`}).join('');
   if(menuWorld!=null)worldUI(menuWorld)}
 function worldUI(w){menuWorld=w;tab=w;const th=WORLDS[w];let t=0;for(let i=w*10;i<w*10+10;i++)t+=save.stars[i]||0;
   $('wHead').style.setProperty('--pc',th.aur[0]);$('wHead').innerHTML=`<small>World ${w+1} · ${CHAP[w][0]}</small><b>${th.name}</b><span>${WBLURB[w]} ★ ${t}/30 · tool: ${th.label}</span>`;
-  let h='';for(let i=w*10;i<w*10+10;i++){const lock=i+1>save.un,st=save.stars[i]||0,boss=i%10===9;
+  let h='';for(let i=w*10;i<w*10+10;i++){const lock=!isUn(i),st=save.stars[i]||0,boss=i%10===9;
     h+=`<button class="lv${boss?' boss':''}" data-l="${i}" ${lock?'disabled':''} aria-label="Level ${i+1}, ${LEVELS[i].name}${lock?', locked':''}"><canvas></canvas><span class="num">${lock?LOCK:i+1}</span>${boss?'<span class="tag">BOSS</span>':''}<span class="nm">${LEVELS[i].name}</span><span class="st">${stars(st)}</span></button>`}
   $('lvList').innerHTML=h;requestAnimationFrame(()=>$('lvList').querySelectorAll('.lv').forEach(b=>{const r=b.getBoundingClientRect();paintLv(b.querySelector('canvas'),getLevel(+b.dataset.l),r.width||120,r.height||160)}))}
 function openMenu(){modePick=null;modeUI();const live=state==='aim'||state==='fly'||state==='clear';paused=true;tab=live?Math.floor(L/10):Math.floor((Math.min(save.un,LEVELS.length)-1)/10);if(live)menuWorld=Math.floor(L/10);grid();$('pauseBox').style.display=live?'block':'none';if(live)$('pauseTag').textContent=`Paused on ${LEVELS[L].name}`;
@@ -1833,7 +1837,7 @@ function countUp(el,to){const t0=performance.now(),d=900;(function f(n){const u=
 function showWin(){
   const pre=score,bonus=pearls*1000;score+=bonus;const st=pearls>=4?3:pearls>=1?2:1;
   save.cards=save.cards||{};const nc=drawCard(L%10===9),dup=!!save.cards[nc.id];save.cards[nc.id]=(save.cards[nc.id]||0)+1;save.bank=(save.bank||0)+(score+(dup?500:0))*MK;
-  const prevBest=save.best[L]||0;save.best[L]=Math.max(prevBest,score);save.stars[L]=Math.max(save.stars[L]||0,st);save.un=Math.max(save.un,Math.min(LEVELS.length,L+2));store();hud();
+  const prevBest=save.best[L]||0;save.best[L]=Math.max(prevBest,score);save.stars[L]=Math.max(save.stars[L]||0,st);save.un=realUn();store();hud();
   const next=L+1<LEVELS.length,newWorld=next&&(L+1)%10===0;
   $('resCard').innerHTML=`<h2>Threat contained</h2><p>${LEVELS[L].name} · Level ${L+1}</p><div class="stars">${stars(st)}</div>
     ${score>prevBest?'<div class="badge">New best budget</div>':''}<div class="stat" id="statNum">$0</div>
@@ -2104,7 +2108,7 @@ function preUI(){const lv=getLevel(preL),m=save.mode||0,th=WORLDS[lv.w],reds=lv.
   if(cl)sp.push(`${cl} cloaked threat${cl>1?'s':''}: hides as a white asset now and then.`);if(fk)sp.push(`${fk} fake patch${fk>1?'es':''}: looks green, but it is a trap.`);
   if(lv.w===5&&lv.k)sp.push('Insider: every 3 shots a white asset turns red.');
   $('preSpec').innerHTML=sp.join('<br>');$('preGo').textContent=`Play ${MODES[m][0]}`}
-function openPreview(i,noCh){const w0=Math.floor(i/10);if(!save.seenCh)save.seenCh={};
+function openPreview(i,noCh){if(!isUn(i))return;const w0=Math.floor(i/10);if(!save.seenCh)save.seenCh={};
   if(!noCh&&i%10===0&&!save.seenCh[w0]&&CHAP[w0]){const c=CHAP[w0];paused=true;
     $('resCard').innerHTML=`<div class="chap"><small>Chapter ${w0+1}</small><h2>${c[0]}</h2><p>${c[1]}</p><p class="kick">${c[2]}</p></div><button class="big" id="chOk">Continue</button>`;
     show('res');$('chOk').onclick=()=>{sfx.ui();save.seenCh[w0]=1;store();openPreview(i,1);preFrom='menu'};return}
@@ -2220,6 +2224,9 @@ $('volAll').value=Math.round((save.vol??1)*100);$('volAll').oninput=e=>{save.vol
 $('volSfx').value=Math.round((save.sfxv??1)*100);$('volSfx').oninput=e=>{save.sfxv=e.target.value/100;store();audio()};$('volSfx').onchange=()=>sfx.ui();
 $('privBtn').onclick=()=>{sfx.ui();ADS&&ADS.showPrivacy()};privTxt();
 /* ---------- debug mode: tap the title 5 times to switch it on or off ---------- */
+function realUn(){let n=1;while(n<LEVELS.length&&(save.stars[n-1]||0)>=1)n++;return n}
+function isUn(i){return (typeof DBG!=='undefined'&&DBG.on)||i<realUn()}
+save.un=realUn();
 const DBG={on:!!save.debug,inf:false,slow:1,aim:false,fps:false};
 const dbgAllowed=!(window.LANTERNFALL_ADS&&window.LANTERNFALL_ADS.allowDebug===false);
 {const st=document.createElement('style');st.textContent=`
@@ -2262,13 +2269,13 @@ $('dbg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     case 'cards':save.cards={};CARDS.forEach(c=>save.cards[c.id]=1);store();banner('All cards unlocked','#7dfcc0');break;
     case 'lives0':save.lives=0;save.lifeQ=[300000,300000,300000,300000,300000];save.lifeAt=Date.now()+300000;store();livesUI();break;
     case 'lives5':save.lives=5;save.lifeQ=[];save.lifeAt=0;store();livesUI();break;
-    case 'unlock':save.un=LEVELS.length;store();grid();banner('All levels open!','#7dfcc0');break;
+    case 'unlock':DBG.on=true;save.debug=1;store();grid();banner('All levels open!','#7dfcc0');break;
     case 'reset':save.un=1;save.best={};save.stars={};save.seen={};save.tut=0;save.pullTut=0;save.burstAt=0;save.lost={};save.lives=5;save.lifeQ=[];save.lifeAt=0;store();livesUI();grid();banner('Progress reset','#7dfcc0');break;
     case 'off':DBG.on=false;DBG.inf=false;DBG.slow=1;DBG.aim=false;DBG.fps=false;save.debug=0;store();break;
     case 'close':$('dbg').classList.remove('on');break}
   dbgUI()});
 {let n=0,t=0;document.querySelector('#menu h1').addEventListener('click',()=>{if(!dbgAllowed)return;const now=performance.now();n=now-t<600?n+1:1;t=now;
-  if(n>=5){n=0;DBG.on=!DBG.on;save.debug=DBG.on?1:0;if(DBG.on)save.un=LEVELS.length;store();sfx.power();grid();dbgUI();banner(DBG.on?'Debug mode on':'Debug mode off','#9fffb0')}})}
+  if(n>=5){n=0;DBG.on=!DBG.on;save.debug=DBG.on?1:0;store();sfx.power();grid();dbgUI();banner(DBG.on?'Debug mode on':'Debug mode off','#9fffb0')}})}
 let fpsN=0,fpsT=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!adOn&&!paused&&state!=='menu')openMenu()});
 
