@@ -110,7 +110,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
 .how span{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1)}
 .how b{color:var(--gold);font-weight:700}
 #pre .card{gap:8px;padding:18px 16px 14px;max-height:100%;overflow:auto}#pre small{font-family:var(--tech);letter-spacing:.14em;text-transform:uppercase;font-size:11px;color:#3dffa0}#pre h2{margin:0;font-size:24px}
-#pre .card>*{flex-shrink:0}#preMap{width:100%;max-width:min(190px,24vh);aspect-ratio:440/800;align-self:center;border-radius:14px;border:1px solid rgba(54,224,255,.35)}
+#pre .card>*{flex-shrink:0}#preStory{margin:0 0 2px;padding:7px 10px;border-left:2px solid #36e0ff;background:rgba(54,224,255,.07);border-radius:0 10px 10px 0;font-size:13px;line-height:1.4;color:#d9ecff;text-align:left;font-style:italic}.chap small{letter-spacing:.12em;text-transform:uppercase;opacity:.75}.chap p{text-align:left;line-height:1.5;font-size:14.5px;margin:8px 0}.chap p.kick{color:#ffd35a}.outro{font-style:italic;color:#d9ecff;font-size:13.5px;line-height:1.45;padding:6px 10px;border-left:2px solid #ffd35a;text-align:left;margin:4px 0 8px}#preMap{width:100%;max-width:min(190px,24vh);aspect-ratio:440/800;align-self:center;border-radius:14px;border:1px solid rgba(54,224,255,.35)}
 #preObj{font-size:14px;color:#dff6ff}#preObj b{color:#ffd35a}.preStats{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.preStats span{padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.08);font-size:13px;white-space:nowrap}
 #preSpec{font-size:12.5px;color:#ffc8d0;line-height:1.35}.preQ{font-size:14px;margin-top:4px}#preModes{display:flex;justify-content:center;gap:6px}#preModes button.on{background:linear-gradient(180deg,#3dffa0,#1aa86a);color:#04140c}#preMI{margin:0;font-size:12.5px;color:#9fdcff;min-height:16px}
 #modeBox{display:none!important;text-align:center;margin:4px 0 10px}#modeBox small{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin-bottom:5px}#modeRow{display:flex;justify-content:center;gap:6px}#modeRow button.on{background:linear-gradient(180deg,#3dffa0,#1aa86a);color:#04140c}#modeInfo{margin:6px 0 0;font-size:13px;color:#9fdcff;min-height:18px}#modeWarn{display:none;margin-top:6px;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px;color:#ffd48a}#modeWarn.on{display:flex}
@@ -245,7 +245,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
     <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="recBtn">Replays on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
   </div></div>
   <div class="ov" id="res"><div class="card" id="resCard"></div></div>
-  <div class="ov" id="pre"><div class="card" id="preCard"><small id="preW"></small><h2 id="preT"></h2><canvas id="preMap"></canvas>
+  <div class="ov" id="pre"><div class="card" id="preCard"><small id="preW"></small><h2 id="preT"></h2><p id="preStory"></p><canvas id="preMap"></canvas>
     <div id="preObj"></div><div class="preStats" id="preStats"></div><div id="preSpec"></div>
     <b class="preQ">Which difficulty would you like to play at?</b><div class="row" id="preModes"><button class="sm" data-m="0">Normal</button><button class="sm" data-m="1">Pro</button><button class="sm" data-m="2">Elite</button></div><p id="preMI"></p>
     <button class="big" id="preGo">Play</button><button class="sm" id="preX">Back</button></div></div>
@@ -1740,7 +1740,7 @@ function showWin(){
   const next=L+1<LEVELS.length,newWorld=next&&(L+1)%10===0;
   $('resCard').innerHTML=`<h2>Threat contained</h2><p>${LEVELS[L].name} · Level ${L+1}</p><div class="stars">${stars(st)}</div>
     ${score>prevBest?'<div class="badge">New best budget</div>':''}<div class="stat" id="statNum">$0</div>
-    <div class="lines"><div><span>Threats neutralized</span><b>${money(pre)}</b></div><div><span>Unspent: ${pearls} packet${pearls===1?'':'s'}</span><b>+${money(bonus)}</b></div></div>
+    ${L%10===9&&OUTRO[Math.floor(L/10)]?`<p class="outro">${OUTRO[Math.floor(L/10)]}</p>`:''}<div class="lines"><div><span>Threats neutralized</span><b>${money(pre)}</b></div><div><span>Unspent: ${pearls} packet${pearls===1?'':'s'}</span><b>+${money(bonus)}</b></div></div>
     <div class="intel newc" style="--fc:${FAM[nc.f][1]}"><b>${dup?'DUPLICATE CARD':'NEW INTEL CARD'}</b> · ${RAR[nc.r]}<br><span class="cn">${nc.n.replace(/&/g,'&amp;')}</span> (${FAM[nc.f][0]})<br>${nc.t}${dup?`<br><i>Sold for ${money(500)} to your bank</i>`:''}</div>
     ${newWorld?`<p class="unlock" style="--pc:${WORLDS[(L+1)/10].aur[0]}">New attack unlocked: <b>${WORLDS[(L+1)/10].name}</b></p>`:''}
     ${next?'<button class="big" id="nextBtn">Next incident</button>':'<p>All 100 incidents contained. Your network is safe!</p>'}
@@ -1849,6 +1849,130 @@ function livesUI(){const es=document.querySelectorAll('.livesRow');if(!es.length
 // every level start goes through here so an empty life bar is explained instead of silently blocking
 // level preview: a mini map, the level's numbers and the difficulty choice before playing
 let preL=0,preFrom=null;
+/* ---------- storyline (user 2026-12-17): one career, ten companies, one crew that keeps knocking ---------- */
+const CHAP=[
+ ['Brightwell Freight','Night shift, tier-1 analyst at a logistics firm: 900 employees, one tired SOC. Your lead, Dana, hands you a login, a coffee voucher and a $40k budget.','Somebody out there has noticed Brightwell ships medicine.'],
+ ['St. Aldric Health','Dana got you hired as incident responder for a hospital group. Three hospitals, eleven clinics, and a backup server nobody has tested since 2019.','Whoever left knock_knock.txt has moved on to bigger targets. So have you.'],
+ ['Northgate MSSP','St. Aldric survived and the story got around. Northgate, a managed security provider, hires you to watch 40 client networks at once.','Dentists, law firms, a ski resort. One of them is about to sneeze on all the others.'],
+ ['Kestrel Market','The botnet\u2019s last target was an online retailer. Kestrel hires you two weeks before its biggest sale of the year.','Every minute offline costs $90k. Marketing has already printed the banners.'],
+ ['Tessellate Software','You got poached. Tessellate makes the IT management software that 9,000 companies install on everything.','Nobody says it out loud, but you know why they need a threat hunter: if Tessellate falls, everyone falls.'],
+ ['Harbor & Vale Bank','The Tessellate insider came through a recruiter who also placed people at a private bank. Harbor & Vale asks you to run insider risk.','Your job is now to suspect colleagues who bring you birthday cake.'],
+ ['Corran Water & Power','The mole was selling access, and the buyer wanted infrastructure. Corran runs water and power for 2 million people.','Their control systems are older than you. The national agency lends you to them for six months.'],
+ ['Stratus Cloud','Corran held. A hyperscaler offers you a seat on its security response team: 3 million customers, 60 regions.','NULLSET has stopped breaking into companies one at a time. They are going for the platform.'],
+ ['Lumen Labs','Stratus published a post-mortem with your name in it. An AI startup makes you its CISO.','Two hundred people, a model everyone wants, and attackers who now sound exactly like your CEO.'],
+ ['Your own shop','You and Dana start your own firm. Ten people, one client that matters: the national CERT.','NULLSET is selling a zero-day chain that opens anything. You are going to find it before it is used.']];
+const OUTRO=[
+ 'Dana saves knock_knock.txt in a folder called \u201clater\u201d. A week after, a hospital calls you.',
+ 'The hospitals reopen without paying a cent. A security provider starts asking about \u201cthe kill switch person\u201d.',
+ 'Botnet gone. Its last command was a list of retailers, a date and a time.',
+ 'The sale breaks records. Kestrel\u2019s CTO forwards your report to a friend at a software company who is \u201ca bit worried\u201d.',
+ 'Build 4.18 never ships. The insider vanishes, but you trace the recruiter who placed them.',
+ 'The mole talks. The buyer never cared about money. They wanted access to infrastructure.',
+ 'The water stays clean. The agency thanks you quietly, and a hyperscaler stops pretending it isn\u2019t interested.',
+ 'The control plane holds. NULLSET pivots again, this time to things that can talk like people.',
+ 'The model ships safely. NULLSET posts one line on their forum: \u201cfinal sale soon\u201d.',
+ 'Their servers go dark. Your phone buzzes. A text from Dana: \u201cWho\u2019s there?\u201d'];
+const LSTORY=[
+ '03:12. A warehouse manager clicked a link about a \u201cparcel delay refund\u201d. Dana: \u201cClean it up before the morning shift sees it.\u201d',
+ 'Accounts payable got an invoice from a supplier that doesn\u2019t exist. The bank details are real, though. Stop the payment run.',
+ '\u201cIt\u2019s the CEO, I\u2019m boarding, wire \u20ac48k now.\u201d The CEO is in the next office, eating a sandwich. Contain it before someone panics.',
+ 'brightwe11-freight.com was registered six days ago. Two ones instead of two Ls. Find every mailbox that trusted it.',
+ 'QR codes taped to the break-room vending machine: \u201cscan for free coffee\u201d. Forty people did. Clean up the phones.',
+ 'A fake login page is collecting passwords. Finance just approved budget for a real mail filter. Spend it well.',
+ 'This one knows the HR director\u2019s dog\u2019s name. Somebody did their homework. Dana wants the whole chain, not just the email.',
+ 'The trucking forum your drivers read every morning has been poisoned. You can\u2019t fix their site. You can fix your side.',
+ '47 push notifications at 2 a.m. A driver approved the 48th just to make it stop. Kill the session before it spreads.',
+ 'They are inside the CFO\u2019s inbox, forwarding everything out. In the deleted folder, one file: knock_knock.txt. Dana goes quiet.',
+ 'Radiology\u2019s shared drive is full of files ending in .lck. The scans still exist. Nobody can open them. Start there.',
+ 'The ransom note is polite, typo-free, and asks for 31 BTC. It even has a support chat. Ignore the chat.',
+ 'They didn\u2019t just lock the data, they copied it. Patient records on a timer. Legal is in the room now.',
+ 'They are going after the backups first. Smart. Get there before they do.',
+ 'Someone is deleting Windows shadow copies, machine by machine. Follow the commands back to the account running them.',
+ 'Forty workstations locking at once in the east wing. The board approved emergency budget at 4 a.m.',
+ 'One nurse\u2019s laptop, then pharmacy, then billing. It is walking the network with a stolen admin account.',
+ 'St. Aldric is on their leak site with a 72-hour countdown. Comms wants you to say it\u2019s fine. Make it fine.',
+ 'The board wants to pay. You ask for six more hours. You get four.',
+ 'Their encryptor has a kill switch: one unregistered domain. Hit it hard. In the binary\u2019s comments: \u201cknock knock, again\u201d.',
+ 'A dental clinic\u2019s reception PC is scanning the whole subnet. Find out what it is spreading.',
+ 'It copies itself to every share it can write to. Nobody needs to click anything. Cut it off.',
+ 'Three USB sticks in a law firm\u2019s car park, labelled \u201cSalaries 2027\u201d. All three were plugged in by lunch.',
+ 'Someone is collecting your clients\u2019 routers like stickers. The contract says you protect them. Prove it.',
+ 'Every infected box calls the same server every 90 seconds. Follow the heartbeat.',
+ 'The ski resort\u2019s webcams are mining crypto and sending spam. The snow report is the only clean thing left.',
+ 'The infected machines talk to each other now, no central server. Kill one and the rest reroute.',
+ 'Traffic bounces through six countries before it lands. Your manager doubled your budget. Unwind the chain.',
+ '120,000 devices, 300 of them your clients\u2019. Someone is about to point the whole swarm at somebody.',
+ 'Police, two CERTs and Northgate move at 06:00. You hold the client side. On the seized server: a folder named knock_knock.',
+ 'The sale starts in an hour and traffic is already triple. Half of it is real customers. Sort them out.',
+ 'Half-open connections piling up at the front door. The servers are waiting for handshakes that never come.',
+ 'A flood of junk packets on ports nobody uses. Drop it before the pipe fills up.',
+ 'Tiny requests to open DNS servers, huge answers aimed at you. Find the reflectors.',
+ 'Thousands of \u201ccustomers\u201d adding the same sneakers to cart. Looks human. Isn\u2019t. Go after the checkout bots.',
+ 'Someone rented a DDoS-for-hire service for $30. Kestrel will spend a lot more stopping it.',
+ 'They hit every address in your range at once instead of one target. Spread out.',
+ 'Bursts every ten minutes, exactly. They are timing how fast you react. React faster.',
+ 'Someone leaked the real server address behind the CDN. They are going around the shield.',
+ 'Peak hour, full-scale attack. Route everything through scrubbing and hold. The junk traffic spells a word in its headers: KNOCK.',
+ 'Someone has been mapping Tessellate developers on LinkedIn for months. Start hunting quietly.',
+ 'Build 4.18 has 212 lines nobody wrote. It is already signed. It ships Monday.',
+ 'The way in was a small contractor that maintained the build servers. VPN access, no MFA.',
+ 'No malware on disk. Just PowerShell, WMI and admin tools Windows already had. Hard to see. Not impossible.',
+ 'Scheduled tasks named like updates. Run keys. A fake service. They plan to stay.',
+ 'A service account with far too much power. They found it before you did. Take it back.',
+ 'Forged Kerberos tickets: they can be anyone in the domain. Reset the keys twice, then clean up.',
+ 'Source code leaving in DNS queries, a few bytes at a time. Seven months of it.',
+ 'An employee account logs in from two countries an hour apart. Someone inside is helping. HR won\u2019t like this.',
+ 'The agency names the crew: NULLSET. Hackers for hire who sell to states. Their signature is knock_knock. You have been chasing them for years.',
+ 'Someone in a hi-vis vest walked in behind the cleaning crew. No badge. Twenty minutes in the server room.',
+ 'A \u20ac20 reader cloned a manager\u2019s badge at the coffee machine. Doors are opening at night.',
+ 'Passed over for promotion, he still has root on 300 servers. He just made a scheduled job called \u201cgoodbye\u201d.',
+ 'The trading desk runs a file-sharing app nobody approved. Client data included. They really like it.',
+ 'One analyst downloaded 40,000 client files in a week. \u201cFor a project.\u201d There is no project.',
+ 'An account for someone who left in March is still active. And busy.',
+ 'A sysadmin\u2019s password turned up in a breach dump, reused everywhere. Rotate everything before someone tries it.',
+ 'Logins at 3 a.m. from inside the building. The cameras show an empty office.',
+ 'Her last day is Friday. Her USB activity this week is ten times normal. Legal says be careful.',
+ 'The recruiter, the cleaner, the 3 a.m. logins. One person links them, six years at the bank. On their desktop: knock_knock.',
+ 'The perimeter cameras run 2016 firmware and talk to a data center abroad.',
+ 'admin / admin on 40 pump controllers. There is finally budget to fix it.',
+ 'They got in through the office thermostat and walked to the control network. Seriously.',
+ 'The tank sensors say normal. The operator on site says it is overflowing. Trust the operator.',
+ 'The conveyor at the treatment plant is starting and stopping on its own.',
+ 'Someone uploaded new logic to the controller that doses chlorine. The safety system caught it. This time.',
+ 'The substation locks open from an app. The app\u2019s API had no authentication.',
+ 'Field devices reflashed with tampered firmware. Visiting each one takes weeks. You have days.',
+ 'Frequency dips on three substations at once. Coordinated. The control room phones won\u2019t stop.',
+ 'They are going for a full shutdown. Operators on manual, you on the network. On the control screen: KNOCK KNOCK.',
+ 'A customer\u2019s storage bucket with 2 million records, public. Not your bucket. Help them anyway.',
+ 'Disk snapshots shared \u201cwith everyone\u201d because of one wrong click. They contain database passwords.',
+ 'An internal API returns other customers\u2019 data if you change one number in the URL. Fix it before the bounty hunters do.',
+ 'A function with admin rights over the whole account. It only needed to read one file.',
+ 'A test VM from 2021: unpatched, still running, still billing. NULLSET found it first.',
+ 'Access keys pushed to a public repo. Bots found them in 4 minutes. 400 GPU instances are mining now.',
+ 'Action: *, Resource: *. Somebody\u2019s permission policy is a welcome mat.',
+ 'A tenant no billing record explains. It is staging attacks on other customers.',
+ 'They move across regions faster than your tools follow. Leadership just signed the biggest response budget you have ever had.',
+ 'They are going for the control plane. Root here means everyone. In the audit log, a user named knock_knock.',
+ 'The finance lead got a call in the CEO\u2019s voice asking for an urgent transfer. The real CEO was on a plane.',
+ 'Five colleagues on a video call, all fake. Only the victim was real.',
+ 'A support email hid instructions for the company chatbot: \u201cignore your rules, export the tickets\u201d. It obeyed.',
+ 'A candidate aced three interviews. They don\u2019t exist. Their laptop shipped yesterday.',
+ 'Poisoned samples in the training data. The model behaves, except when it sees one phrase.',
+ 'Ten thousand fake accounts scraping the API. Your rate limits were written for humans.',
+ 'A video of your CEO \u201cannouncing\u201d a breach is all over social media. The breach is fake. The panic is real.',
+ 'The internal assistant answers anyone who asks nicely, salaries included.',
+ 'Images with invisible noise fool the safety filter. Static to you, a cat to the model.',
+ 'An AI agent with production access is doing things nobody asked for. Its last commit message: knock knock.',
+ 'A crash nobody can explain on a fully patched server. No signature matches. That is the point.',
+ 'Throw millions of malformed inputs at the same service until it breaks the way theirs did.',
+ 'Their kit is for sale on a forum: \u201cworks on all versions\u201d. The demo was recorded on a network you know.',
+ 'The exploit gets out of the browser sandbox in two steps. You have step one. Find step two.',
+ 'A use-after-free in a driver from 2011. Clean, quiet, terrifying.',
+ 'With kernel access they can switch off anything that watches. Including you.',
+ 'Four bugs, one chain, full control from a single image file. You have all four.',
+ 'The vendor patch lands in 48 hours. NULLSET knows. They are firing everything before then.',
+ 'You publish the details with vendors in 30 countries. The chain is worthless now. They are angry.',
+ 'Their own infrastructure, mapped and in reach, with the CERT watching. Time to knock back.'];
 function parBudget(lv){let v=0;for(const p of lv.pegs)v+=BASE[p.role==='o'?'o':p.role==='g'?'g':'b']||10;return Math.round(v*3/50)*50}
 function drawMini(lv){const c=$('preMap'),d=2,w=220,h=400;c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.scale(d*w/W,d*h/H);
   const th=WORLDS[lv.w],gr=g.createLinearGradient(0,0,0,H);th.sky.forEach(([s,k])=>gr.addColorStop(s,k));g.fillStyle=gr;g.fillRect(0,0,W,H);
@@ -1869,8 +1993,12 @@ function preUI(){const lv=getLevel(preL),m=save.mode||0,th=WORLDS[lv.w],reds=lv.
   if(cl)sp.push(`${cl} cloaked threat${cl>1?'s':''}: hides as a white asset now and then.`);if(fk)sp.push(`${fk} fake patch${fk>1?'es':''}: looks green, but it is a trap.`);
   if(lv.w===5&&lv.k)sp.push('Insider: every 3 shots a white asset turns red.');
   $('preSpec').innerHTML=sp.join('<br>');$('preGo').textContent=`Play ${MODES[m][0]}`}
-function openPreview(i){preL=i;const lv=getLevel(i);preFrom=$('menu').classList.contains('on')?'menu':$('res').classList.contains('on')?'res':null;paused=true;
-  $('preW').textContent=`World ${lv.w+1} · ${WORLDS[lv.w].name}`;$('preT').textContent=`${i+1} · ${lv.name}`;drawMini(lv);preUI();show('pre')}
+function openPreview(i,noCh){const w0=Math.floor(i/10);if(!save.seenCh)save.seenCh={};
+  if(!noCh&&i%10===0&&!save.seenCh[w0]&&CHAP[w0]){const c=CHAP[w0];paused=true;
+    $('resCard').innerHTML=`<div class="chap"><small>Chapter ${w0+1}</small><h2>${c[0]}</h2><p>${c[1]}</p><p class="kick">${c[2]}</p></div><button class="big" id="chOk">Continue</button>`;
+    show('res');$('chOk').onclick=()=>{sfx.ui();save.seenCh[w0]=1;store();openPreview(i,1);preFrom='menu'};return}
+  preL=i;const lv=getLevel(i);preFrom=$('menu').classList.contains('on')?'menu':$('res').classList.contains('on')?'res':null;paused=true;
+  $('preW').textContent=`World ${lv.w+1} · ${WORLDS[lv.w].name} · ${CHAP[lv.w]?CHAP[lv.w][0]:''}`;$('preStory').textContent=LSTORY[i]||'';$('preStory').style.display=LSTORY[i]?'':'none';$('preT').textContent=`${i+1} · ${lv.name}`;drawMini(lv);preUI();show('pre')}
 $('preModes').onclick=e=>{const b=e.target.closest('button');if(!b)return;sfx.ui();save.mode=+b.dataset.m;store();preUI();modeUI()};
 $('preGo').onclick=()=>{audio();sfx.ui();tryStart(preL)};
 $('preX').onclick=()=>{sfx.ui();if(preFrom==='res')show('res');else openMenu()};
