@@ -254,6 +254,12 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 .lv canvas{filter:blur(2.5px) brightness(.72) saturate(1.1);transform:scale(1.08)}
 .lv .st{bottom:5px!important;transform:none!important;display:flex;justify-content:center}.lv .st svg{width:17px!important;height:17px!important;fill:rgba(255,255,255,.28)!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}.lv .st svg.f{fill:var(--gold)!important;filter:drop-shadow(0 0 4px rgba(255,211,90,.7))!important}
 .lv .nm{font-size:11.5px!important;font-weight:600;bottom:25px!important;text-shadow:0 1px 3px #000}
+
+/* flat home screen with a slow bouncing packet (user 2026-12-17) */
+#menu.home{background:radial-gradient(120% 70% at 50% 30%,rgba(20,60,110,.92),rgba(4,10,26,.97) 70%)}
+#menu.home .card{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;min-height:100%;justify-content:center;animation:none;position:relative;z-index:1}
+#menu.home h1{font-size:clamp(56px,17vw,84px)}
+#dvd{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;display:none}#menu.home #dvd{display:block}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -277,7 +283,7 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
   <div id="exp" aria-live="polite"><div class="ec"><small>NEW</small><b id="expT"></b><p id="expX"></p><i>Tap anywhere to continue</i></div></div>
   <div id="hint"><b>Drag</b> anywhere to aim · <b>Tap</b> to fire</div>
   <button class="glass" id="burstBtn" aria-label="Burst mode: rapid fire for 8 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5L4 13.5h6.2L9 22.5l10-12.5h-6.4z"/></svg><span id="burstTxt">BURST</span></button>
-  <div class="ov on" id="menu"><div class="card">
+  <div class="ov on home" id="menu"><canvas id="dvd"></canvas><div class="card">
     <button id="homeBtn" aria-label="Home"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg></button><button id="gearBtn" aria-label="Options"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
     <div class="mv on" id="vHome">
     <h1>Cyber Drop</h1>
@@ -1802,7 +1808,7 @@ function worldImg(i){if(!WIMG[i]){const w=420,h=130,c=document.createElement('ca
   [1,4,7].forEach((k,j)=>{paintLv(t,getLevel(i*10+k),84,h-16);g.save();g.setTransform(1,0,0,1,0,0);const x=(w-3*92+j*92)*d,y=8*d;g.globalAlpha=.95;g.drawImage(t,x,y,84*d,(h-16)*d);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=d;g.strokeRect(x,y,84*d,(h-16)*d);g.restore()});
   const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const og=o.getContext('2d');og.filter='blur('+Math.round(4*d)+'px) brightness(.8)';og.drawImage(c,-8*d,-8*d,c.width+16*d,c.height+16*d);
   WIMG[i]=o.toDataURL('image/jpeg',.82)}return WIMG[i]}
-function mview(v){$('homeBtn').style.display=v==='vHome'?'none':'';['vHome','vWorlds','vWorld','vOpt'].forEach(id=>$(id).classList.toggle('on',id===v));$('gearBtn').style.display=v==='vOpt'?'none':'';const c=$('menu').querySelector('.card');if(c)c.scrollTop=0;$('menu').scrollTop=0}
+function mview(v){$('menu').classList.toggle('home',v==='vHome');$('homeBtn').style.display=v==='vHome'?'none':'';['vHome','vWorlds','vWorld','vOpt'].forEach(id=>$(id).classList.toggle('on',id===v));$('gearBtn').style.display=v==='vOpt'?'none':'';const c=$('menu').querySelector('.card');if(c)c.scrollTop=0;$('menu').scrollTop=0}
 function grid(){
   const tot=w=>{let s=0;for(let i=w*10;i<w*10+10;i++)s+=save.stars[i]||0;return s};
   $('wTabs').innerHTML=WORLDS.map((w,i)=>{const lock=i*10+1>save.un,t=tot(i),done=Math.max(0,Math.min(10,save.un-1-i*10));
@@ -1897,6 +1903,19 @@ function introThreats(){if(DBG.noIntro)return;const list=newThreats();if(!save.s
   if(pw){const d=WD.pdesc||WD.intro.replace(/^Green patch: /,'');$('resCard').innerHTML=`<h2>World ${LV.w+1}: ${WD.name}</h2>${thrHTML([{s:'g',n:'Your tool: '+WD.label,t:'Hit a green patch to arm it. '+d[0].toUpperCase()+d.slice(1)}].concat(list.length?[]:[]))}${list.length?'<p style="margin:2px 0 4px;opacity:.8">New threats in this world</p>'+thrHTML(list):''}<button class="big" id="thrOk">Let's go</button>`;show('res');$('thrOk').onclick=()=>{sfx.ui();show(null);paused=false};return}
   $('resCard').innerHTML=`<h2>${save.tut?'New threat':'Know your network'}</h2>${thrHTML(list)}<button class="big" id="thrOk">Got it</button>`;show('res');
   $('thrOk').onclick=()=>{sfx.ui();show(null);paused=false}}
+// DVD-style packet drifting across the home screen, bouncing off every edge
+const DVD={x:60,y:140,vx:46,vy:34,t:0,tr:[],last:0,hue:0};
+function dvdLoop(n){requestAnimationFrame(dvdLoop);const m=$('menu');if(!m.classList.contains('on')||!m.classList.contains('home')){DVD.last=n;return}
+  const c=$('dvd'),w=c.clientWidth,h=c.clientHeight,d=Math.min(2,devicePixelRatio||1);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+  const dt=Math.min(.05,(n-(DVD.last||n))/1000);DVD.last=n;const r=7;DVD.x+=DVD.vx*dt;DVD.y+=DVD.vy*dt;let hit=0;
+  if(DVD.x<r){DVD.x=r;DVD.vx=Math.abs(DVD.vx);hit=1}if(DVD.x>w-r){DVD.x=w-r;DVD.vx=-Math.abs(DVD.vx);hit=1}
+  if(DVD.y<r){DVD.y=r;DVD.vy=Math.abs(DVD.vy);hit=1}if(DVD.y>h-r){DVD.y=h-r;DVD.vy=-Math.abs(DVD.vy);hit=1}
+  if(hit){DVD.hue=(DVD.hue+1)%4;DVD.flash=1}DVD.flash=Math.max(0,(DVD.flash||0)-dt*2.5);
+  DVD.tr.push(DVD.x,DVD.y);if(DVD.tr.length>60)DVD.tr.splice(0,2);
+  const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);const col=['#7df3ff','#3dffa0','#ffd35a','#ff6b8a'][DVD.hue];
+  for(let i=2;i<DVD.tr.length;i+=2){g.globalAlpha=i/DVD.tr.length*.35;g.strokeStyle=col;g.lineWidth=2;g.beginPath();g.moveTo(DVD.tr[i-2],DVD.tr[i-1]);g.lineTo(DVD.tr[i],DVD.tr[i+1]);g.stroke()}
+  g.globalAlpha=1;g.shadowColor=col;g.shadowBlur=14+DVD.flash*20;g.fillStyle=col;g.beginPath();g.arc(DVD.x,DVD.y,r,0,7);g.fill();g.shadowBlur=0;g.fillStyle='rgba(255,255,255,.8)';g.beginPath();g.arc(DVD.x-2,DVD.y-2.5,2.4,0,7);g.fill()}
+requestAnimationFrame(dvdLoop);
 function openShop(){$('resCard').innerHTML=`<h2>Shop</h2><p>Extra packets, powers and lives. Coming soon.</p><div class="shopL"><div><b>+3 packets</b><span>Soon</span></div><div><b>+1 power charge</b><span>Soon</span></div><div><b>+1 life</b><span>Soon</span></div><div><b>Full lives refill</b><span>Soon</span></div></div><button class="big alt" id="shBack">Back</button>`;show('res');$('shBack').onclick=()=>{sfx.ui();openMenu()}}
 function openGuide(){$('resCard').innerHTML=`<h2>Threat guide</h2>${thrHTML(THREATS)}<button class="big alt" id="gBack">Back</button>`;show('res');$('gBack').onclick=()=>{sfx.ui();openMenu()}}
 /* ---------- first-time explainers: the game slows almost to a stop, a card explains, a tap anywhere continues ---------- */
