@@ -260,7 +260,12 @@ const cv=$('cv'),ctx=cv.getContext('2d');
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 // budget: internal score units x100 = dollars ($1k per asset, $10k per malware)
-const money=n=>{const d=Math.round(n)*100;return d>=1e6?'$'+(d/1e6).toFixed(d>=1e8?0:d>=1e7?1:2)+'M':d>=1e4?'$'+fmt(d/1e3)+'k':d>=1e3?'$'+(d/1e3).toFixed(1).replace(/\.0$/,'')+'k':'$'+fmt(d)};
+// level pay scale (user 2026-12-17): world 1 pays tens of thousands, climbing to millions only in the last world
+const WPAY=[40e3,105e3,170e3,260e3,380e3,500e3,620e3,750e3,880e3,1.5e6],KC={};
+function lvTarget(i){const w=Math.floor(i/10),k=i%10,j=1+((i*7919)%13)/13*.3-.15;return WPAY[w]*(.8+k*.05)*j}
+function lvK(i){if(KC[i]==null){const p=parBudget(getLevel(i))||1;KC[i]=lvTarget(i)/(p*100)}return KC[i]}
+let MK=1;
+const money=(n,k=MK)=>{const d=Math.round(n*100*k);return d>=1e6?'$'+(d/1e6).toFixed(d>=1e8?0:d>=1e7?1:2)+'M':d>=1e4?'$'+fmt(d/1e3)+'k':d>=1e3?'$'+(d/1e3).toFixed(1).replace(/\.0$/,'')+'k':'$'+fmt(d)};
 let dpr=1,sc=1,ox=0,oy=0,cw=0,ch=0,bg=null,AT=0;
 
 /* ---------- save (own key, separate from Lanternfall) ---------- */
@@ -1276,7 +1281,7 @@ let armed=false,splitOn=false,lastLight=0,floor=null,energy=0,suck=null,fx=[],hy
 let duel=null,lifeClock=0,hms=[],burstT=0,burstUsed=false,shotN=0;
 const BURST_S=8,BURST_CD=5*60*1000;
 
-function startLevel(i,dl){
+function startLevel(i,dl){MK=lvK(i);if(!save.bank2){save.bank=(save.bank||0)*.01;save.bank2=1}
   if(EXP){EXP=null;$('exp').classList.remove('on')}EXQ.length=0;
   duel=null;L=i;LV=getLevel(i);WD=Object.assign({},WORLDS[LV.w]);
   const hi=handInfo();
@@ -1730,7 +1735,7 @@ function openMenu(){modePick=null;modeUI();const live=state==='aim'||state==='fl
 function countUp(el,to){const t0=performance.now(),d=900;(function f(n){const u=Math.min(1,(n-t0)/d);el.textContent=money(to*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f)})(t0)}
 function showWin(){
   const pre=score,bonus=pearls*1000;score+=bonus;const st=pearls>=4?3:pearls>=1?2:1;
-  save.cards=save.cards||{};const nc=drawCard(L%10===9),dup=!!save.cards[nc.id];save.cards[nc.id]=(save.cards[nc.id]||0)+1;save.bank=(save.bank||0)+score+(dup?500:0);
+  save.cards=save.cards||{};const nc=drawCard(L%10===9),dup=!!save.cards[nc.id];save.cards[nc.id]=(save.cards[nc.id]||0)+1;save.bank=(save.bank||0)+(score+(dup?500:0))*MK;
   const prevBest=save.best[L]||0;save.best[L]=Math.max(prevBest,score);save.stars[L]=Math.max(save.stars[L]||0,st);save.un=Math.max(save.un,Math.min(LEVELS.length,L+2));store();hud();
   const next=L+1<LEVELS.length,newWorld=next&&(L+1)%10===0;
   $('resCard').innerHTML=`<h2>Threat contained</h2><p>${LEVELS[L].name} · Level ${L+1}</p><div class="stars">${stars(st)}</div>
@@ -1817,7 +1822,7 @@ function cardHTML(c,extra=''){return `<div class="card2 r-${c.r}" style="--fc:${
 let cardSel=-1;
 function openCards(){sfx.ui();const own=save.cards||{},hi=handInfo(),n=Object.keys(own).length;
   const sel=cardSel>=0?CARDS[cardSel]:null,inHand=sel&&(save.hand||[]).includes(sel.id);
-  $('resCard').innerHTML=`<h2>Intel cards</h2><p>${n}/${CARDS.length} collected · Budget bank ${money(save.bank||0)}</p>
+  $('resCard').innerHTML=`<h2>Intel cards</h2><p>${n}/${CARDS.length} collected · Budget bank ${money(save.bank||0,1)}</p>
    <div class="hand">${[0,1,2].map(i=>{const id=(save.hand||[])[i];return id!=null?cardHTML(CARDS[id],` data-c="${id}"`):'<div class="card2 empty">Empty slot</div>'}).join('')}</div>
    <p class="combo">${hi.combo?`Combo: <b>${FAM[hi.combo][0]} Mk II</b> becomes your patch tool on every level`:'Hold 3 cards of one family for a Mk II combo. Each card boosts its tool.'}</p>
    ${sel?`<div class="intel" style="--fc:${FAM[sel.f][1]}"><b>${sel.n.replace(/&/g,'&amp;')}</b> · ${FAM[sel.f][0]} · ${RAR[sel.r]}<br>${sel.t}</div>
@@ -1856,7 +1861,7 @@ function drawMini(lv){const c=$('preMap'),d=2,w=220,h=400;c.width=w*d;c.height=h
 function preUI(){const lv=getLevel(preL),m=save.mode||0,th=WORLDS[lv.w],reds=lv.pegs.filter(p=>p.role==='o').length,gr=lv.pegs.filter(p=>p.role==='g').length+(m===1?1:0);
   document.querySelectorAll('#preModes button').forEach(b=>b.classList.toggle('on',+b.dataset.m===m));$('preMI').textContent=MODES[m][1];
   const tool=lv.w<5?th.label:th.label,par=parBudget(lv)*(m===2?1.5:m===1?1.2:1),best=save.best[preL]||0,st=save.stars[preL]||0;
-  $('preObj').innerHTML=`Objective: clear all <b>${reds}</b> red threats<br>Target budget: <b>${money(par)}</b>${best?` · Your best: ${money(best)} ${'★'.repeat(st)}`:''}`;
+  $('preObj').innerHTML=`Objective: clear all <b>${reds}</b> red threats<br>Target budget: <b>${money(par,lvK(preL))}</b>${best?` · Your best: ${money(best,lvK(preL))} ${'★'.repeat(st)}`:''}`;
   $('preStats').innerHTML=`<span>🔵 ${lv.pearls+(m===1?3:0)} packets</span><span>🟢 ${gr} patches: ${tool}</span><span>🔴 ${reds} threats</span>`+(lv.k>=6&&lv.k<9?'<span>↔ moving rows</span>':'')+(lv.k===9?'<span>👑 boss</span>':'');
   const sp=[],cnt=f=>lv.pegs.filter(f).length,a=cnt(p=>p.hp>1&&!p.boss),wo=cnt(p=>p.worm),cl=cnt(p=>p.cloak),fk=cnt(p=>p.role==='f');
   if(lv.k===9)sp.push('Boss: an armored core behind a rotating guard ring. Hit it several times.');
