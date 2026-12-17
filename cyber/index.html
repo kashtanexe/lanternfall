@@ -204,6 +204,30 @@ p{margin:0;opacity:.82;font-size:15.5px}
 .lifeMsg{font-size:14.5px}.lifeMsg b,#resCard p b{color:var(--aqua)}
 .intel{font-size:14px;text-align:left;padding:10px 14px;border-radius:13px;background:rgba(54,224,255,.08);border:1px solid rgba(54,224,255,.22)}
 .intel b{font-family:var(--tech);color:var(--fc,var(--aqua));letter-spacing:.06em}
+
+/* menu views (user 2026-12-17): home with world cards, world screen with level cards, options behind a gear */
+#menu .card{position:relative}.mv{display:none;flex-direction:column;gap:12px}.mv.on{display:flex}
+#gearBtn{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#dff6ff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);z-index:2}#gearBtn:active{transform:scale(.92)}
+.vbar{display:flex;align-items:center;gap:10px;min-height:42px;padding-right:48px}.vbar b{font-family:var(--tech);font-size:18px;letter-spacing:.06em;text-transform:uppercase}.back{padding:8px 14px}
+.secT{margin:6px 0 -4px;text-align:left;font-family:var(--tech);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#3dffa0}
+#wTabs{display:flex!important;flex-direction:column;gap:10px}
+.wcard{position:relative;display:block;width:100%;min-height:118px;padding:14px 16px 12px;border-radius:20px;overflow:hidden;text-align:left;background:#0b1830 center/cover no-repeat;border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 22px rgba(0,0,0,.35);transition:transform .08s}
+.wcard::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,10,24,.88) 0%,rgba(4,10,24,.62) 55%,rgba(4,10,24,.15) 100%)}
+.wcard>*{position:relative}.wcard:active{transform:scale(.98)}.wcard small{font-family:var(--tech);font-size:10.5px;letter-spacing:.18em;color:var(--pc);text-transform:uppercase}
+.wcard b{display:block;font-family:var(--tech);font-size:21px;line-height:1.1;margin:2px 0 4px;color:#fff;text-transform:uppercase;letter-spacing:.03em}.wcard p{margin:0;font-size:13px;line-height:1.35;color:#d4e6ff;max-width:72%}
+.wcard .wfoot{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px;color:#ffd35a}.wcard .wfoot span{padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.35);color:#cfe6ff}
+.wcard .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--pc)}
+.wcard.lock{filter:grayscale(.85) brightness(.6)}.wcard.lock::after{content:'🔒';position:absolute;right:16px;top:14px;font-size:22px}
+#wHead{position:relative;border-radius:20px;overflow:hidden;padding:16px;text-align:left;background:#0b1830 center/cover;min-height:96px;border:1px solid rgba(255,255,255,.14)}#wHead::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,10,24,.9),rgba(4,10,24,.25))}#wHead>*{position:relative;display:block}
+#wHead small{font-family:var(--tech);font-size:10.5px;letter-spacing:.18em;color:#3dffa0;text-transform:uppercase}#wHead b{font-family:var(--tech);font-size:22px;text-transform:uppercase}#wHead span{font-size:12.5px;color:#d4e6ff;margin-top:4px}
+#lvList{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:8px!important}
+.lv{position:relative!important;display:block!important;height:auto!important;aspect-ratio:3/4;padding:0!important;border-radius:16px!important;overflow:hidden;background:#0b1830!important;border:1px solid rgba(255,255,255,.14)!important}
+.lv canvas{position:absolute;inset:0;width:100%;height:100%}.lv::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,10,24,.55) 0%,rgba(4,10,24,0) 30%,rgba(4,10,24,0) 55%,rgba(4,10,24,.85) 100%)}
+.lv .num{position:absolute;top:6px;left:8px;z-index:1;font-family:var(--tech);font-size:19px;font-weight:700;color:#fff;text-shadow:0 1px 4px #000}
+.lv .nm{position:absolute;left:6px;right:6px;bottom:20px;z-index:1;font-size:10.5px;line-height:1.15;color:#e6f2ff;text-align:center}
+.lv .st{position:absolute;left:0;right:0;bottom:3px;z-index:1;text-align:center;font-size:13px;transform:scale(1.25);transform-origin:50% 100%}
+.lv.boss{grid-column:1/-1;aspect-ratio:auto;height:118px!important;border-color:rgba(255,60,90,.55)!important;box-shadow:0 0 18px rgba(255,40,80,.25)}.lv.boss .num{font-size:22px}.lv.boss .nm{font-size:13px;bottom:24px}.lv.boss .tag{position:absolute;top:8px;right:10px;z-index:1;font-family:var(--tech);font-size:11px;letter-spacing:.16em;color:#ff8a96}
+.lv:disabled{filter:grayscale(.9) brightness(.55)}.lv:disabled .num{font-size:16px}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -228,6 +252,8 @@ p{margin:0;opacity:.82;font-size:15.5px}
   <div id="hint"><b>Drag</b> anywhere to aim · <b>Tap</b> to fire</div>
   <button class="glass" id="burstBtn" aria-label="Burst mode: rapid fire for 8 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5L4 13.5h6.2L9 22.5l10-12.5h-6.4z"/></svg><span id="burstTxt">BURST</span></button>
   <div class="ov on" id="menu"><div class="card">
+    <button id="gearBtn" aria-label="Options"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+    <div class="mv on" id="vHome">
     <h1>Cyber Drop</h1>
     <p id="tag">Neutralize every red threat before it breaches your network.</p>
     <button class="big" id="playBtn">Play</button>
@@ -235,14 +261,23 @@ p{margin:0;opacity:.82;font-size:15.5px}
     <div class="row"><button class="big alt" id="duelBtn">Duel vs AI <small id="duelRec"></small></button><button class="big alt" id="cardsBtn">Cards <small id="cardRec"></small></button></div>
     <div class="row"><button class="big alt" id="guideBtn">Threat guide</button></div>
     <div id="lives" class="livesRow"></div>
+    <button class="big alt" id="optBtn2" style="display:none">Options</button>
+    <h3 class="secT" id="wTitle">Worlds</h3>
     <div id="wTabs"></div>
+    </div>
+    <div class="mv" id="vWorld">
+    <div class="vbar"><button class="sm back" id="wBack">‹ Worlds</button></div>
     <div id="wHead"></div>
     <div id="lvList"></div>
+    </div>
+    <div class="mv" id="vOpt">
+    <div class="vbar"><button class="sm back" id="oBack">‹ Back</button><b>Options</b></div>
     <div class="how"><span><b>Drag</b> anywhere to aim</span><span><b>Tap</b> to fire</span><span>Catch the <b>sandbox</b> for a free packet</span><span><b>Green patch</b> arms a defense tool</span><span><b>Burst</b>: rapid fire after a lost try</span></div>
     <div class="vols"><label>Volume<input type="range" id="volAll" min="0" max="100" step="5"></label><label>Effects<input type="range" id="volSfx" min="0" max="100" step="5"></label><label>Music<input type="range" id="musVol" min="0" max="100" step="5"></label></div>
     <div id="modeBox"><small>Mode</small><div class="row" id="modeRow"><button class="sm" data-m="0">Normal</button><button class="sm" data-m="1">Pro</button><button class="sm" data-m="2">Elite</button></div>
       <p id="modeInfo"></p><div id="modeWarn"><span>Changing mode restarts this level.</span><button class="sm" id="modeYes">Restart</button><button class="sm" id="modeNo">Cancel</button></div></div>
     <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="recBtn">Replays on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
+    </div>
   </div></div>
   <div class="ov" id="res"><div class="card" id="resCard"></div></div>
   <div class="ov" id="pre"><div class="card" id="preCard"><small id="preW"></small><h2 id="preT"></h2><p id="preStory"></p><canvas id="preMap"></canvas>
@@ -1719,19 +1754,36 @@ const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7.5a5 5 0
 const stars=n=>[0,1,2].map(i=>STAR.replace('CLS',i<n?'f':'')).join('');
 function show(id){if(id&&EXP){EXP=null;EXQ.length=0;$('exp').classList.remove('on')}$('menu').classList.toggle('on',id==='menu');$('res').classList.toggle('on',id==='res');$('pre').classList.toggle('on',id==='pre');app.classList.toggle('menuopen',!!id);if(id)app.classList.remove('slow');if(id)chainUI()}
 let tab=0;
+const WBLURB=['Fake emails, cloned logins and a CEO who never sent that wire.','Locked files, polite ransom notes and a countdown.','Self-spreading malware and armies of hijacked devices.','Floods of traffic built to knock you offline.','Quiet intruders who move slowly and stay for months.','The threat already has a badge.','Cameras, pumps and power grids under attack.','Open buckets, leaked keys, one wrong click.','Fake voices, fake faces, poisoned models.','Bugs nobody has seen yet. Except them.'];
+let menuWorld=null;const WIMG={};
+// paint a level as its nodes only, cropped to the play area, "cover" fit
+function paintLv(c,lv,w,h){const d=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(w*d);c.height=Math.round(h*d);const g=c.getContext('2d');g.scale(d,d);
+  const th=WORLDS[lv.w],gr=g.createLinearGradient(0,0,0,h);th.sky.forEach(([s0,k])=>gr.addColorStop(s0,k));g.fillStyle=gr;g.fillRect(0,0,w,h);
+  const y0=TOPY-20,y1=BOTY+10,sc=Math.max(w/W,h/(y1-y0));g.translate((w-W*sc)/2,(h-(y1-y0)*sc)/2-y0*sc);g.scale(sc,sc);
+  const col={o:'#ff3b4e',b:'#e4ecfb',g:'#3dffa0',f:'#3dffa0',x:'#465068'};
+  for(const p of lv.pegs){let c2=col[p.role]||'#e4ecfb';if(p.role==='o'&&p.hp>1)c2='#ff8a1e';if(p.worm)c2='#ff4fd8';if(p.boss)c2='#ff1a3a';
+    const x=p.m&&p.m.x0!==undefined?p.m.x0:p.x,y=p.m&&p.m.y0!==undefined?p.m.y0:p.y,r=p.boss?19:PR;
+    g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.arc(x+1.5,y+2.5,r,0,7);g.fill();g.fillStyle=c2;g.beginPath();g.arc(x,y,r,0,7);g.fill();
+    g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.arc(x-r*.3,y-r*.35,r*.35,0,7);g.fill()}}
+function worldImg(i){if(!WIMG[i]){const w=420,h=130,c=document.createElement('canvas');paintLv(c,getLevel(i*10+9),w,h);const g=c.getContext('2d'),d=c.width/w,t=document.createElement('canvas');
+  [1,4,7].forEach((k,j)=>{paintLv(t,getLevel(i*10+k),84,h-16);g.save();g.setTransform(1,0,0,1,0,0);const x=(w-3*92+j*92)*d,y=8*d;g.globalAlpha=.95;g.drawImage(t,x,y,84*d,(h-16)*d);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=d;g.strokeRect(x,y,84*d,(h-16)*d);g.restore()});
+  WIMG[i]=c.toDataURL('image/jpeg',.82)}return WIMG[i]}
+function mview(v){['vHome','vWorld','vOpt'].forEach(id=>$(id).classList.toggle('on',id===v));$('gearBtn').style.display=v==='vOpt'?'none':'';const c=$('menu').querySelector('.card');if(c)c.scrollTop=0;$('menu').scrollTop=0}
 function grid(){
   const tot=w=>{let s=0;for(let i=w*10;i<w*10+10;i++)s+=save.stars[i]||0;return s};
-  $('wTabs').innerHTML=WORLDS.map((w,i)=>{const lock=i*10+1>save.un;return `<button class="wt${i===tab?' on':''}" data-w="${i}" ${lock?'disabled':''} style="--pc:${w.aur[0]}" aria-label="${w.name}${lock?', locked':''}"><i></i><span>${i+1}</span></button>`}).join('');
-  const w=WORLDS[tab];
-  $('wHead').innerHTML=`<b>${w.name}</b><small><i style="--pc:${COL[w.peg][0]}"></i>${w.label} · ${tot(tab)}/30 ★</small>`;
-  let h='';for(let i=tab*10;i<tab*10+10;i++){const lock=i+1>save.un,st=save.stars[i]||0;
-    h+=`<button class="lv" data-l="${i}" ${lock?'disabled':''} aria-label="Level ${i+1}, ${LEVELS[i].name}${lock?', locked':''}"><span class="num">${lock?LOCK:i+1}</span><span class="st">${stars(st)}</span></button>`}
-  $('lvList').innerHTML=h;
-}
-function openMenu(){modePick=null;modeUI();const live=state==='aim'||state==='fly'||state==='clear';paused=true;tab=live?Math.floor(L/10):Math.floor((Math.min(save.un,LEVELS.length)-1)/10);grid();
+  $('wTabs').innerHTML=WORLDS.map((w,i)=>{const lock=i*10+1>save.un,t=tot(i),done=Math.max(0,Math.min(10,save.un-1-i*10));
+    return `<button class="wcard${lock?' lock':''}" data-w="${i}" ${lock?'disabled':''} style="--pc:${w.aur[0]};background-image:url(${worldImg(i)})" aria-label="World ${i+1}, ${w.name}${lock?', locked':''}"><small>World ${i+1} · ${CHAP[i][0]}</small><b>${w.name}</b><p>${WBLURB[i]}</p>
+      <div class="wfoot">${lock?`<span>Clear world ${i} to unlock</span>`:`<span>★ ${t}/30</span><span>${done}/10 levels</span><span>${w.label}</span>`}</div><i class="bar" style="width:${done*10}%"></i></button>`}).join('');
+  if(menuWorld!=null)worldUI(menuWorld)}
+function worldUI(w){menuWorld=w;tab=w;const th=WORLDS[w];let t=0;for(let i=w*10;i<w*10+10;i++)t+=save.stars[i]||0;
+  $('wHead').style.backgroundImage=`url(${worldImg(w)})`;$('wHead').innerHTML=`<small>World ${w+1} · ${CHAP[w][0]}</small><b>${th.name}</b><span>${WBLURB[w]} ★ ${t}/30 · tool: ${th.label}</span>`;
+  let h='';for(let i=w*10;i<w*10+10;i++){const lock=i+1>save.un,st=save.stars[i]||0,boss=i%10===9;
+    h+=`<button class="lv${boss?' boss':''}" data-l="${i}" ${lock?'disabled':''} aria-label="Level ${i+1}, ${LEVELS[i].name}${lock?', locked':''}"><canvas></canvas><span class="num">${lock?LOCK:i+1}</span>${boss?'<span class="tag">BOSS</span>':''}<span class="nm">${LEVELS[i].name}</span><span class="st">${stars(st)}</span></button>`}
+  $('lvList').innerHTML=h;requestAnimationFrame(()=>$('lvList').querySelectorAll('.lv').forEach(b=>{const r=b.getBoundingClientRect();paintLv(b.querySelector('canvas'),getLevel(+b.dataset.l),r.width||120,r.height||160)}))}
+function openMenu(){modePick=null;modeUI();const live=state==='aim'||state==='fly'||state==='clear';paused=true;tab=live?Math.floor(L/10):Math.floor((Math.min(save.un,LEVELS.length)-1)/10);if(live)menuWorld=null;grid();$('optBtn2').style.display=live?'block':'none';
   $('resumeRow').style.display=live?'flex':'none';$('playBtn').style.display=live?'none':'block';$('duelBtn').parentNode.style.display=live?'none':'flex';$('cardRec').textContent=Object.keys(save.cards||{}).length+'/'+CARDS.length;
   const dr=save.duels||{w:0,l:0};$('duelRec').textContent=dr.w+dr.l?`${dr.w}W ${dr.l}L`:'';
-  $('tag').textContent=live?`Paused on ${LEVELS[L].name}`:'Neutralize every red threat before it breaches your network.';show('menu')}
+  $('tag').textContent=live?`Paused on ${LEVELS[L].name}`:'Neutralize every red threat before it breaches your network.';show('menu');mview(menuWorld!=null&&!live?'vWorld':'vHome');if(menuWorld!=null&&!live)worldUI(menuWorld)}
 function countUp(el,to){const t0=performance.now(),d=900;(function f(n){const u=Math.min(1,(n-t0)/d);el.textContent=money(to*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f)})(t0)}
 function showWin(){
   const pre=score,bonus=pearls*1000;score+=bonus;const st=pearls>=4?3:pearls>=1?2:1;
@@ -2094,7 +2146,8 @@ $('menuBtn').onclick=()=>{audio();sfx.ui();openMenu()};
 $('playBtn').onclick=()=>{audio();sfx.ui();openPreview(Math.min(save.un,LEVELS.length)-1)};
 $('resumeBtn').onclick=()=>{audio();sfx.ui();paused=false;show(null)};
 $('lvList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){audio();sfx.ui();openPreview(+b.dataset.l)}});
-$('wTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){sfx.ui();tab=+b.dataset.w;grid()}});
+$('wTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){audio();sfx.ui();mview('vWorld');worldUI(+b.dataset.w)}});
+$('wBack').onclick=()=>{sfx.ui();menuWorld=null;grid();mview('vHome')};$('gearBtn').onclick=()=>{sfx.ui();mview('vOpt')};$('optBtn2').onclick=()=>{sfx.ui();mview('vOpt')};$('oBack').onclick=()=>{sfx.ui();mview(menuWorld!=null&&$('resumeRow').style.display==='none'?'vWorld':'vHome')};
 // switching style swaps the sound pack and the look, and plays a short preview so they can be compared by ear
 // fullscreen where the browser allows it (Android, desktop); hidden elsewhere (iPhone: use Add to Home Screen)
 {const de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,fb=$('fsBtn');
