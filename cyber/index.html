@@ -1744,7 +1744,7 @@ function stepWorld(gdt){
         if(paddle&&paddle.n>0&&o.vy>0&&o.y>BY-16&&o.y<BY+6&&Math.abs(o.x-bx)<46){paddle.n--;o.y=BY-16;o.vy=-Math.max(Math.abs(o.vy)*1.05,860);o.vx=(o.x-bx)*9+bvx*.3;o.fast=1;
           catchGlow=1;buzz(20);shake=Math.max(shake,4);burst(o.x,BY-12,'#9ff3ff',16,240);ringAt(o.x,BY-12,'#9ff3ff',160);sfx.floor(paddle.n);if(!paddle.n)banner('Sandbox back to catching','#9ff3ff');hud();continue}
         if(o.vy>0&&o.y>BY-10&&Math.abs(o.x-bx)<38){catchGlow=1;buzz(25);burst(bx,BY-8,'#9ff3ff',22,220);ringAt(bx,BY-8,'#9ff3ff',170);
-          if(!boatGiven){boatGiven=1;pearls++;sfx.free();explain('sandbox','Sandboxed!','The <b>sandbox</b> moving at the bottom catches falling packets. A catch gives you the packet back for free.');banner('Sandboxed: free packet!','#9ff3ff')}else{score+=1000;pops.push({x:bx,y:BY-30,t:'+'+money(1000),l:1,c:'#9ff3ff',s:16});sfx.ping()}
+          if(!boatGiven){boatGiven=1;pearls++;sfx.free();banner('Sandboxed! Packet saved, +1 free packet','#7dfcc0');explain('sandbox','Sandboxed!','The <b>sandbox</b> moving at the bottom catches falling packets. A catch gives you the packet back for free.');banner('Sandboxed: free packet!','#9ff3ff')}else{score+=1000;pops.push({x:bx,y:BY-30,t:'+'+money(1000),l:1,c:'#9ff3ff',s:16});sfx.ping()}
           hud();o.done=true;continue}
         if(o.y>WATER+2&&!o.wet){o.wet=1;splash(o.x);if(o.fail){o.fail=0;respawn.push(o.aim)}}}
       if(o.y>H+20)o.done=true;
