@@ -109,7 +109,11 @@ p{margin:0;opacity:.82;font-size:15.5px}
 .how{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;font-size:13.5px}
 .how span{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1)}
 .how b{color:var(--gold);font-weight:700}
-#modeBox{text-align:center;margin:4px 0 10px}#modeBox small{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin-bottom:5px}#modeRow{display:flex;justify-content:center;gap:6px}#modeRow button.on{background:linear-gradient(180deg,#3dffa0,#1aa86a);color:#04140c}#modeInfo{margin:6px 0 0;font-size:13px;color:#9fdcff;min-height:18px}#modeWarn{display:none;margin-top:6px;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px;color:#ffd48a}#modeWarn.on{display:flex}
+#pre .card{gap:8px;padding:18px 16px 14px;max-height:100%;overflow:auto}#pre small{font-family:var(--tech);letter-spacing:.14em;text-transform:uppercase;font-size:11px;color:#3dffa0}#pre h2{margin:0;font-size:24px}
+#pre .card>*{flex-shrink:0}#preMap{width:100%;max-width:min(190px,24vh);aspect-ratio:440/800;align-self:center;border-radius:14px;border:1px solid rgba(54,224,255,.35)}
+#preObj{font-size:14px;color:#dff6ff}#preObj b{color:#ffd35a}.preStats{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.preStats span{padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.08);font-size:13px;white-space:nowrap}
+#preSpec{font-size:12.5px;color:#ffc8d0;line-height:1.35}.preQ{font-size:14px;margin-top:4px}#preModes{display:flex;justify-content:center;gap:6px}#preModes button.on{background:linear-gradient(180deg,#3dffa0,#1aa86a);color:#04140c}#preMI{margin:0;font-size:12.5px;color:#9fdcff;min-height:16px}
+#modeBox{display:none!important;text-align:center;margin:4px 0 10px}#modeBox small{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin-bottom:5px}#modeRow{display:flex;justify-content:center;gap:6px}#modeRow button.on{background:linear-gradient(180deg,#3dffa0,#1aa86a);color:#04140c}#modeInfo{margin:6px 0 0;font-size:13px;color:#9fdcff;min-height:18px}#modeWarn{display:none;margin-top:6px;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px;color:#ffd48a}#modeWarn.on{display:flex}
 .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px}.foot button{white-space:nowrap}
 .sm{height:44px;padding:0 16px;border-radius:14px;font-size:14.5px;font-weight:600;opacity:.85;background:rgba(255,255,255,.07)}
 .stars{display:flex;justify-content:center;gap:8px;margin:2px 0}
@@ -241,6 +245,10 @@ p{margin:0;opacity:.82;font-size:15.5px}
     <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="recBtn">Replays on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
   </div></div>
   <div class="ov" id="res"><div class="card" id="resCard"></div></div>
+  <div class="ov" id="pre"><div class="card" id="preCard"><small id="preW"></small><h2 id="preT"></h2><canvas id="preMap"></canvas>
+    <div id="preObj"></div><div class="preStats" id="preStats"></div><div id="preSpec"></div>
+    <b class="preQ">Which difficulty would you like to play at?</b><div class="row" id="preModes"><button class="sm" data-m="0">Normal</button><button class="sm" data-m="1">Pro</button><button class="sm" data-m="2">Elite</button></div><p id="preMI"></p>
+    <button class="big" id="preGo">Play</button><button class="sm" id="preX">Back</button></div></div>
   <div id="sab"></div>
 </div>
 <script>
@@ -1704,7 +1712,7 @@ function suckParts(){if(!suck)return;const a=Math.random()*6.283,d=50+Math.rando
 const STAR='<svg viewBox="0 0 24 24" class="CLS" aria-hidden="true"><path d="M12 2.2l2.95 6.3 6.85.85-5.05 4.7 1.35 6.8L12 17.5l-6.1 3.35 1.35-6.8L2.2 9.35l6.85-.85z"/></svg>';
 const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7.5a5 5 0 0110 0V10h1.2c.7 0 1.3.6 1.3 1.3v8.4c0 .7-.6 1.3-1.3 1.3H5.8c-.7 0-1.3-.6-1.3-1.3v-8.4C4.5 10.6 5.1 10 5.8 10zm2.2 0h5.6V7.5a2.8 2.8 0 00-5.6 0z"/></svg>';
 const stars=n=>[0,1,2].map(i=>STAR.replace('CLS',i<n?'f':'')).join('');
-function show(id){if(id&&EXP){EXP=null;EXQ.length=0;$('exp').classList.remove('on')}$('menu').classList.toggle('on',id==='menu');$('res').classList.toggle('on',id==='res');app.classList.toggle('menuopen',!!id);if(id)app.classList.remove('slow');if(id)chainUI()}
+function show(id){if(id&&EXP){EXP=null;EXQ.length=0;$('exp').classList.remove('on')}$('menu').classList.toggle('on',id==='menu');$('res').classList.toggle('on',id==='res');$('pre').classList.toggle('on',id==='pre');app.classList.toggle('menuopen',!!id);if(id)app.classList.remove('slow');if(id)chainUI()}
 let tab=0;
 function grid(){
   const tot=w=>{let s=0;for(let i=w*10;i<w*10+10;i++)s+=save.stars[i]||0;return s};
@@ -1733,7 +1741,7 @@ function showWin(){
     ${next?'<button class="big" id="nextBtn">Next incident</button>':'<p>All 100 incidents contained. Your network is safe!</p>'}
     <div class="row"><button class="big alt" id="againBtn">Replay</button><button class="big alt" id="lvBtn">Levels</button></div>`;
   show('res');countUp($('statNum'),score,1);for(let i=0;i<st;i++)setTimeout(()=>sfx.star(i),120+i*180);buzz(30);
-  if(next)$('nextBtn').onclick=gate(()=>tryStart(L+1));$('againBtn').onclick=gate(()=>tryStart(L));$('lvBtn').onclick=gate(()=>{state='menu';openMenu()});
+  if(next)$('nextBtn').onclick=gate(()=>openPreview(L+1));$('againBtn').onclick=gate(()=>tryStart(L));$('lvBtn').onclick=gate(()=>{state='menu';openMenu()});
 }
 
 /* ---------- Intel cards: collected on wins, 3 in hand before a level; 3 of one family = Mk II combo ---------- */
@@ -1834,6 +1842,33 @@ const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.
 function livesUI(){const es=document.querySelectorAll('.livesRow');if(!es.length)return;const next=save.lives<MAXL&&save.lifeAt?` · next in ${mmss(save.lifeAt-Date.now())}`:'';
   const h=`<span class="hearts">${Array.from({length:MAXL},(_,i)=>`<i class="${i<save.lives?'f':''}">${HEART}</i>`).join('')}</span><small>${save.lives}/${MAXL}${next}</small>`;es.forEach(e=>e.innerHTML=h)}
 // every level start goes through here so an empty life bar is explained instead of silently blocking
+// level preview: a mini map, the level's numbers and the difficulty choice before playing
+let preL=0,preFrom=null;
+function parBudget(lv){let v=0;for(const p of lv.pegs)v+=BASE[p.role==='o'?'o':p.role==='g'?'g':'b']||10;return Math.round(v*3/50)*50}
+function drawMini(lv){const c=$('preMap'),d=2,w=220,h=400;c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.scale(d*w/W,d*h/H);
+  const th=WORLDS[lv.w],gr=g.createLinearGradient(0,0,0,H);th.sky.forEach(([s,k])=>gr.addColorStop(s,k));g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,WATER,W,H-WATER);
+  if(lv.art){g.save();g.strokeStyle=th.glint;g.globalAlpha=.45;g.lineWidth=2.5;const fy=y=>lv.sq?412+(y-420)*.74:y;
+    const walk=p=>{if(!p)return;if(Array.isArray(p))return p.forEach(walk);g.beginPath();if(p.k==='L'){g.moveTo(p.x0,fy(p.y0));g.lineTo(p.x1,fy(p.y1))}else if(p.k==='A'){const a0=p.a0*Math.PI/180,a1=p.a1*Math.PI/180;for(let j=0;j<=24;j++){const a=a0+(a1-a0)*j/24,x=p.cx+Math.cos(a)*p.rx,y=fy(p.cy+Math.sin(a)*p.ry);j?g.lineTo(x,y):g.moveTo(x,y)}}g.stroke()};walk(lv.art);g.restore()}
+  const col={o:'#ff3b4e',b:'#c8d6f0',g:'#3dffa0',f:'#3dffa0',x:'#465068'};
+  for(const p of lv.pegs){let c2=col[p.role]||'#c8d6f0';if(p.role==='o'&&p.hp>1)c2='#ff8a1e';if(p.worm)c2='#ff4fd8';if(p.boss)c2='#ff1a3a';g.fillStyle=c2;g.beginPath();g.arc(p.m&&p.m.x0!==undefined?p.m.x0:p.x,p.m&&p.m.y0!==undefined?p.m.y0:p.y,p.boss?19:PR,0,7);g.fill()}
+  g.fillStyle='#9ff3ff';g.beginPath();g.arc(LX,LY+12,12,0,7);g.fill()}
+function preUI(){const lv=getLevel(preL),m=save.mode||0,th=WORLDS[lv.w],reds=lv.pegs.filter(p=>p.role==='o').length,gr=lv.pegs.filter(p=>p.role==='g').length+(m===1?1:0);
+  document.querySelectorAll('#preModes button').forEach(b=>b.classList.toggle('on',+b.dataset.m===m));$('preMI').textContent=MODES[m][1];
+  const tool=lv.w<5?th.label:th.label,par=parBudget(lv)*(m===2?1.5:m===1?1.2:1),best=save.best[preL]||0,st=save.stars[preL]||0;
+  $('preObj').innerHTML=`Objective: clear all <b>${reds}</b> red threats<br>Target budget: <b>${money(par)}</b>${best?` · Your best: ${money(best)} ${'★'.repeat(st)}`:''}`;
+  $('preStats').innerHTML=`<span>🔵 ${lv.pearls+(m===1?3:0)} packets</span><span>🟢 ${gr} patches: ${tool}</span><span>🔴 ${reds} threats</span>`+(lv.k>=6&&lv.k<9?'<span>↔ moving rows</span>':'')+(lv.k===9?'<span>👑 boss</span>':'');
+  const sp=[],cnt=f=>lv.pegs.filter(f).length,a=cnt(p=>p.hp>1&&!p.boss),wo=cnt(p=>p.worm),cl=cnt(p=>p.cloak),fk=cnt(p=>p.role==='f');
+  if(lv.k===9)sp.push('Boss: an armored core behind a rotating guard ring. Hit it several times.');
+  if(a)sp.push(`${a} ransomware: needs several hits, the number shows hits left.`);if(wo)sp.push(`${wo} worm${wo>1?'s':''}: copies itself onto nearby assets.`);
+  if(cl)sp.push(`${cl} cloaked threat${cl>1?'s':''}: hides as a white asset now and then.`);if(fk)sp.push(`${fk} fake patch${fk>1?'es':''}: looks green, but it is a trap.`);
+  if(lv.w===5&&lv.k)sp.push('Insider: every 3 shots a white asset turns red.');
+  $('preSpec').innerHTML=sp.join('<br>');$('preGo').textContent=`Play ${MODES[m][0]}`}
+function openPreview(i){preL=i;const lv=getLevel(i);preFrom=$('menu').classList.contains('on')?'menu':$('res').classList.contains('on')?'res':null;paused=true;
+  $('preW').textContent=`World ${lv.w+1} · ${WORLDS[lv.w].name}`;$('preT').textContent=`${i+1} · ${lv.name}`;drawMini(lv);preUI();show('pre')}
+$('preModes').onclick=e=>{const b=e.target.closest('button');if(!b)return;sfx.ui();save.mode=+b.dataset.m;store();preUI();modeUI()};
+$('preGo').onclick=()=>{audio();sfx.ui();tryStart(preL)};
+$('preX').onclick=()=>{sfx.ui();if(preFrom==='res')show('res');else openMenu()};
 function tryStart(i){lifeTick();if(save.lives<=0&&!DBG.on){noLives(i);return}startLevel(i)}
 function noLives(i){state='menu';paused=true;
   $('resCard').innerHTML=`<h2>No lives left</h2><p>Your SOC team needs a break. Lives come back on their own: <b>5 min</b> when you nearly won, up to <b>15 min</b> otherwise.</p>
@@ -1923,9 +1958,9 @@ $('burstBtn').onclick=e=>{e.stopPropagation();startBurst()};
 $('cardsBtn').onclick=()=>{cardSel=-1;openCards()};$('guideBtn').onclick=()=>{sfx.ui();openGuide()};
 $('duelBtn').onclick=()=>{sfx.ui();openDuel()};
 $('menuBtn').onclick=()=>{audio();sfx.ui();openMenu()};
-$('playBtn').onclick=()=>{audio();sfx.ui();tryStart(Math.min(save.un,LEVELS.length)-1)};
+$('playBtn').onclick=()=>{audio();sfx.ui();openPreview(Math.min(save.un,LEVELS.length)-1)};
 $('resumeBtn').onclick=()=>{audio();sfx.ui();paused=false;show(null)};
-$('lvList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){audio();sfx.ui();tryStart(+b.dataset.l)}});
+$('lvList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){audio();sfx.ui();openPreview(+b.dataset.l)}});
 $('wTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){sfx.ui();tab=+b.dataset.w;grid()}});
 // switching style swaps the sound pack and the look, and plays a short preview so they can be compared by ear
 // fullscreen where the browser allows it (Android, desktop); hidden elsewhere (iPhone: use Add to Home Screen)
@@ -2084,7 +2119,7 @@ const recTxt=()=>{const on=save.recOn!==false;$('recBtn').textContent='Replays '
 $('recBtn').onclick=()=>{save.recOn=save.recOn===false;store();recTxt();sfx.ui();if(!save.recOn&&REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui();
   if(save.cam){REC.asked=false;camEnsure()}else if(REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
-window.__game={get rec(){return REC},openReplay,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
+window.__game={get rec(){return REC},openReplay,openPreview,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
   get orbs(){return orbs},get energy(){return energy},get floor(){return floor},get level(){return LV},setSuck:(x,y)=>{suck=x==null?null:{x,y}},
   forceOne:()=>{pegs.filter(p=>p.t==='o'&&!p.lit).slice(1).forEach(p=>p.gone=true);oLeft=1;hud()},
   lightPower:()=>{power({t:WD.peg,x:W/2,y:320},orbs[0]);hud()},get armed(){return armed},get duel(){return duel},winNow:()=>{for(const p of pegs)if(p.t==='o'&&!p.lit)p.lit=true;oLeft=0;orbs=[];fx=[];won=true;finale=true;state='won';hud();showWin()},get BOOST(){return BOOST},get WD(){return WD},preview:()=>preview(),loseNow:()=>{pearls=0;orbs=[];fx=[];state='lost';hud();showLose()},get T(){return T},armorHit:p=>armorHit(p),get hms(){return hms}};
