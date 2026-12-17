@@ -273,20 +273,19 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 .tut small{font-family:var(--tech);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#3dffa0}.tut h2{margin:4px 0 6px}.tut p{text-align:left;font-size:14.5px;line-height:1.45;margin:6px 0;padding-left:12px;border-left:2px solid rgba(54,224,255,.5)}.tut b.r{color:#ff6b7c}.tut b.y{color:#ffd35a}.tut b.g{color:#3dffa0}
 #preModes button:disabled{opacity:.45}
 
-#fsGame{position:absolute;z-index:7;top:calc(var(--st) + 72px);right:calc(var(--sr) + 10px);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#dff6ff;background:rgba(10,24,50,.75);border:1px solid rgba(54,224,255,.4);transition:opacity .3s}
-#fsGame.in{width:28px;height:28px;border-radius:9px;opacity:.35;background:rgba(10,24,50,.35);border-color:rgba(255,255,255,.15)}
+#fsGame{position:relative;pointer-events:auto;flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#dff6ff;background:rgba(10,24,50,.75);border:1px solid rgba(54,224,255,.4);transition:opacity .3s}
+#fsGame.in{width:30px;height:30px;border-radius:9px;opacity:.35;background:rgba(10,24,50,.35);border-color:rgba(255,255,255,.15)}
 .menuopen #fsGame{opacity:0;pointer-events:none}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
   <div id="slowv"></div>
-  <button id="fsGame" aria-label="Fullscreen" style="display:none"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <div id="hud">
     <button class="glass" id="menuBtn" aria-label="Pause and menu"><i></i></button>
     <div class="chip glass" title="Packets left"><span class="dot pearl"></span><span id="pearls">12</span></div>
     <div class="chip glass" title="Threats left"><span class="dot ember"></span><span id="embers">0</span></div>
     <div class="chip glass" id="pwChip" title="Power"><span class="dot"></span><span id="pwTxt"></span><span id="pwBar"><b></b></span></div>
-    <div class="chip glass" id="mul">×1</div><button class="glass" id="shareBtn" aria-label="Share the last shot" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+    <div class="chip glass" id="mul">×1</div><button class="glass" id="shareBtn" aria-label="Share the last shot" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button><button id="fsGame" aria-label="Fullscreen" style="display:none"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <div id="score">0</div>
   </div>
   <div id="prog"><b id="progFill"></b><i style="left:40%"></i><i style="left:60%"></i><i style="left:80%"></i><i style="left:90%"></i></div>
@@ -1291,7 +1290,7 @@ function draw(){
     if(p.hp>1){const r=p.r||PR,bx=p.x+r*.8,by=p.y-r*.8,br=p.boss?9:6.5;X.globalAlpha=1;X.fillStyle='#10141e';X.beginPath();X.arc(bx,by,br,0,7);X.fill();
       X.strokeStyle='#ffe2bf';X.lineWidth=1.4;X.stroke();X.fillStyle='#fff';X.font=`700 ${p.boss?12:9.5}px 'Chakra Petch',sans-serif`;X.textAlign='center';X.textBaseline='middle';X.fillText(p.hp,bx,by+.5)}}
   X.globalCompositeOperation='lighter';
-  if(ANN&&(state==='aim'||state==='fly')&&!paused)drawAnn(X);
+  const bTut=LV&&!duel&&LV.w===0&&LV.k===1&&!save.bh&&purple&&!purple.gone&&!purple.lit;if((ANN||bTut)&&(state==='aim'||state==='fly')&&!paused)drawAnn(X,!ANN);
   if(held){const o=held.o;X.save();X.strokeStyle='#ffd6dc';X.globalAlpha=.9;X.lineWidth=2;X.setLineDash([5,6]);X.lineDashOffset=-AT*40;
     const b={x:o.x,y:o.y,vx:Math.sin(held.ang)*SPD*1.05,vy:Math.cos(held.ang)*SPD*1.05};X.beginPath();X.moveTo(b.x,b.y);for(let i=0;i<180;i++){integrate(b,HS);if(i%6===5)X.lineTo(b.x,b.y)}X.stroke();X.setLineDash([]);
     X.lineWidth=3;X.beginPath();X.arc(o.x,o.y,15+2*Math.sin(AT*6),0,7);X.stroke();X.restore()}
@@ -1531,11 +1530,11 @@ function hitPeg(p,imp,o){
 }
 // Lockdown (world 6): the packet sticks to a red threat, the player drags a new direction, a tap (or 3 s) relaunches it
 // in-level annotations on the first level of each world: labels pinned to the key nodes for the first 3 shots
-function drawAnn(X){const L=[],alive=p=>!p.gone&&!p.lit,near=(f)=>pegs.filter(p=>alive(p)&&f(p)).sort((a,b)=>Math.hypot(a.x-220,a.y-380)-Math.hypot(b.x-220,b.y-380))[0];
+function drawAnn(X,only){const L=[],alive=p=>!p.gone&&!p.lit,near=(f)=>pegs.filter(p=>alive(p)&&f(p)).sort((a,b)=>Math.hypot(a.x-220,a.y-380)-Math.hypot(b.x-220,b.y-380))[0];
   const red=near(p=>p.t==='o'&&!p.hp&&!p.worm),grn=near(p=>p.t==='g'&&!p.fake),arm=near(p=>p.t==='o'&&p.hp>1&&!p.boss),wrm=near(p=>p.worm);
   if(red&&LV.w===0)L.push([red,'Destroy every red malware','#ff8a96']);if(grn)L.push([grn,'Patch: arms '+WD.label,'#7dfcc0']);
-  if(purple&&alive(purple)&&LV.w===0)L.push([purple,'Bug bounty ×2, moves each shot','#ffe27a']);
-  if(LV.w===0&&arm)L.push([arm,'Ransomware: number = hits left','#ffc48a']);if(wrm)L.push([wrm,'Worm: copies itself','#ff9af0']);
+  if(only){L.length=0;L.push([purple,'Bug bounty: hit it for ×2 budget','#ffe27a'])}else if(purple&&alive(purple)&&LV.w===0)L.push([purple,'Bug bounty ×2, moves each shot','#ffe27a']);
+  if(!only&&LV.w===0&&arm)L.push([arm,'Ransomware: number = hits left','#ffc48a']);if(!only&&wrm)L.push([wrm,'Worm: copies itself','#ff9af0']);
   const a=state==='aim'?1:.35;X.save();X.font="700 12px 'Chakra Petch',sans-serif";X.textBaseline='middle';X.textAlign='left';
   L.forEach(([p,t,c],i)=>{const up=p.y>200,lx=Math.max(8,Math.min(W-8-X.measureText(t).width-16,p.x-X.measureText(t).width/2-8)),ly=p.y+(up?-38:30)+(i%2?-6:0),w=X.measureText(t).width+16;
     X.globalAlpha=a*(.6+.4*Math.sin(AT*4));X.strokeStyle=c;X.lineWidth=2;X.beginPath();X.arc(p.x,p.y,(p.r||PR)+6,0,7);X.stroke();
@@ -1574,7 +1573,7 @@ function light(p,o,viaFw){
   if(p.t==='o'&&LV.w===0&&!duel)explain('red1','Threat destroyed','Nice hit. Clear <b>every red threat</b> to win the level. Each one you clear raises your <b>multiplier</b>, so later hits pay more.');
   if(p.t==='o'&&oLeft>0&&m!==mult()){const nm=mult();explain('mult','Multiplier up','The more red threats you clear, the higher the <b>multiplier</b> (×2, ×3, ×5, ×10). Every node is worth more and the free-packet gauge fills faster.');banner('Multiplier ×'+nm,nm>=5?'#ffb86b':'#ff9ee0');sfx.multi(nm);flash=.35;flashC='255,190,120';hype=1;
     rings.push({x:W/2,y:H/2,r:20,vr:900,l:1,d:.6,c:'#7dfcc0'})}
-  if(p.t==='p'){explain('bounty','Bug bounty','The gold <b>$</b> node doubles your budget for this shot. It jumps to a new white node after every shot.');bountyX=2;banner('Bug bounty: ×2 this shot!','#fff4b0');gaugeUI()}
+  if(p.t==='p'){if(!save.bh){save.bh=1;store()}explain('bounty2','Bug bounty','The gold <b>$</b> node doubles your budget for this shot. It jumps to a new white node after every shot.');bountyX=2;banner('Bug bounty: ×2 this shot!','#fff4b0');gaugeUI()}
   if(p.fake){deepfake(p);}else if(p.t===WD.peg)power(p,o);
   if(p.t==='o'&&chainOn&&!viaFw&&holeN<3){holeN++;holes.push({x:p.x,y:p.y,t:0,life:2,r:92,a:0});sfx.thump?sfx.thump():sfx.split(2);shake=Math.max(shake,.35);ringAt(p.x,p.y,'#c86bff',200)}
   if(p.t==='o'&&splitOn&&o){if(WD.power==='split')splitOrb(o,p);else if(WD.power==='fireworks')firework(p)}
