@@ -239,7 +239,10 @@ p{margin:0;opacity:.82;font-size:15.5px}
 #preModes button{padding:9px 0}#preMI{margin:0;font-size:12px}#pre .big{padding:12px}#pre .preQ{font-size:13px;margin-top:0}
 
 /* world screen header is plain text, not a card (user 2026-12-17) */
-#wHead{background:none!important;border:0!important;border-radius:0!important;min-height:0!important;padding:2px 2px 8px 14px!important;border-left:3px solid var(--pc,#3dffa0)!important}#wHead::before{display:none}#wHead,#wHead>*{text-align:left!important}
+#wHead{background:none!important;border:0!important;border-radius:0!important;min-height:0!important;padding:2px 2px 8px 14px!important;border-left:3px solid var(--pc,#3dffa0)!important}#wHead::before{display:none}#wHead,#wHead>*{text-align:left!important}#wHead{align-items:flex-start!important;display:flex!important;flex-direction:column}#wHead>*{align-self:flex-start!important;width:100%}
+
+#helpBtn{position:absolute;top:12px;left:12px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#dff6ff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);z-index:2;font:700 20px var(--tech)}#helpBtn:active{transform:scale(.92)}
+#vWorld .vbar{padding-left:48px}#pauseBox{display:flex;flex-direction:column;gap:8px}#pauseTag{margin:0;opacity:.8}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -264,21 +267,22 @@ p{margin:0;opacity:.82;font-size:15.5px}
   <div id="hint"><b>Drag</b> anywhere to aim · <b>Tap</b> to fire</div>
   <button class="glass" id="burstBtn" aria-label="Burst mode: rapid fire for 8 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5L4 13.5h6.2L9 22.5l10-12.5h-6.4z"/></svg><span id="burstTxt">BURST</span></button>
   <div class="ov on" id="menu"><div class="card">
-    <button id="gearBtn" aria-label="Options"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+    <button id="helpBtn" aria-label="Threat guide">?</button><button id="gearBtn" aria-label="Options"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
     <div class="mv on" id="vHome">
     <h1>Cyber Drop</h1>
     <p id="tag">Neutralize every red threat before it breaches your network.</p>
     <button class="big" id="playBtn">Play</button>
     <div class="row" id="resumeRow" style="display:none"><button class="big" id="resumeBtn">Resume</button></div>
     <div class="row"><button class="big alt" id="duelBtn">Duel vs AI <small id="duelRec"></small></button><button class="big alt" id="cardsBtn">Cards <small id="cardRec"></small></button></div>
-    <div class="row"><button class="big alt" id="guideBtn">Threat guide</button></div>
+    
     <div id="lives" class="livesRow"></div>
-    <button class="big alt" id="optBtn2" style="display:none">Options</button>
+    
     <h3 class="secT" id="wTitle">Worlds</h3>
     <div id="wTabs"></div>
     </div>
     <div class="mv" id="vWorld">
-    <div class="vbar"><button class="sm back" id="wBack">‹ Worlds</button></div>
+    <div class="vbar"><button class="sm back" id="wBack">‹ Main menu</button></div>
+    <div id="pauseBox" style="display:none"><p id="pauseTag"></p><button class="big" id="resume2">Resume</button></div>
     <div id="wHead"></div>
     <div id="lvList"></div>
     </div>
@@ -1794,10 +1798,10 @@ function worldUI(w){menuWorld=w;tab=w;const th=WORLDS[w];let t=0;for(let i=w*10;
   let h='';for(let i=w*10;i<w*10+10;i++){const lock=i+1>save.un,st=save.stars[i]||0,boss=i%10===9;
     h+=`<button class="lv${boss?' boss':''}" data-l="${i}" ${lock?'disabled':''} aria-label="Level ${i+1}, ${LEVELS[i].name}${lock?', locked':''}"><canvas></canvas><span class="num">${lock?LOCK:i+1}</span>${boss?'<span class="tag">BOSS</span>':''}<span class="nm">${LEVELS[i].name}</span><span class="st">${stars(st)}</span></button>`}
   $('lvList').innerHTML=h;requestAnimationFrame(()=>$('lvList').querySelectorAll('.lv').forEach(b=>{const r=b.getBoundingClientRect();paintLv(b.querySelector('canvas'),getLevel(+b.dataset.l),r.width||120,r.height||160)}))}
-function openMenu(){modePick=null;modeUI();const live=state==='aim'||state==='fly'||state==='clear';paused=true;tab=live?Math.floor(L/10):Math.floor((Math.min(save.un,LEVELS.length)-1)/10);if(live)menuWorld=null;grid();$('optBtn2').style.display=live?'block':'none';
+function openMenu(){modePick=null;modeUI();const live=state==='aim'||state==='fly'||state==='clear';paused=true;tab=live?Math.floor(L/10):Math.floor((Math.min(save.un,LEVELS.length)-1)/10);if(live)menuWorld=Math.floor(L/10);grid();$('pauseBox').style.display=live?'block':'none';if(live)$('pauseTag').textContent=`Paused on ${LEVELS[L].name}`;
   $('resumeRow').style.display=live?'flex':'none';$('playBtn').style.display=live?'none':'block';$('duelBtn').parentNode.style.display=live?'none':'flex';$('cardRec').textContent=Object.keys(save.cards||{}).length+'/'+CARDS.length;
   const dr=save.duels||{w:0,l:0};$('duelRec').textContent=dr.w+dr.l?`${dr.w}W ${dr.l}L`:'';
-  $('tag').textContent=live?`Paused on ${LEVELS[L].name}`:'Neutralize every red threat before it breaches your network.';show('menu');mview(menuWorld!=null&&!live?'vWorld':'vHome');if(menuWorld!=null&&!live)worldUI(menuWorld)}
+  $('tag').textContent=live?`Paused on ${LEVELS[L].name}`:'Neutralize every red threat before it breaches your network.';show('menu');mview(menuWorld!=null?'vWorld':'vHome');if(menuWorld!=null)worldUI(menuWorld)}
 function countUp(el,to){const t0=performance.now(),d=900;(function f(n){const u=Math.min(1,(n-t0)/d);el.textContent=money(to*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f)})(t0)}
 function showWin(){
   const pre=score,bonus=pearls*1000;score+=bonus;const st=pearls>=4?3:pearls>=1?2:1;
@@ -2154,14 +2158,14 @@ addEventListener('keydown',e=>{const s=e.shiftKey?.003:.012;
   else if((e.key===' '||e.key==='Enter')&&!paused&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();fire()}
   else if(e.key==='Escape'&&!paused)openMenu()});
 $('burstBtn').onclick=e=>{e.stopPropagation();startBurst()};
-$('cardsBtn').onclick=()=>{cardSel=-1;openCards()};$('guideBtn').onclick=()=>{sfx.ui();openGuide()};
+$('cardsBtn').onclick=()=>{cardSel=-1;openCards()};
 $('duelBtn').onclick=()=>{sfx.ui();openDuel()};
 $('menuBtn').onclick=()=>{audio();sfx.ui();openMenu()};
 $('playBtn').onclick=()=>{audio();sfx.ui();openPreview(Math.min(save.un,LEVELS.length)-1)};
 $('resumeBtn').onclick=()=>{audio();sfx.ui();paused=false;show(null)};
 $('lvList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){audio();sfx.ui();openPreview(+b.dataset.l)}});
 $('wTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){audio();sfx.ui();mview('vWorld');worldUI(+b.dataset.w)}});
-$('wBack').onclick=()=>{sfx.ui();menuWorld=null;grid();mview('vHome')};$('gearBtn').onclick=()=>{sfx.ui();mview('vOpt')};$('optBtn2').onclick=()=>{sfx.ui();mview('vOpt')};$('oBack').onclick=()=>{sfx.ui();mview(menuWorld!=null&&$('resumeRow').style.display==='none'?'vWorld':'vHome')};
+$('wBack').onclick=()=>{sfx.ui();menuWorld=null;grid();mview('vHome')};$('gearBtn').onclick=()=>{sfx.ui();mview('vOpt')};$('resume2').onclick=()=>$('resumeBtn').click();$('helpBtn').onclick=()=>{sfx.ui();openGuide()};$('oBack').onclick=()=>{sfx.ui();mview(menuWorld!=null?'vWorld':'vHome')};
 // switching style swaps the sound pack and the look, and plays a short preview so they can be compared by ear
 // fullscreen where the browser allows it (Android, desktop); hidden elsewhere (iPhone: use Add to Home Screen)
 {const de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,fb=$('fsBtn');
