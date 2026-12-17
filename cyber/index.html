@@ -109,7 +109,7 @@ p{margin:0;opacity:.82;font-size:15.5px}
 .how{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;font-size:13.5px}
 .how span{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1)}
 .how b{color:var(--gold);font-weight:700}
-.foot{display:flex;justify-content:center;gap:8px}
+.foot{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px}.foot button{white-space:nowrap}
 .sm{height:44px;padding:0 16px;border-radius:14px;font-size:14.5px;font-weight:600;opacity:.85;background:rgba(255,255,255,.07)}
 .stars{display:flex;justify-content:center;gap:8px;margin:2px 0}
 .stars svg{width:54px;height:54px;fill:rgba(255,255,255,.13)}
@@ -1277,8 +1277,9 @@ function startLevel(i,dl){
   if(bgKey!==i){bgWorld=LV.w;bgKey=i;buildBg()}buildWires();
   const w=LV.w,k=LV.k;
   if(k===9){const c=pegs[LV.pegs.findIndex(p=>p.boss)];Object.assign(c,{boss:1,r:19,hp:3+Math.floor(w/3),val:2000,worm:0,cloak:0})}
+  if(save.pro&&!dl){const q=pegs.filter(p=>p.t==='b'&&!p.m).sort((a,b)=>Math.hypot(a.x-220,a.y-560)-Math.hypot(b.x-220,b.y-560))[0];if(q)q.t=WD.peg}
   TOR=pegs.filter(p=>p.t==='o').length;
-  oLeft=TOR;pearls=LV.pearls;score=0;dispScore=0;sight=0;T=0;orbs=[];slow=false;slowHold=0;ts=1;zoom=1;finale=false;won=false;binsY=0;binHit=-1;order=[];parts=[];pops=[];rings=[];purple=null;aim=0;flash=0;
+  oLeft=TOR;pearls=LV.pearls+(save.pro&&!dl?3:0);score=0;dispScore=0;sight=0;T=0;orbs=[];slow=false;slowHold=0;ts=1;zoom=1;finale=false;won=false;binsY=0;binHit=-1;order=[];parts=[];pops=[];rings=[];purple=null;aim=0;flash=0;
   armed=false;splitOn=false;floor=null;energy=0;suck=null;fx=[];hype=0;hitStop=0;lastMult=1;shards=[];hms=[];burstT=0;burstUsed=false;shotN=0;burstUI();
   if(dl){setupDuel(dl);return}
   bq.length=0;pickPurple();state='aim';if(window.LFAds)LFAds.newLevel();WEBAD.newLevel();paused=false;show(null);duelUI();
@@ -1292,7 +1293,7 @@ function pickPurple(){if(purple&&!purple.gone&&!purple.lit)purple.t='b';purple=n
 function mult(){const f=(TOR-oLeft)/TOR;return f>=.9?10:f>=.8?5:f>=.6?3:f>=.4?2:1}
 // free-packet gauge: every $150k earned in one shot gives a packet (2 max per shot); fewer threats left = bigger multiplier = faster fill
 const FREE_AT=1500,FREE_MAX=2;let bountyX=1;
-function addShot(pts){if(save.pro)pts=Math.round(pts*1.25);score+=pts;shotScore+=pts;
+function addShot(pts){if(save.pro)pts=Math.round(pts*1.3);score+=pts;shotScore+=pts;
   while(freeGiven<FREE_MAX&&shotScore>=(freeGiven+1)*FREE_AT){freeGiven++;pearls++;sfx.free();explain('free','Free packet!','Each shot fills the <b>FREE PACKET</b> gauge on the right with the budget you earn. Fill it and you get an extra packet. The fewer threats left, the bigger the multiplier, the faster it fills.');banner(freeGiven>1?'Another free packet!':'Free packet!','#7dfcc0');
     const g=$('gauge');g.classList.remove('full');void g.offsetWidth;g.classList.add('full');hud()}
   gaugeUI()}
@@ -2064,8 +2065,8 @@ $('repChip').onclick=e=>{e.stopPropagation();openReplay()};$('shareBtn').onclick
 $('repChip').addEventListener('pointerdown',e=>e.stopPropagation());
 $('repClose').onclick=closeReplay;$('repShare').onclick=()=>{sfx.ui();shareReplay()};
 $('repCam').onclick=()=>{REC.camOn=!REC.camOn;repCamTxt();sfx.ui()};
-const proTxt=()=>$('proBtn').textContent='Pro aim '+(save.pro?'on (+25% $)':'off');proTxt();
-$('proBtn').onclick=()=>{save.pro=save.pro?0:1;store();proTxt();sfx.ui();if(save.pro)explain('pro','Pro aim','The aim line gets <b>very short</b> and no longer shows where the packet lands. In exchange, every shot earns <b>+25% budget</b>. Turn it off in the menu any time.')};
+const proTxt=()=>$('proBtn').textContent='Pro mode '+(save.pro?'on':'off');proTxt();
+$('proBtn').onclick=()=>{save.pro=save.pro?0:1;store();proTxt();sfx.ui();if(save.pro)explain('pro','Pro mode','The aim line gets <b>very short</b> and no longer shows where the packet lands. In exchange you get <b>+3 packets</b>, a <b>third green patch</b> and <b>+30% budget</b> on every level (from the next level). Turn it off in the menu any time.')};
 const recTxt=()=>{const on=save.recOn!==false;$('recBtn').textContent='Replays '+(on?'on':'off');$('shareBtn').style.display=on?'':'none';$('camBtn').style.display=on?'':'none'};recTxt();
 $('recBtn').onclick=()=>{save.recOn=save.recOn===false;store();recTxt();sfx.ui();if(!save.recOn&&REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui();
