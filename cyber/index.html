@@ -1904,7 +1904,7 @@ function introThreats(){if(DBG.noIntro)return;const list=newThreats();if(!save.s
   $('resCard').innerHTML=`<h2>${save.tut?'New threat':'Know your network'}</h2>${thrHTML(list)}<button class="big" id="thrOk">Got it</button>`;show('res');
   $('thrOk').onclick=()=>{sfx.ui();show(null);paused=false}}
 // DVD-style packet drifting across the home screen, bouncing off every edge
-const DVD={x:60,y:140,vx:46,vy:34,t:0,tr:[],last:0,hue:0};
+const DVD={x:60,y:140,vx:69,vy:51,t:0,tr:[],last:0,hue:0};
 function dvdLoop(n){requestAnimationFrame(dvdLoop);const m=$('menu');if(!m.classList.contains('on')||!m.classList.contains('home')){DVD.last=n;return}
   const c=$('dvd'),w=c.clientWidth,h=c.clientHeight,d=Math.min(2,devicePixelRatio||1);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
   const dt=Math.min(.05,(n-(DVD.last||n))/1000);DVD.last=n;const r=7;DVD.x+=DVD.vx*dt;DVD.y+=DVD.vy*dt;let hit=0;
