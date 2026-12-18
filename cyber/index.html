@@ -523,18 +523,19 @@ function duck(depth,d){if(!AC||!MUS)return;const t=AC.currentTime;MUS.dk.gain.ca
 // so the strike is bright and crisp and the tail is one clean tone. A tiny high tick gives the attack its edge.
 const BELLP=[[1,1,1],[2.756,.3,.42],[5.404,.17,.2],[8.933,.08,.1]];
 let BV=[];
+// node hit voice (user 2026-12-18: xylophone/bell rejected, wants a cyber sound): synth pluck,
+// detuned square+saw through a resonant low-pass that snaps shut, plus a short digital blip an octave up
 function bell(f,{v=.15,when=0,pan=0,d=1,rv=.16,bright=1,parts=4,tick=1}={}){
   if(!on())return;v/=SOFT;const now=AC.currentTime,t=now+when;
-  // voice limiter: when many bells already ring, new ones get fewer partials and shorter tails
   BV=BV.filter(e=>e>now);const n=BV.length;if(n>30)return;if(n>18){parts=Math.min(parts,2);d*=.6}else if(n>10){parts=Math.min(parts,3);d*=.8}
-  BV.push(t+d*.5);
-  v*=Math.min(1.1,Math.pow(700/f,.15));
-  const g=AC.createGain();g.gain.value=1;out(g,t,pan,rv);
-  for(let i=0;i<parts;i++){const r=BELLP[i][0],fn=f*r;if(fn>12500)break;
-    const a=v*BELLP[i][1]*(i?Math.pow(bright,i)*Math.min(1,4200/fn):1),dn=Math.max(.06,d*BELLP[i][2]),o=AC.createOscillator(),og=AC.createGain();
-    o.frequency.value=fn;og.gain.setValueAtTime(.0001,t);og.gain.exponentialRampToValueAtTime(a,t+.002);og.gain.exponentialRampToValueAtTime(.0001,t+dn);
-    o.connect(og);og.connect(g);o.start(t);o.stop(t+dn+.03)}
-  if(tick)hiss(.012,{v:Math.min(.08,v*.3*bright),when,type:'highpass',f0:7000,att:.001,pan,rv:0})}
+  const dn=Math.max(.08,.32*d);BV.push(t+dn);
+  v*=.55*Math.min(1.1,Math.pow(700/f,.2));
+  const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+dn);out(g,t,pan,rv*.7);
+  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.Q.value=7;lp.frequency.setValueAtTime(Math.min(16000,f*(6+2*bright)),t);lp.frequency.exponentialRampToValueAtTime(Math.max(300,f*1.2),t+dn*.7);lp.connect(g);
+  [['square',-7],['sawtooth',7]].forEach(([ty,dt])=>{const o=AC.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=dt;const og=AC.createGain();og.gain.value=.5;o.connect(og);og.connect(lp);o.start(t);o.stop(t+dn+.03)});
+  if(parts>2){const o=AC.createOscillator(),og=AC.createGain();o.type='square';o.frequency.setValueAtTime(f*2,t);o.frequency.setValueAtTime(f*3,t+.018);og.gain.setValueAtTime(v*.12,t);og.gain.exponentialRampToValueAtTime(.0001,t+.05);
+    const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=Math.min(9000,f*3);bp.Q.value=2;o.connect(bp);bp.connect(og);out(og,t,pan,0);o.start(t);o.stop(t+.06)}
+  if(tick)hiss(.008,{v:Math.min(.05,v*.25*bright),when,type:'highpass',f0:8000,att:.001,pan,rv:0})}
 // C major pentatonic, rising with every node hit in a shot
 const PENTA=[0,2,4,7,9];
 const pf=k=>261.63*Math.pow(2,(PENTA[k%5]+12*Math.min(3,Math.floor(k/5)))/12);
@@ -1578,7 +1579,7 @@ function light(p,o,viaFw){
   if(p.t==='o'&&!duel){socPush(socLine(LV.w,p.val===250?'r':p.worm?'w':''));if(LV.w===0)pops.push({x:p.x,y:p.y+24,t:socLast,l:1.1,c:'#9fffd0',s:10})}
   if(p.t==='o'&&!(p.val===250||p.boss)){hms.push({x:p.x,y:p.y,l:1,kill:1,small:1});sfx.hitS()}
   if(p.val===250||p.boss){hms.push({x:p.x,y:p.y,l:1.3,kill:1});sfx.kill();shake=Math.max(shake,7);buzz(30);flash=.18;flashC='255,60,80';pops.push({x:p.x,y:p.y-30,t:'DECRYPTED',l:1.2,c:'#ff8a96',s:15})}
-  if(p.t==='o'){if(!(p.val===250||p.boss))sfx.derez();sfx.virus();redShot++;
+  if(p.t==='o'){redShot++;
     const SN={3:'Threat streak ×3',5:'Kill chain ×5!',8:'Network purge ×8!!',12:'Total wipeout ×12!!!',16:'Zero survivors ×16!!!'};
     if(SN[redShot]){sfx.streak(redShot);banner(SN[redShot],redShot>=8?'#ffb86b':'#ff9ee0');flash=Math.max(flash,.2+redShot*.015);flashC='255,120,160';shake=Math.max(shake,3+redShot*.4);hype=1}}
   if(p.worm)pops.push({x:p.x,y:p.y-30,t:'WORM KILLED',l:1.2,c:'#ff8a96',s:15});
