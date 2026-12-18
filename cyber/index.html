@@ -1344,7 +1344,7 @@ function draw(){
     X.fillStyle=col;
     for(let f=off;f<n-1;f+=gap){const i=Math.floor(f),t=f-i,x=pts[i*2]+(pts[i*2+2]-pts[i*2])*t,y=pts[i*2+1]+(pts[i*2+3]-pts[i*2+1])*t,u=f/n;
       X.globalAlpha=(dragging?1:.82)*(1-u*(sight?.55:.72));X.beginPath();X.arc(x,y,2.5-u*1.1,0,7);X.fill()}
-    X.strokeStyle=col;X.lineWidth=1.6;for(let i=0;i<marks.length;i+=2){X.globalAlpha=.9-i*.1;X.beginPath();X.arc(marks[i],marks[i+1],BR+1.5+Math.sin(AT*6)*.8,0,7);X.stroke()}
+    X.strokeStyle=col;X.lineWidth=2;for(let i=0;i<marks.length;i+=2){const mx=marks[i],my=marks[i+1];X.globalAlpha=(.9-i*.1)*.35;X.fillStyle=col;X.beginPath();X.arc(mx,my,BR,0,7);X.fill();X.globalAlpha=.95-i*.1;X.beginPath();X.arc(mx,my,BR+1.5+Math.sin(AT*6)*.8,0,7);X.stroke()} // ghost packet where it lands (node or wall)
     X.globalAlpha=1}
 
   // launcher
