@@ -780,9 +780,15 @@ function celebStep(t,step,e){const s=step%16,bar=Math.floor(step/16),c=bar%4,ch=
   if(s===14||s===15)mTone(ch[2]*4,t,e*.9,{v:.04,type:'sine',att:.004})}
 function musicTick(){if(!AC||!MUS||musVol()<=0.001||document.hidden){if(MUS)MUS.next=AC.currentTime+.2;return}
   // tension (user ask): the music follows the packets left on the HUD. 3 left = a bit faster, 2 = faster again, last packet = danger theme
-  const playing=(state==='aim'||state==='fly'||state==='clear'||state==='won')&&!app.classList.contains('menuopen'),mode=playing?'lvl':'menu';
-  if(MUS.mode!==mode){MUS.mode=mode;MUS.step=0;MUS.next=AC.currentTime+.12;const t0=AC.currentTime;MUS.g.gain.cancelScheduledValues(t0);MUS.g.gain.setValueAtTime(.0001,t0);if(!FOCUS)MUS.g.gain.linearRampToValueAtTime(musVol()*.55,t0+(mode==='menu'?1.8:.6));
-    MUS.vg.gain.setTargetAtTime(mode==='menu'?.05:0,t0,.2);MUS.lp.frequency.setTargetAtTime(mode==='menu'?3800:9000,t0,.2)} // pause fades the menu theme in; a level starts its own track
+  const playing=(state==='aim'||state==='fly'||state==='clear'||state==='won')&&!app.classList.contains('menuopen');let mode=playing?'lvl':'menu';
+  // crossfade (user 2026-12-18 21:52): the old music fades out first, then the new one fades in slowly; a quick flip back cancels the switch so the menu music never restarts
+  {const t0=AC.currentTime,full=musVol()*.55;
+   if(MUS.mode===undefined){MUS.mode=mode;MUS.step=0;MUS.next=t0+.12;MUS.g.gain.cancelScheduledValues(t0);MUS.g.gain.setValueAtTime(.0001,t0);if(!FOCUS)MUS.g.gain.linearRampToValueAtTime(full,t0+2.5)}
+   else if(mode!==MUS.mode&&MUS.pend!==mode){MUS.pend=mode;const out=mode==='lvl'?.5:2.4;MUS.swAt=t0+out;MUS.g.gain.cancelScheduledValues(t0);MUS.g.gain.setValueAtTime(Math.max(.0001,MUS.g.gain.value),t0);MUS.g.gain.linearRampToValueAtTime(.0001,t0+out)}
+   else if(mode===MUS.mode&&MUS.pend){MUS.pend=null;MUS.g.gain.cancelScheduledValues(t0);MUS.g.gain.setValueAtTime(Math.max(.0001,MUS.g.gain.value),t0);if(!FOCUS)MUS.g.gain.linearRampToValueAtTime(full,t0+.6)}
+   if(MUS.pend&&t0>=MUS.swAt){const m=MUS.pend;MUS.pend=null;MUS.mode=m;MUS.step=0;MUS.next=t0+.15;MUS.g.gain.cancelScheduledValues(t0);MUS.g.gain.setValueAtTime(.0001,t0);if(!FOCUS)MUS.g.gain.linearRampToValueAtTime(full,t0+(m==='menu'?3:.8));
+     MUS.vg.gain.setTargetAtTime(m==='menu'?.05:0,t0,.2);MUS.lp.frequency.setTargetAtTime(m==='menu'?3800:9000,t0,.2)}}
+  mode=MUS.mode;
   const BPM=mode==='lvl'?TRACK.bpm:SONG.bpm,tn=mode==='lvl'?musTense():0,e=Math.max(.06,60/[BPM,BPM*1.15,BPM*1.25,BPM*1.35,BPM*1.5,BPM*1.65][tn]/2); // eighth notes
   const party=typeof won!=='undefined'&&won&&!duel&&(state==='won'||state==='clear'||finale);if(party&&!MUS.party){MUS.party=1;MUS.step=0}if(!party)MUS.party=0;
   while(MUS.next<AC.currentTime+.4){if(party){celebStep(MUS.next,MUS.step,60/132/2);MUS.step++;MUS.next+=60/132/2;continue}if(tn===5){alarmStep(MUS.next,MUS.step,e);MUS.step++;MUS.next+=e;continue}if(mode==='lvl'){trackStep(MUS.next,MUS.step,e);MUS.step++;MUS.next+=e;continue}
