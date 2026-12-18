@@ -257,6 +257,7 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 
 /* flat home screen with a slow bouncing packet (user 2026-12-17) */
 #menu.home{background:radial-gradient(120% 70% at 50% 30%,rgba(20,60,110,.92),rgba(4,10,26,.97) 70%)}
+#menu.optv .card{animation:none;backdrop-filter:none;-webkit-backdrop-filter:none;transform:none;background:rgba(14,34,68,.94)}
 #menu.home .card{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;min-height:100%;justify-content:center;animation:none;position:relative;z-index:1}
 #menu.home h1{font-size:clamp(56px,17vw,84px)}
 #dvd{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;display:none}#menu.home #dvd{display:block}
@@ -306,7 +307,7 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 .slv{height:74px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
 .sli{animation:slogUp calc(var(--n)*1.6s) linear infinite}.sli div{font:11.5px/18px ui-monospace,monospace;color:#bfffd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes slogUp{from{transform:translateY(0)}to{transform:translateY(-50%)}}
-#mTop{position:sticky;top:0;height:0;z-index:7;margin:0}#menu.home #mTop{position:fixed;top:var(--st,0px);left:var(--sl,0px);right:var(--sr,0px)}#mTop>button{position:absolute!important}
+#mTop{position:sticky;top:0;height:0;z-index:7;margin:0}#menu.home #mTop,#menu.optv #mTop{position:fixed;top:var(--st,0px);left:var(--sl,0px);right:var(--sr,0px)}#mTop>button{position:absolute!important}
 #mTop>button{box-shadow:0 4px 14px rgba(0,0,0,.45);background:rgba(16,30,58,.92)!important;backdrop-filter:blur(6px)}
 .chap.story p.ty{min-height:1.2em}.chap.story{min-height:52vh;display:flex;flex-direction:column;justify-content:center}
 #resCard.stIn .chap.story{animation:stIn .35s ease-out}@keyframes stIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -2084,7 +2085,7 @@ function worldImg(i){if(!WIMG[i]){const w=420,h=130,c=document.createElement('ca
   [1,4,7].forEach((k,j)=>{paintLv(t,getLevel(i*10+k),84,h-16);g.save();g.setTransform(1,0,0,1,0,0);const x=(w-3*92+j*92)*d,y=8*d;g.globalAlpha=.95;g.drawImage(t,x,y,84*d,(h-16)*d);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=d;g.strokeRect(x,y,84*d,(h-16)*d);g.restore()});
   const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const og=o.getContext('2d');og.filter='blur('+Math.round(4*d)+'px) brightness(.8)';og.drawImage(c,-8*d,-8*d,c.width+16*d,c.height+16*d);
   WIMG[i]=o.toDataURL('image/jpeg',.82)}return WIMG[i]}
-function mview(v){$('menu').classList.toggle('home',v==='vHome');$('homeBtn').style.display=v==='vWorld'||v==='vOpt'?'':'none';$('backBtn').style.display=v==='vHome'?'none':'';['vHome','vWorlds','vWorld','vOpt'].forEach(id=>$(id).classList.toggle('on',id===v));$('gearBtn').style.display=v==='vOpt'?'none':'';const c=$('menu').querySelector('.card');if(c)c.scrollTop=0;$('menu').scrollTop=0}
+function mview(v){$('menu').classList.toggle('home',v==='vHome');$('menu').classList.toggle('optv',v==='vOpt');$('homeBtn').style.display=v==='vWorld'||v==='vOpt'?'':'none';$('backBtn').style.display=v==='vHome'?'none':'';['vHome','vWorlds','vWorld','vOpt'].forEach(id=>$(id).classList.toggle('on',id===v));$('gearBtn').style.display=v==='vOpt'?'none':'';const c=$('menu').querySelector('.card');if(c)c.scrollTop=0;$('menu').scrollTop=0}
 // ---------- world map: a night city you climb (user ask). World 1 at the bottom, world 10 at the top.
 // Every building has its own era and shape (50s brick, city hall, bank, art deco, glass cylinder, power plant, octagon tower, a pentagon, the final spire),
 // drawn as isometric prisms over any footprint; the street has old lamps, cars, motorbikes, people and LED strings; a plane crosses the top
