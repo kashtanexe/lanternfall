@@ -455,12 +455,16 @@ function osc(f,d,{type='sine',v=.2,when=0,slide=0,att=.004,pan=0,rv=.2,det=0}={}
 // slow-motion suspense (user ask): a held, high string cluster, thriller style. Detuned saws through a soft low-pass,
 // violin vibrato, a fast tremolo and a slow upward creep while the packet closes in; fades out as soon as slow-mo ends
 let SUSP=null;
-function suspStart(){if(SUSP||!on())return;const t=AC.currentTime,g=AC.createGain(),lp=AC.createBiquadFilter();
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.6);lp.type='lowpass';lp.frequency.setValueAtTime(2200,t);lp.frequency.linearRampToValueAtTime(3600,t+3);lp.Q.value=.6;lp.connect(g);
-  const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=5.5;lg.gain.value=8;lfo.connect(lg);
-  const os=[[1318.5,-7,.5],[1318.5,6,.5],[1975.5,3,.28]].map(([f,d,v])=>{const o=AC.createOscillator(),og=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*1.06,t+4);o.detune.value=d;lg.connect(o.detune);og.gain.value=v;o.connect(og);og.connect(lp);o.start(t);return o});
-  const tr=AC.createOscillator(),tg=AC.createGain();tr.frequency.value=12;tg.gain.value=.01;tr.connect(tg);tg.connect(g.gain);lfo.start(t);tr.start(t);
-  out(g,t,0,.4);SUSP={g,n:[...os,lfo,tr]}}
+// suspense (user: strings and ticking rejected): a cinematic tension riser. A sub drone that slowly climbs, a breathy
+// filtered-noise swell opening upward like a reverse cymbal, and a dark open-fifth pad underneath. No ticks, no strings
+function suspStart(){if(SUSP||!on())return;const t=AC.currentTime,g=AC.createGain(),n=[];
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(1,t+.35);
+  const sub=AC.createOscillator(),sg=AC.createGain();sub.type='sine';sub.frequency.setValueAtTime(55,t);sub.frequency.exponentialRampToValueAtTime(92,t+3.5);sg.gain.value=.11;sub.connect(sg);sg.connect(g);n.push(sub);
+  const ns=AC.createBufferSource(),bp=AC.createBiquadFilter(),ng=AC.createGain();ns.buffer=nbuf;ns.loop=true;bp.type='bandpass';bp.Q.value=1.6;bp.frequency.setValueAtTime(350,t);bp.frequency.exponentialRampToValueAtTime(5200,t+3.5);
+  ng.gain.setValueAtTime(.006,t);ng.gain.exponentialRampToValueAtTime(.05,t+3.5);ns.connect(bp);bp.connect(ng);ng.connect(g);n.push(ns);
+  const lp=AC.createBiquadFilter(),pg=AC.createGain();lp.type='lowpass';lp.frequency.setValueAtTime(500,t);lp.frequency.linearRampToValueAtTime(1400,t+3.5);pg.gain.value=.03;lp.connect(pg);pg.connect(g);
+  [110,164.81,220].forEach((f,i)=>{const o=AC.createOscillator();o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*1.059,t+3.5);o.detune.value=(i-1)*5;o.connect(lp);n.push(o)});
+  n.forEach(o=>o.start(t));out(g,t,0,.35);SUSP={g,n}}
 function suspStop(){if(!SUSP)return;const t=AC.currentTime,{g,n}=SUSP;SUSP=null;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(Math.max(.0002,g.gain.value),t);g.gain.exponentialRampToValueAtTime(.0001,t+.4);n.forEach(o=>o.stop(t+.45))}
 // filtered noise with a moving filter (air, risers, tails)
 function hiss(d,{v=.15,when=0,type='bandpass',f0=1200,f1=0,q=.8,att=.005,pan=0,rv=.15}={}){
@@ -630,6 +634,18 @@ const CH=[[261.63,329.63,392,493.88],[220,261.63,329.63,392],[174.61,220,261.63,
 const RT=[110,87.31,73.42,82.41];
 const MEL=[220,261.63,293.66,329.63,392,440,523.25,587.33,659.25]; // A minor pentatonic
 const KICK=[1,0,0,0,0,1,0,0,1,0,0,1,0,.4,0,0];
+// one song per level (user: the same loop got annoying). Each level gets its own key, progression, tempo, groove, scale and lead voice
+const QL={m9:[0,3,7,10,14],M9:[0,4,7,11,14],m7:[0,3,7,10],M7:[0,4,7,11],sus:[0,5,7,10],d7:[0,4,7,10]};
+const PROGS=[[[0,'m9'],[-4,'M9'],[-7,'m9'],[-5,'m7']],[[0,'m7'],[-2,'M7'],[-4,'M9'],[-2,'sus']],[[0,'m9'],[5,'m7'],[-2,'d7'],[3,'M9']],[[-4,'M7'],[-2,'M9'],[0,'m9'],[0,'m7']],
+  [[0,'m7'],[-5,'m9'],[-4,'M7'],[-7,'m9']],[[2,'m9'],[7,'d7'],[0,'M9'],[-3,'m9']],[[0,'M9'],[4,'m7'],[5,'M9'],[5,'m9']],[[0,'m9'],[5,'d7'],[0,'m9'],[5,'sus']]];
+const SCALES={mi:[0,3,5,7,10],ma:[0,2,4,7,9],do:[0,2,3,5,7,9,10]};
+const KICKS=[KICK,[1,0,0,0,0,0,.5,0,1,0,0,0,0,0,.3,0],[1,0,0,.3,0,0,1,0,0,0,1,0,0,0,0,0],[1,0,0,0,.6,0,0,0,1,0,0,.5,0,0,0,0]];
+const fold=(f,lo,hi)=>{while(f<lo)f*=2;while(f>hi)f/=2;return f};
+function makeSong(i){const r=rng(9001+i*7919),pi=i===0?0:Math.floor(r()*PROGS.length),key=i===0?0:[0,-2,3,-4,5,2,-5,1,-3,4][Math.floor(r()*10)],pr=PROGS[pi],maj=pi===5||pi===6,
+  sc=SCALES[maj?'ma':pi===7||pi===2?'do':'mi'],tk=2**(key/12),mel=[];for(let o=0;mel.length<9;o++)for(const d of sc){if(mel.length<9)mel.push(fold(220*tk,200,300)*2**((d+12*o)/12))}
+  return{ch:pr.map(([rt,q])=>QL[q].map(d=>fold(220*tk*2**((rt+d)/12),170,540))),rt:pr.map(([rt])=>fold(55*tk*2**(rt/12),40,82)),mel,
+    bpm:i===0?72:Math.round(64+r()*22),kick:i===0?KICK:KICKS[Math.floor(r()*KICKS.length)],sw:i===0?.14:[.0,.1,.14,.2][Math.floor(r()*4)],bell:i>0&&r()<.45}}
+let SONG=makeSong(0);
 function mv(node,t,pan=0,dest){let n=node;if(AC.createStereoPanner&&pan){const p=AC.createStereoPanner();p.pan.value=pan;n.connect(p);n=p}n.connect(dest||MUS.g);return n}
 function mTone(f,t,d,{v=.05,type='sine',att=.01,pan=0,det=0,slide=0}={}){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.detune.value=det;if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d*.45);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);mv(g,t,pan);o.start(t);o.stop(t+d+.05)}
@@ -654,9 +670,9 @@ function dangerStep(t,step,e){const s=step%16,bar=Math.floor(step/16),c=bar%2;
   if([0,3,6,10,12].includes(s))mWire(DOST[(s+bar*3)%8],t,{v:.07,pan:rnd(-.4,.4)})}
 function musicTick(){if(!AC||!MUS||musVol()<=0.001||document.hidden){if(MUS)MUS.next=AC.currentTime+.2;return}
   // tension (user ask): the music follows the packets left on the HUD. 3 left = a bit faster, 2 = faster again, last packet = danger theme
-  const tn=musTense(),e=60/[72,80,89,116][tn]/2; // eighth notes
+  const tn=musTense(),e=60/[SONG.bpm,SONG.bpm*1.11,SONG.bpm*1.24,116][tn]/2; // eighth notes
   while(MUS.next<AC.currentTime+.4){if(tn===3){dangerStep(MUS.next,MUS.step,e);MUS.step++;MUS.next+=e;continue}
-    const t=MUS.next,s=MUS.step%16,bar=Math.floor(MUS.step/16),c=bar%4,ch=CH[c],rt=RT[c],intro=bar===0,brk=bar%8===7,sw=s%2?e*.14:0;
+    const t=MUS.next,s=MUS.step%16,bar=Math.floor(MUS.step/16),c=bar%4,ch=SONG.ch[c],rt=SONG.rt[c],intro=bar===0,brk=bar%8===7,sw=s%2?e*SONG.sw:0;
     if(s===0){ // the chord: eight saws behind a low-pass that opens a little and closes again, all on the same slow tape wobble
       const lp=AC.createBiquadFilter(),g=AC.createGain(),d=e*16.5;lp.type='lowpass';lp.Q.value=.7;lp.frequency.setValueAtTime(450,t);lp.frequency.linearRampToValueAtTime(brk?1700:1150,t+d*.5);lp.frequency.linearRampToValueAtTime(500,t+d);
       g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.008,t+.7);g.gain.setValueAtTime(.008,t+d-1.2);g.gain.linearRampToValueAtTime(.0001,t+d);lp.connect(g);g.connect(MUS.pb);
@@ -668,13 +684,13 @@ function musicTick(){if(!AC||!MUS||musVol()<=0.001||document.hidden){if(MUS)MUS.
     if(!intro&&!brk){if(s===3)mTone(rt,t,e*.9,{v:.07,att:.01});if(s===11)mTone(rt*1.5,t,e*.9,{v:.06,att:.01});if(s===14&&bar%2)mTone(rt*2,t,e*.8,{v:.05,att:.01})}
     if(!intro&&!brk){
       // kick: a soft sub drop, and the chord ducks under it
-      if(Math.random()<KICK[s]){mTone(115,t,.3,{v:.3,att:.003,slide:.37});MUS.pb.gain.setValueAtTime(.45,t);MUS.pb.gain.linearRampToValueAtTime(1,t+.3)}
+      if(Math.random()<SONG.kick[s]){mTone(115,t,.3,{v:.3,att:.003,slide:.37});MUS.pb.gain.setValueAtTime(.45,t);MUS.pb.gain.linearRampToValueAtTime(1,t+.3)}
       // rim on two and four: the relay click, slowed down, with a little noise body
       if(s%4===2){mSmp(SB.clk[bar%4],t,{v:.075,rate:.62});mNoise(t,.09,{v:.018,f:1700,type:'bandpass',q:1})}}
     // hats: swung, quiet, a ghost now and then
     if(!intro){mNoise(t+sw,.03,{v:(s%2?.006:.011)*(brk?.5:1),f:5200,type:'bandpass',q:.8});if(Math.random()<.1)mNoise(t+e*.5,.02,{v:.005,f:5200,type:'bandpass',q:.8})}
     // melody: a wire plucked now and then, walking up and down the pentatonic instead of jumping around
-    if(Math.random()<(s%2?MUS.dens*.4:MUS.dens)){MUS.mel=Math.max(0,Math.min(8,MUS.mel+[-2,-1,-1,1,1,2][Math.floor(Math.random()*6)]));mWire(MEL[MUS.mel],t+sw,{v:.085,pan:rnd(-.5,.5)})}
+    if(Math.random()<(s%2?MUS.dens*.4:MUS.dens)){MUS.mel=Math.max(0,Math.min(8,MUS.mel+[-2,-1,-1,1,1,2][Math.floor(Math.random()*6)]));const mf=SONG.mel[MUS.mel];if(SONG.bell)mTone(mf*2,t+sw,1.1,{v:.045,type:'triangle',att:.006,pan:rnd(-.5,.5)});else mWire(mf,t+sw,{v:.085,pan:rnd(-.5,.5)})}
     // data: a few key ticks, far away
     if(Math.random()<.04){const n=3+Math.floor(Math.random()*3);for(let i=0;i<n;i++)mSmp(SB.tck[i%3],t+i*e/4,{v:.018,rate:rnd(1.5,2.5),pan:rnd(-.6,.6)})}
     MUS.step++;MUS.next+=e}}
@@ -1445,13 +1461,13 @@ const BW=W/5,BINS=[10000,25000,50000,25000,10000],POSTS=[1,2,3,4].map(i=>({x:i*B
 const BASE={b:10,o:100,p:10,g:50,y:50,f:50,k:50,v:50};
 const ENERGY_S=5,MAXORBS=24;
 let L=0,LV=null,WD=WORLDS[0],pegs=[],pearls=10,score=0,dispScore=0,shotScore=0,hits=0,oLeft=0,TOR=1,state='menu',orbs=[],aim=0,sight=0,T=0;
-let slow=false,slowHold=0,ts=1,zoom=1,camX=W/2,camY=H/2,finale=false,won=false,binsY=0,order=[],clearT=0,purple=null,slowOrb=null;
+let pre=false,preT=0,preHold=0,slow=false,slowHold=0,ts=1,zoom=1,camX=W/2,camY=H/2,finale=false,won=false,binsY=0,order=[],clearT=0,purple=null,slowOrb=null;
 let PREC=false,precT=0,PVM=[],PVP=[],ANN=false,annShots=0,held=null,paddle=null,o0=()=>orbs[0],redShot=0,chainOn=false,holes=[],holeN=0,bolts=[],respawn=[],orbsN=0,catchGlow=0,shake=0,flash=0,flashC='255,240,215',recoil=0,parts=[],pops=[],rings=[],shotT=0,fwT=0,drumT=0,paused=true,bx=W/2,bvx=0,freeGiven=0,boatGiven=0,binHit=-1,sparkT=0,dragging=false;
 let armed=false,splitOn=false,lastLight=0,floor=null,energy=0,suck=null,fx=[],hype=0,hitStop=0,lastMult=1,bgWorld=-1,shards=[];
 let duel=null,lifeClock=0,hms=[],burstT=0,burstUsed=false,shotN=0;
 const BURST_S=8,BURST_CD=5*60*1000;
 
-function startLevel(i,dl){MK=lvK(i);SOCQ=[];if(!save.bank2){save.bank=(save.bank||0)*.01;save.bank2=1}
+function startLevel(i,dl){MK=lvK(i);SOCQ=[];SONG=makeSong(i);if(!save.bank2){save.bank=(save.bank||0)*.01;save.bank2=1}
   if(EXP){EXP=null;$('exp').classList.remove('on')}EXQ.length=0;
   duel=null;L=i;LV=getLevel(i);WD=Object.assign({},WORLDS[LV.w]);
   const hi=handInfo();
@@ -1466,7 +1482,7 @@ function startLevel(i,dl){MK=lvK(i);SOCQ=[];if(!save.bank2){save.bank=(save.bank
   MODE=dl?0:(modeOk(i,save.mode||0)?(save.mode||0):0);
   if(MODE===1&&!TUT_OFF('green',LV.w,LV.k)){const q=pegs.filter(p=>p.t==='b'&&!p.m).sort((a,b)=>Math.hypot(a.x-220,a.y-560)-Math.hypot(b.x-220,b.y-560))[0];if(q)q.t=WD.peg}
   TOR=pegs.filter(p=>p.t==='o').length;
-  oLeft=TOR;pearls=LV.pearls+(MODE===1?3:0);score=0;dispScore=0;sight=0;T=0;orbs=[];slow=false;slowHold=0;ts=1;zoom=1;finale=false;won=false;binsY=0;binHit=-1;order=[];parts=[];pops=[];rings=[];purple=null;aim=0;flash=0;
+  oLeft=TOR;pearls=LV.pearls+(MODE===1?3:0);score=0;dispScore=0;sight=0;T=0;orbs=[];slow=false;pre=false;slowHold=0;ts=1;zoom=1;finale=false;won=false;binsY=0;binHit=-1;order=[];parts=[];pops=[];rings=[];purple=null;aim=0;flash=0;
   armed=false;splitOn=false;floor=null;energy=0;suck=null;fx=[];hype=0;hitStop=0;lastMult=1;shards=[];hms=[];burstT=0;burstUsed=false;shotN=0;burstUI();
   if(dl){setupDuel(dl);return}
   if(!duel&&TUT_OFF('sandbox',LV.w,LV.k))bx=-600;
@@ -1556,8 +1572,8 @@ function preview(){
   return{pts,marks};
 }
 // predicts the next half second of flight (bouncing off other nodes) and tells whether the packet comes within R of the target
-function willPass(o,tgt,R){const b={x:o.x,y:o.y,vx:o.vx,vy:o.vy},others=pegs.filter(p=>p!==tgt&&!p.gone);
-  for(let i=0;i<240;i++){integrate(b,HS);if(Math.hypot(b.x-tgt.x,b.y-tgt.y)<R)return true;collide(b,others,PR,()=>false)}return false}
+function willPass(o,tgt,R,N=240){const b={x:o.x,y:o.y,vx:o.vx,vy:o.vy},others=pegs.filter(p=>p!==tgt&&!p.gone);
+  for(let i=0;i<N;i++){integrate(b,HS);if(Math.hypot(b.x-tgt.x,b.y-tgt.y)<R)return true;collide(b,others,PR,()=>false)}return false}
 function willHit(o,tgt){
   const b={x:o.x,y:o.y,vx:o.vx,vy:o.vy},h=HS;let first=null;
   for(let i=0;i<220&&!first;i++){integrate(b,h);collide(b,pegs,PR,p=>{first=p;return true})}
@@ -1851,10 +1867,15 @@ function update(dt){
   if(state==='fly'&&!won&&oLeft===1&&orbs.length){const tgt=pegs.find(p=>p.t==='o'&&!p.lit);let w=null;if(tgt&&!(tgt.hp>1))for(const o of orbs){const dx=tgt.x-o.x,dy=tgt.y-o.y,d=Math.hypot(dx,dy);const R=(tgt.r||PR)+BR+2*PR;if(slow?d<R+14||(d<5*R&&willPass(o,tgt,R)):d<5*R&&willPass(o,tgt,R)){w=o;break}} // slow-mo starts ~5 rings out, only when the packet is predicted to pass within one node of the last threat
     if(w&&!slow){slow=true;camX=w.x;camY=w.y}if(w)slowOrb=w;if(!w&&slow&&slowHold<=0)slow=false;if(w)tgt.pulse=Math.max(tgt.pulse,.5)}
   if(slowHold>0){slowHold-=dt;if(slowHold<=0)slow=false}
-  ts+=((slow?.18:1)-ts)*Math.min(1,dt*(slow?10:4));zoom+=((slow?1.9:1)-zoom)*Math.min(1,dt*5);
+  // early suspense (user ask): ~2 s ahead, as soon as the flight is predicted to reach the last threat, the board eases down and the riser starts
+  if(state==='fly'&&!won&&oLeft===1&&orbs.length&&!slow){preT-=dt;if(preT<=0){preT=.08;const tgt=pegs.find(p=>p.t==='o'&&!p.lit);let f=false;
+      if(tgt&&!(tgt.hp>1))for(const o of orbs){const R=(tgt.r||PR)+BR+2*PR;if(willPass(o,tgt,R,960)){f=true;break}}
+      if(f){pre=true;preHold=.35}else if((preHold-=.08)<=0)pre=false}}
+  else if(!slow)pre=false;
+  ts+=((slow?.18:pre?.6:1)-ts)*Math.min(1,dt*(slow?10:4));zoom+=((slow?1.9:pre?1.15:1)-zoom)*Math.min(1,dt*5);
   const fo=slowOrb&&orbs.includes(slowOrb)?slowOrb:orbs[0];
   if(slow&&fo){const tgt=pegs.find(p=>p.t==='o'&&!p.lit)||fo;camX+=((fo.x+tgt.x)/2-camX)*Math.min(1,dt*6);camY+=((fo.y+tgt.y)/2-camY)*Math.min(1,dt*6)}
-  if(slow&&!won&&!paused)suspStart();else suspStop();
+  if((slow||pre)&&!won&&!paused)suspStart();else suspStop();
   app.classList.toggle('slow',slow&&!won);
   let gdt=dt*ts*DBG.slow*(EXP?0:1);if(hitStop>0){hitStop-=dt;gdt*=.15}
   // pull power drains in real seconds
@@ -2526,7 +2547,7 @@ const recTxt=()=>{const on=save.recOn!==false;$('recBtn').textContent='Replays '
 $('recBtn').onclick=()=>{save.recOn=save.recOn===false;store();recTxt();sfx.ui();if(!save.recOn&&REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui();
   if(save.cam){REC.asked=false;camEnsure()}else if(REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
-window.__game={prev:()=>preview(),setPearls:n=>{pearls=n},get tense(){return musTense()},setMode:m=>{MODE=m},getLevel,get rec(){return REC},openReplay,openPreview,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
+window.__game={song:i=>makeSong(i),prev:()=>preview(),setPearls:n=>{pearls=n},get tense(){return musTense()},setMode:m=>{MODE=m},getLevel,get rec(){return REC},openReplay,openPreview,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
   get orbs(){return orbs},get energy(){return energy},get floor(){return floor},get level(){return LV},setSuck:(x,y)=>{suck=x==null?null:{x,y}},
   forceOne:()=>{pegs.filter(p=>p.t==='o'&&!p.lit).slice(1).forEach(p=>p.gone=true);oLeft=1;hud()},
   lightPower:()=>{power({t:WD.peg,x:W/2,y:320},orbs[0]);hud()},get armed(){return armed},get duel(){return duel},winNow:()=>{for(const p of pegs)if(p.t==='o'&&!p.lit)p.lit=true;oLeft=0;orbs=[];fx=[];won=true;finale=true;state='won';hud();showWin()},get BOOST(){return BOOST},get WD(){return WD},preview:()=>preview(),loseNow:()=>{pearls=0;orbs=[];fx=[];state='lost';hud();showLose()},get T(){return T},armorHit:p=>armorHit(p),get hms(){return hms}};
