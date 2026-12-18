@@ -308,6 +308,10 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 @keyframes slogUp{from{transform:translateY(0)}to{transform:translateY(-50%)}}
 #mTop{position:sticky;top:0;height:0;z-index:7;margin:0}#mTop>button{position:absolute!important}
 #mTop>button{box-shadow:0 4px 14px rgba(0,0,0,.45);background:rgba(16,30,58,.92)!important;backdrop-filter:blur(6px)}
+.chap.story p.ty{min-height:1.2em}.chap.story{min-height:52vh;display:flex;flex-direction:column;justify-content:center}
+#resCard.stIn .chap.story{animation:stIn .35s ease-out}@keyframes stIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.tapNext{margin-top:14px;text-align:center;font-size:13px;letter-spacing:.08em;opacity:0;color:#9fe8ff;transition:opacity .3s}#resCard.stDone .tapNext{opacity:.9;animation:tapB 1.2s ease-in-out infinite}@keyframes tapB{50%{opacity:.35}}
+.chap.story.pro{border-bottom:0!important;padding-bottom:0!important;margin-bottom:0!important}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -2508,10 +2512,20 @@ function socLine(w,kind){const pool=kind==='r'?['EDR blocked an encryption attem
 
 let socLast='',SOCQ=[];function socPush(t){socLast=t;const el=$('soc');if(!el)return;const d=document.createElement('div'),tm=new Date(),hh=String(3+Math.floor(shotN/20)).padStart(2,'0'),mm=String((12+shotN*2+el.childElementCount)%60).padStart(2,'0');
   d.textContent=`[${hh}:${mm}] ✓ ${t}`;SOCQ.push({t:d.textContent,b:performance.now()});return;el.appendChild(d);requestAnimationFrame(()=>d.classList.add('in'));while(el.childElementCount>2)el.firstChild.remove();setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),400)},7000)}
+// story cards one page at a time, text typed like an RPG dialog; a tap finishes the text, the next tap moves on (user 2026-12-18)
+function storyPages(pages,done){let k=0,typing=null;const card=$('resCard');
+  const page=()=>{const [sm,h,p,kick,pro]=pages[k];card.innerHTML=`<div class="chap story${pro?' pro':''}"><small>${sm}</small><h2>${h}</h2><p class="ty"></p><p class="kick ty"></p></div><div class="tapNext">Tap to continue ▸</div>`;card.classList.remove('stIn');void card.offsetWidth;card.classList.add('stIn');
+    const els=[...card.querySelectorAll('.ty')],txt=[p,kick],esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;'),put=(el,t,n)=>el.innerHTML=esc(t.slice(0,n))+'<span style="visibility:hidden">'+esc(t.slice(n))+'</span>';els.forEach((el,j)=>put(el,txt[j],0));let e=0,n=0,acc=0,last=performance.now();
+    const step=now=>{acc+=(now-last)/1000*48;last=now;while(acc>=1&&e<els.length){acc--;n++;put(els[e],txt[e],n);if(n%3===0&&on())try{tick(.025,{rate:1.8+Math.random()*.3})}catch(_){}if(n>=txt[e].length){e++;n=0;acc-=6}}
+      if(e<els.length)typing=requestAnimationFrame(step);else{typing=null;card.classList.add('stDone')}};
+    card.classList.remove('stDone');typing=requestAnimationFrame(step);
+    card._finish=()=>{cancelAnimationFrame(typing);typing=null;els.forEach((el,j)=>el.textContent=txt[j]);card.classList.add('stDone')}};
+  card.onclick=()=>{if(typing){card._finish();return}sfx.ui();k++;if(k<pages.length)page();else{card.onclick=null;card.classList.remove('stIn','stDone');done()}};
+  paused=true;show('res');page()}
 function openPreview(i,noCh){if(!isUn(i))return;const w0=Math.floor(i/10);if(!save.seenCh)save.seenCh={};
   if(!noCh&&i%10===0&&!save.seenCh[w0]&&CHAP[w0]){const c=CHAP[w0];paused=true;
-    $('resCard').innerHTML=(w0===0?`<div class="chap pro"><small>Prologue</small><h2>${PROLOGUE[0]}</h2><p>${PROLOGUE[1]}</p><p class="kick">${PROLOGUE[2]}</p></div>`:'')+`<div class="chap"><small>Chapter ${w0+1}</small><h2>${c[0]}</h2><p>${c[1]}</p><p class="kick">${c[2]}</p></div><button class="big" id="chOk">Continue</button>`;
-    show('res');$('chOk').onclick=()=>{sfx.ui();save.seenCh[w0]=1;store();openPreview(i,1);preFrom='menu'};return}
+    const pages=(w0===0?[['Prologue',PROLOGUE[0],PROLOGUE[1],PROLOGUE[2],1]]:[]).concat([['Chapter '+(w0+1),c[0],c[1],c[2],0]]);
+    storyPages(pages,()=>{save.seenCh[w0]=1;store();openPreview(i,1);preFrom='menu'});return}
   preL=i;const lv=getLevel(i);preFrom=$('menu').classList.contains('on')?'menu':$('res').classList.contains('on')?'res':null;paused=true;
   $('preW').textContent=`World ${lv.w+1} · ${WORLDS[lv.w].name} · ${CHAP[lv.w]?CHAP[lv.w][0]:''}`;$('preStory').textContent=LSTORY[i]||'';$('preStory').style.display=LSTORY[i]?'':'none';$('preT').textContent=`${i+1} · ${lv.name}`;drawMini(lv);preUI();show('pre')}
 $('preModes').onclick=e=>{const b=e.target.closest('button');if(!b)return;sfx.ui();save.mode=+b.dataset.m;store();preUI();modeUI()};
