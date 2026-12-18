@@ -341,7 +341,10 @@ p,.chap,.ty,#preStory{text-wrap:pretty}
 #resCard .buyNote{font-size:12px;opacity:.7;margin:-4px 0 8px}#buyBtn:disabled{opacity:.45}#preStats,#preSpec{display:none!important}
 #preOpts{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:16px;background:rgba(4,10,24,.42);border:1px solid rgba(255,255,255,.07)}
 #preOpts #preModes button{font-size:13px;padding:7px 0;min-height:0}#preOpts #preEasy{margin:0 auto;font-size:11.5px;padding:5px 12px;min-height:0;height:auto;line-height:1.2}
-#pre #preStory{font-size:14.5px!important;line-height:1.45;padding:9px 11px!important}#resCard .fullc{font-family:var(--tech);font-size:22px;letter-spacing:2px;color:#ffd35a;text-shadow:0 0 18px rgba(255,211,90,.8);animation:star .7s cubic-bezier(.3,1.7,.5,1) .5s both}#resCard .fullt{font-size:12.5px;opacity:.85;margin:0}.lv .st .fcp{position:absolute;left:calc(50% + 24px);top:-9px;color:#ffd35a;font-style:normal;font-weight:900;font-size:15px;line-height:15px;text-shadow:0 0 6px rgba(255,211,90,.9),0 1px 2px #000}</style></head><body>
+#pre #preStory{font-size:14.5px!important;line-height:1.45;padding:9px 11px!important}#resCard .fullc{font-family:var(--tech);font-size:22px;letter-spacing:2px;color:#ffd35a;text-shadow:0 0 18px rgba(255,211,90,.8);animation:star .7s cubic-bezier(.3,1.7,.5,1) .5s both}#resCard .fullt{font-size:12.5px;opacity:.85;margin:0}.lv .st .fcp{position:absolute;left:calc(50% + 24px);top:-9px;color:#ffd35a;font-style:normal;font-weight:900;font-size:15px;line-height:15px;text-shadow:0 0 6px rgba(255,211,90,.9),0 1px 2px #000}.ebtn{position:absolute;transform:translate(-50%,-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 22px;border-radius:16px;background:linear-gradient(180deg,rgba(80,30,140,.92),rgba(20,8,50,.92));border:1px solid #c89bff;box-shadow:0 0 22px rgba(190,120,255,.6);color:#fff}
+.ebtn b{font-family:var(--tech);font-size:17px;letter-spacing:.1em;text-transform:uppercase}.ebtn em{font-style:normal;font-size:11px;color:#e6d2ff}.ebtn.lock{filter:grayscale(.8);opacity:.6;box-shadow:none}
+.endNum{display:flex;justify-content:center;align-items:center;gap:8px;margin:2px 0}.endNum input{width:110px;text-align:center;font-size:20px;font-family:var(--tech);padding:6px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff}
+#endDiff{gap:6px}#endDiff .big{font-size:15px;padding:10px 0}</style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
   <div id="slowv"></div>
@@ -1302,6 +1305,42 @@ const ARM=(p,k)=>{p.hp=k>=6?3:2;p.val=250},WORM=p=>{p.worm=1;p.val=150},CLOAK=p=
 const WSPEC=[null,ARM,WORM,null,ARM,null,WORM,CLOAK,null,(p,k)=>[ARM,WORM,CLOAK][Math.floor(p.x+p.y)%3](p,k)];
 const LEVELS=NAMES.map((name,i)=>({name,w:Math.floor(i/10)}));const NW=WORLDS.length;
 const BUILT={};const getLevel=i=>BUILT[i]||(BUILT[i]=genLevel(i));
+/* ---------- Endless mode (user 2026-12-19): unlocked after level 100, random levels forever, Easy / Normal / Hard.
+   Level #n is reproducible from its number: same n + same difficulty = same board. ---------- */
+let ENDLESS=null;const END_D=['Easy','Normal','Hard'];
+function endlessLevel(n,d){const R=rng(n*7919+d*104729+17),pick=a=>a[Math.floor(R()*a.length)];
+  const srcs=[];for(let i=10;i<99;i++)if(i%10!==9)srcs.push(i);const src=pick(srcs),base=getLevel(src);
+  const pegs=base.pegs.map(p=>Object.assign({},p,{role:'b',hp:0,val:undefined,worm:0,cloak:0,boss:0}));
+  const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const fixed=sh(pegs.filter(p=>!p.m)),nR=[14,20,24][d];
+  /* threats spread out: take shuffled nodes but skip ones too close to a threat already chosen */
+  const reds=[];for(const q of fixed){if(reds.length>=nR)break;if(reds.every(r=>Math.hypot(r.x-q.x,r.y-q.y)>44)){q.role='o';reds.push(q)}}
+  for(const q of fixed){if(reds.length>=nR)break;if(q.role==='b'){q.role='o';reds.push(q)}}
+  fixed.filter(q=>q.role==='b'&&q.y<520).slice(0,2).forEach(q=>q.role='g');
+  const sp=sh(reds),take=k=>sp.splice(0,k);
+  if(d===1){take(3).forEach(p=>{p.hp=2;p.val=250});take(1).forEach(p=>{p.worm=1;p.val=150})}
+  if(d===2){take(5).forEach(p=>{p.hp=3;p.val=250});take(3).forEach(p=>{p.worm=1;p.val=150});take(2).forEach(p=>{p.cloak=1;p.val=150})}
+  return{src,lv:{w:base.w,k:base.k,name:'Endless #'+n,pegs,bs:base.bs,pearls:[13,12,11][d],art:base.art,sq:base.sq,endless:1}}}
+function endlessOpen(){audio();sfx.ui();state='menu';paused=true;const d=save.endD||0,n=(save.endN||0)+1;
+  $('resCard').innerHTML=`<h2>Endless mode</h2><p>Random boards, forever. Your power here: the <b>Bomb</b>, 2 per level. Pick a difficulty and a level number.</p>
+    <div class="row" id="endDiff">${END_D.map((t,i)=>`<button class="big${i===d?'':' alt'}" data-d="${i}">${t}</button>`).join('')}</div>
+    <p id="endInfo" class="buyNote" style="margin:4px 0 8px"></p>
+    <div class="endNum"><button class="sm" id="endM">−</button><input id="endN" type="number" min="1" value="${n}" inputmode="numeric"><button class="sm" id="endP">+</button></div>
+    <p class="buyNote">Best: ${save.endBest?'level '+save.endBest:'none yet'}</p>
+    <button class="big" id="endGo">Play</button><button class="big alt" id="endBack">Back</button>`;
+  const info=()=>{$('endInfo').textContent=['No armored or replicating malware. Relax.','A few armored threats and a worm.','Armored, worms, cloaked threats, and the hacker strikes back.'][save.endD||0]};info();
+  document.querySelectorAll('#endDiff button').forEach(b=>b.onclick=()=>{sfx.ui();save.endD=+b.dataset.d;store();document.querySelectorAll('#endDiff button').forEach(x=>x.classList.toggle('alt',x!==b));info()});
+  const ni=$('endN'),cl=()=>{ni.value=Math.max(1,Math.min(99999,parseInt(ni.value)||1))};$('endM').onclick=()=>{ni.value=(parseInt(ni.value)||1)-1;cl()};$('endP').onclick=()=>{ni.value=(parseInt(ni.value)||1)+1;cl()};
+  $('endGo').onclick=()=>{cl();endlessPlay(+ni.value)};$('endBack').onclick=()=>{sfx.ui();openMenu();mview('vWorlds')};show('res')}
+function endlessPlay(n){const d=save.endD||0,e=endlessLevel(n,d);ENDLESS={n,d,lv:e.lv,src:e.src};sfx.ui();tryStart(e.src)}
+function endlessWin(){const pre=score,bonus=pearls*1000;score+=bonus;
+  const nAll=pegs.length||1,nClr=pegs.filter(p=>p.lit||p.gone).length,clr=nClr/nAll,full=nClr>=nAll,st=clr>=.9?3:clr>=.55?2:1;if(full)score=Math.round(score*1.25);
+  save.bank=(save.bank||0)+score*MK;save.endN=Math.max(save.endN||0,ENDLESS.n);save.endBest=Math.max(save.endBest||0,ENDLESS.n);store();hud();
+  $('resCard').innerHTML=`<h2>Board cleared</h2><p>Endless #${ENDLESS.n} · ${END_D[ENDLESS.d]}</p><div class="stars">${stars(st)}</div>${full?'<div class="fullc">FULL CLEAN · 3★+</div>':''}
+    <div class="stat" id="statNum">$0</div><div class="lines"><div><span>Threats neutralized</span><b>${money(pre)}</b></div><div><span>Unspent: ${pearls} packet${pearls===1?'':'s'}</span><b>+${money(bonus)}</b></div><div><span>Board cleared</span><b>${Math.floor(clr*100)}%</b></div></div>
+    <button class="big" id="nextBtn">Next random level</button><div class="row"><button class="big alt" id="againBtn">Replay</button><button class="big alt" id="lvBtn">Endless menu</button></div>`;
+  show('res');buzz(30);countUp($('statNum'),score);
+  $('nextBtn').onclick=gate(()=>endlessPlay(ENDLESS.n+1));$('againBtn').onclick=gate(()=>endlessPlay(ENDLESS.n));$('lvBtn').onclick=gate(()=>endlessOpen())}
 
 /* ---------- sprites (glow is baked in, so no per-frame blur) ---------- */
 // [body, light, dark]
@@ -1656,7 +1695,8 @@ const BURST_S=8,BURST_CD=5*60*1000;
 
 function startLevel(i,dl){TMAX=0;BUYN=0;{const ps=$('preStory');if(ps)cancelAnimationFrame(ps._ty)}MK=lvK(i);SOCQ=[];TRACK=makeTrack(i);if(!save.bank2){save.bank=(save.bank||0)*.01;save.bank2=1}
   if(EXP){EXP=null;$('exp').classList.remove('on')}EXQ.length=0;coachQ.length=0;coachClose();
-  duel=null;L=i;LV=getLevel(i);WD=Object.assign({},WORLDS[LV.w]);
+  duel=null;L=i;LV=ENDLESS&&ENDLESS.src===i?ENDLESS.lv:(ENDLESS=null,getLevel(i));WD=Object.assign({},WORLDS[LV.w]);
+  if(ENDLESS){WD.power='bomb';WD.label='Bomb';WD.peg='g'}
   const hi=handInfo();
   if(hi.combo&&!dl&&LV.w<5){WD.power=hi.combo;WD.label=FAM[hi.combo][0]+' Mk II'}
   else if(WD.power==='hand'){const t=hi.best?[hi.best,FAM[hi.best][0]]:handTool(i);WD.power=t[0];WD.label=t[1];WD.intro+=`. Green patch arms ${t[1]}`}
@@ -1666,7 +1706,7 @@ function startLevel(i,dl){TMAX=0;BUYN=0;{const ps=$('preStory');if(ps)cancelAnim
   if(bgKey!==i){bgWorld=LV.w;bgKey=i;buildBg()}buildWires();
   const w=LV.w,k=LV.k;
   if(k===9){const c=pegs[LV.pegs.findIndex(p=>p.boss)];Object.assign(c,{boss:1,r:19,hp:3+Math.floor(w/3),val:2000,worm:0,cloak:0})}
-  MODE=dl?0:(modeOk(i,save.mode||0)?(save.mode||0):0);
+  MODE=dl||ENDLESS?0:(modeOk(i,save.mode||0)?(save.mode||0):0);
   if(MODE===1&&!TUT_OFF('green',LV.w,LV.k)){const q=pegs.filter(p=>p.t==='b'&&!p.m).sort((a,b)=>Math.hypot(a.x-220,a.y-560)-Math.hypot(b.x-220,b.y-560))[0];if(q)q.t=WD.peg}
   TOR=pegs.filter(p=>p.t==='o').length;
   oLeft=TOR;pearls=LV.pearls+(MODE===1?3:0);score=0;dispScore=0;sight=0;T=0;orbs=[];slow=false;pre=false;slowHold=0;ts=1;zoom=1;finale=false;won=false;binsY=0;binHit=-1;order=[];parts=[];pops=[];rings=[];purple=null;aim=0;flash=0;
@@ -1675,7 +1715,7 @@ function startLevel(i,dl){TMAX=0;BUYN=0;{const ps=$('preStory');if(ps)cancelAnim
   if(!duel&&TUT_OFF('sandbox',LV.w,LV.k))bx=-600;
   bq.length=0;pickPurple();gaugeUI();state='aim';if(window.LFAds)LFAds.newLevel();WEBAD.newLevel();paused=false;show(null);duelUI();
   if(save.tokens>0){save.tokens--;store();armed=true;if(WD.power==='aim')sight=1;setTimeout(()=>banner('Power token: '+WD.label+' armed!','#d4ffe8'),900)}
-  banner(LV.k===0?WD.name:LV.name,'#7dfcc0');if(LV.w?LV.k===0:LV.k===2)banner('New tool: '+WD.label,COL[WD.peg][1]);if(LV.k===9)banner('Boss: break the core','#ff8a96');hud();
+  banner(ENDLESS?LV.name+' · '+END_D[ENDLESS.d]:LV.k===0?WD.name:LV.name,'#7dfcc0');if(LV.w?LV.k===0:LV.k===2)banner('New tool: '+WD.label,COL[WD.peg][1]);if(LV.k===9)banner('Boss: break the core','#ff8a96');hud();
   if(!save.tut)hint('<b>Drag</b> anywhere to aim · <b>Tap</b> to fire');else if(!save.seen[LV.w]&&hasGreen()&&(LV.w!==0||LV.k===2))hint(WD.intro,9000);else hint(null);
   const annK=LV.w===0?'0_'+LV.k:LV.w;ANN=!DBG.noIntro&&!dl&&(LV.w===0?(LV.k<=3):LV.k===0)&&!(save.ann||{})[annK];annShots=0;annHide=0;ANNN=0;
   if(!tutCard())introThreats();if(LV.k===9&&!duel)setTimeout(()=>{if(state==='aim')hint(`<b>Boss:</b> ${LV.pegs.filter(p=>p.role==='o').length} threats. Use your power to destroy them all!`,4500)},EXP?2500:900);
@@ -1708,6 +1748,7 @@ function hud(){
     else if(held||orbs.some(o=>o.stick>0)){on=true;txt=(held?held.o.stick:orbs.find(o=>o.stick>0).stick)+' left'}
     else if(paddle&&paddle.n>0){on=true;txt='×'+paddle.n}
     else if(orbs.some(o=>o.blast)){on=true;txt='Blast'}
+    else if(orbs.some(o=>o.bomb===1)){on=true;txt='Bomb'}
     else if(orbs.some(o=>o.pierce||o.r||o.fail||o.home&&o.age<8)){on=true;txt=WD.power==='failover'?'Backup':'On'}}
   pc.classList.toggle('on',on);pc.style.setProperty('--pc',COL[WD.peg][0]);if(pt.textContent!==String(txt))pt.textContent=txt;
   pb.style.display=bar>=0?'block':'none';if(bar>=0)pb.firstChild.style.transform=`scaleX(${bar})`;
@@ -1785,7 +1826,7 @@ function fire(){SUSPDONE=false;
   if(act&&WD.power==='vacuum')energy=1;
   {const o=orbs[0];if(act&&WD.power==='pierce')o.pierce=1;if(act&&WD.power==='big')o.r=BR*2;if(act&&WD.power==='failover')o.fail=1;if(act&&WD.power==='homing')o.home=1;o.aim=aim}
   chainOn=act&&WD.power==='chain';
-  if(act&&WD.power==='stick')o0().stick=3;if(act&&WD.power==='blast')o0().blast=1;
+  if(act&&WD.power==='stick')o0().stick=3;if(act&&WD.power==='blast')o0().blast=1;if(act&&WD.power==='bomb')o0().bomb=1;
   paddle=act&&WD.power==='paddle'?{n:5,x:bx,on:true}:null;held=null;
   if(act){banner(WD.label+'!',COL.g[1]);sfx.power()}
   state='fly';sfx.fire();shake=3;recoil=1;const o=orbs[0];burst(o.x,o.y,'#7dfcc0',12,150);ringAt(o.x,o.y,'#7dfcc0',70);hud();buzz(10);
@@ -1796,10 +1837,11 @@ function hitPeg(p,imp,o){
   p.pulse=1;if(o)o.hit=1;PANX=(p.x-W/2)/(W/2);
   if(p.t==='x'){if(imp>60)sfx.thud();return}
   if(p.lit){if(imp>80)sfx.ping();return}
-  if(p.hp>1){if(p.lo===orbsN&&shotT-p.lh<.18&&shotT>=p.lh)return;p.lh=shotT;p.lo=orbsN;armorHit(p);if(o&&o.stick>0&&!held)stickTo(o,p);return}
+  if(p.hp>1){if(p.lo===orbsN&&shotT-p.lh<.18&&shotT>=p.lh)return;p.lh=shotT;p.lo=orbsN;armorHit(p);if(o&&o.bomb===1)bombBlast(o,p);if(o&&o.stick>0&&!held)stickTo(o,p);return}
   const wasWhite=p.t==='b'||p.t==='p';light(p,o);
   if(o&&o.stick>0&&p.t==='o'&&!held)stickTo(o,p);
   if(o&&o.blast&&wasWhite)shockwave(o,p);
+  if(o&&o.bomb===1&&p.t==='o')bombBlast(o,p);
 }
 // Lockdown (world 6): the packet sticks to a red threat, the player drags a new direction, a tap (or 3 s) relaunches it
 // in-level annotations on the first level of each world: labels pinned to the key nodes for the first 3 shots
@@ -1829,6 +1871,12 @@ function stickTo(o,p){coach('stick','eff');o.stick--;const dx=o.x-p.x,dy=o.y-p.y
 function releaseHeld(){if(!held)return;const o=held.o,sp=SPD*1.05;o.vx=Math.sin(held.ang)*sp;o.vy=Math.cos(held.ang)*sp;o.held=0;o.x+=Math.sin(held.ang)*3;o.y+=Math.cos(held.ang)*3;
   held=null;sfx.fire();burst(o.x,o.y,'#ffd6dc',10,160);ringAt(o.x,o.y,'#ffd6dc',90);hud()}
 // Shockwave (world 7): a white hit wipes every node around it, 2 nodes wide the first time, then 1 node wide
+/* Bomb (Endless mode only, user 2026-12-19): the packet's first red hit explodes, wiping every node within ~4 nodes, red or white, armor included */
+function bombBlast(o,p){o.bomb=2;const R=100;flash=.5;flashC='255,170,60';shake=Math.max(shake,14);buzz(70);banner('BOOM!','#ffb347');
+  ringAt(p.x,p.y,'#ffb347',R*5);rings.push({x:p.x,y:p.y,r:PR,vr:R*5,l:1,d:.45,c:'#ff8a3d'});rings.push({x:p.x,y:p.y,r:PR,vr:R*3,l:1,d:.6,c:'#fff1c4'});
+  burst(p.x,p.y,'#ff8a3d',60,380);burst(p.x,p.y,'#ffe08a',30,240);burst(p.x,p.y,'#ff3b4e',20,300);
+  if(on()){try{osc(70,1.1,{v:1,slide:.25,rv:.4,att:.002});osc(140,.5,{v:.6,slide:.3,rv:.3,att:.002});hiss(.7,{v:.7,type:'lowpass',f0:900,q:.5,att:.002,rv:.4})}catch(_){}}
+  for(const q of pegs){if(q===p||q.gone||q.lit||q.t==='x')continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<R){if(q.hp>1)q.hp=1;fx.push({t:d/700,p:q,c:'#ffb347',sx:p.x,sy:p.y})}}}
 function shockwave(o,p){coach('blast','eff');const R=o.blast===1?62:36;o.blast=2;ringAt(p.x,p.y,'#e8f6ff',R*5);rings.push({x:p.x,y:p.y,r:PR,vr:R*4,l:1,d:.35,c:'#9ff3ff'});sfx.split(3);
   for(const q of pegs){if(q===p||q.gone||q.lit)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<R)fx.push({t:d/500,p:q,c:'#9ff3ff',sx:p.x,sy:p.y})}}
 // a hit on armored ransomware: shell cracks, hitmarker, small budget
@@ -1870,7 +1918,7 @@ function deepfake(p){explain('fake','Deepfake patch','That green was a <b>fake</
 function power(p,o){
   if(!save.seen[LV.w]){save.seen[LV.w]=1;store();hint(null)}
   const c=COL[p.t];
-  if(!armed&&LV&&LV.w===9&&!duel){const o=WORLDS.slice(1).filter(x=>x.power!==WD.power);const q=o[Math.floor(Math.random()*o.length)];WD.power=q.power;WD.label=q.label} /* world 10: each patch arms a random power from worlds 2-10 (user 2026-12-19) */
+  if(!armed&&LV&&LV.w===9&&!ENDLESS&&!duel){const o=WORLDS.slice(1).filter(x=>x.power!==WD.power);const q=o[Math.floor(Math.random()*o.length)];WD.power=q.power;WD.label=q.label} /* Endless: always the Bomb, 2 per level (user 2026-12-19) */ /* world 10: each patch arms a random power from worlds 2-10 (user 2026-12-19) */
   if(!armed){armed=true;if(WD.power==='aim')sight=1;banner(WD.label+' next shot!',c[1]);sfx.power();
     coach(WD.power,'arm');if(state==='aim')coach(WD.power,'aim')}
 }
@@ -1884,6 +1932,7 @@ const COACH={
  fireworks:{arm:['EDR Sweep armed','Your next shot sweeps around reds.'],fire:['Hit a red','Each red you hit blasts the nodes around it.'],eff:['EDR sweep','Everything near that red just got cleared.']},
  vacuum:{arm:['Honeypot armed','Your next shot can be lured.'],fire:['Hold the screen','While the packet flies, hold your finger to pull it there.'],eff:['Luring','The bar shows the energy left. Let go to save it.']},
  stick:{arm:['Lockdown armed','Your next shot sticks to reds.'],fire:['Hit a red','The packet will lock on to it.'],eff:['Locked on','Drag to aim again, tap to relaunch. Up to 3 times.']},
+ bomb:{arm:['Bomb armed','Your next packet explodes on the first red threat it hits.'],fire:['Hit a red threat','Everything within 4 nodes blows up, red and white.'],eff:['BOOM','Huge blast. Armor too.']},
  blast:{arm:['Shockwave armed','Your next shot sends a shockwave.'],fire:['Hit a white node','It wipes the nodes around it.'],eff:['Shockwave','Neighbours cleared. The next wave is smaller.']},
  paddle:{arm:['Ping-Pong armed','You control the sandbox on the next shot.'],fire:['Drag to move','Slide your finger to move the sandbox under the packet.'],eff:['Bounce back','5 bounces, then it goes back to catching.']},
  homing:{arm:['AI Copilot armed','Your next shot steers itself.'],fire:['Copilot on','For 8 seconds the packet bends toward the nearest red.']},
@@ -1935,17 +1984,17 @@ function addRed(x,y,from){pegs.push({x,y,m:null,vx:0,vy:0,t:'o',lit:false,gone:f
   if(from)for(let i=0;i<5;i++)parts.push({x:from.x+(x-from.x)*i/5,y:from.y+(y-from.y)*i/5,vx:0,vy:0,l:1,d:.5,c:'#ff3b4e',z:1.8,g:0})}
 // the attacker's move after a shot: insiders turn assets red (world 6, 10), the hacker drops new malware (world 5, 10)
 function attackerTurn(){const w=LV.w;if(won)return;
-  if(w===9&&shotN%4===0){const c=pegs.filter(p=>p.t==='b'&&!p.lit&&!p.gone&&!p.m);if(c.length){const p=c.sort((a,b)=>Math.abs(a.x-W/2)+a.y*.3-(Math.abs(b.x-W/2)+b.y*.3))[Math.floor(Math.random()*Math.min(6,c.length))];p.t='g';p.fake=0;p.pulse=1;
+  if(w===9&&!ENDLESS&&shotN%4===0){const c=pegs.filter(p=>p.t==='b'&&!p.lit&&!p.gone&&!p.m);if(c.length){const p=c.sort((a,b)=>Math.abs(a.x-W/2)+a.y*.3-(Math.abs(b.x-W/2)+b.y*.3))[Math.floor(Math.random()*Math.min(6,c.length))];p.t='g';p.fake=0;p.pulse=1;
     burst(p.x,p.y,'#3dffa0',16,170);ringAt(p.x,p.y,'#3dffa0',120);sfx.free();banner('Backup arrived: new patch!','#7dffb0');hud()}} /* world 10: a new green patch every 4 shots (user 2026-12-19) */
-  if((w===5&&LV.k>=1||w===9)&&shotN%3===0){const c=pegs.filter(p=>p.t==='b'&&!p.lit&&!p.gone);if(c.length){const p=c[Math.floor(Math.random()*c.length)];p.t='o';p.pulse=1;TOR++;oLeft++;
+  if(!ENDLESS&&(w===5&&LV.k>=1||w===9)&&shotN%3===0){const c=pegs.filter(p=>p.t==='b'&&!p.lit&&!p.gone);if(c.length){const p=c[Math.floor(Math.random()*c.length)];p.t='o';p.pulse=1;TOR++;oLeft++;
     burst(p.x,p.y,'#ff3b4e',14,160);ringAt(p.x,p.y,'#ff3b4e',120);PANX=(p.x-W/2)/(W/2);sfx.worm();explain('insider','Insider threat','Every 3 shots, one of your white assets <b>turns red</b>. Clear them before more turn.');banner('An insider turned!','#ffb000');hud()}}
-  if((w===3&&LV.k>=1||w===4&&LV.k>=5||w===9)&&shotN%3===0){let n=0;for(let i=0;i<(LV.k>=6?2:1);i++){const s=freeSpot(W/2,(TOPY+BOTY)/2,0,260);if(s){addRed(s.x,s.y);n++}}
+  if((ENDLESS?ENDLESS.d===2:(w===3&&LV.k>=1||w===4&&LV.k>=5||w===9))&&shotN%3===0){let n=0;for(let i=0;i<(LV.k>=6?2:1);i++){const s=freeSpot(W/2,(TOPY+BOTY)/2,0,260);if(s){addRed(s.x,s.y);n++}}
     if(n){explain('hacker','Hacker strikes back','Every 3 shots, the attacker drops <b>new red malware</b> on the board. Be quick.');sfx.worm();banner('Hacker strikes back!','#ff8a96');shake=Math.max(shake,5);hud()}}}
 
 /* ---------- duel vs AI (offline MVP; online duels later) ----------
    shared board, no green patches, 10 packets each, the opening shot decides who starts, biggest pay wins */
 const DUEL_N=10;
-function openDuel(){audio();const base=Math.floor(Math.random()*50);startLevel(base,{type:Math.random()<.35?'black':'white',seed:Math.random()})}
+function openDuel(){audio();ENDLESS=null;const base=Math.floor(Math.random()*50);startLevel(base,{type:Math.random()<.35?'black':'white',seed:Math.random()})}
 window.openDuel=openDuel;
 function setupDuel(o){
   // no patches, no tricks except a couple of armored nodes; some boards are red + black only
@@ -2457,8 +2506,8 @@ function grid(){if(REVEAL&&REVEAL.done)REVEAL=null;
   // the world map: one city canvas plus a label button over each building
   const W=Math.max(280,Math.min(460,($('wTabs').getBoundingClientRect().width||$('menu').getBoundingClientRect().width-40||340)));
   $('wTabs').innerHTML=`<div id="city" style="height:${CTOP+SLOT*10+60}px"><canvas id="cityCv"></canvas><canvas id="cityLv"></canvas>`+WORLDS.map((w,i)=>{const lock=!isUn(i*10),t=tot(i),p=cityPos(i,W);
-    const hid=lock||(REVEAL&&!REVEAL.done&&REVEAL.w===i);return `<button class="cbtn${lock?' lock':''}${hid?' hid':''}" data-w="${i}" ${lock?'disabled':''} style="--pc:${w.aur[0]};left:${p.x}px;top:${p.y}px" aria-label="World ${i+1}, ${w.name}${lock?', locked':''}"><span class="cl"><small>${i+1} · ${CHAP[i][0]}</small><b>${w.name}</b><em>${lock?'Locked':`★ ${t}/30`}</em></span></button>`}).join('')+`</div>`;
-  drawCity($('cityCv'),W);cityLive($('cityLv'),W);
+    const hid=lock||(REVEAL&&!REVEAL.done&&REVEAL.w===i);return `<button class="cbtn${lock?' lock':''}${hid?' hid':''}" data-w="${i}" ${lock?'disabled':''} style="--pc:${w.aur[0]};left:${p.x}px;top:${p.y}px" aria-label="World ${i+1}, ${w.name}${lock?', locked':''}"><span class="cl"><small>${i+1} · ${CHAP[i][0]}</small><b>${w.name}</b><em>${lock?'Locked':`★ ${t}/30`}</em></span></button>`}).join('')+`<button class="ebtn${save.stars[99]||DBG.on?'':' lock'}" id="endBtn" style="left:50%;top:${CTOP-110}px" ${save.stars[99]||DBG.on?'':'disabled'}><b>∞ Endless</b><em>${save.stars[99]||DBG.on?'Random levels forever':'🔒 Finish level 100'}</em></button></div>`;
+  drawCity($('cityCv'),W);cityLive($('cityLv'),W);{const eb=$('endBtn');if(eb)eb.onclick=endlessOpen}
   requestAnimationFrame(()=>{const sc=$('wTabs').closest('.card')||$('menu'),cur=Math.min(9,Math.floor((Math.min(realUn(),LEVELS.length)-1)/10)),el=$('wTabs').querySelector(`[data-w="${cur}"]`);if(el)el.scrollIntoView({block:'center'})});
   if(menuWorld!=null)worldUI(menuWorld)}
 function worldUI(w){menuWorld=w;tab=w;const th=WORLDS[w];let t=0;for(let i=w*10;i<w*10+10;i++)t+=save.stars[i]||0;
@@ -2502,7 +2551,7 @@ function packetBonus(done){const n=pearls;if(n<=0||duel){done();return}
     kaching(last);shake=Math.max(shake,last?5:2);buzz(last?30:12);
     if(i<n)setTimeout(tick,420);else setTimeout(done,1100)};
   setTimeout(tick,500)}
-function showWin(){
+function showWin(){if(ENDLESS){endlessWin();return}
   const easyPen=LV&&LV.w>0&&easyOn(),pre=score,bonus=pearls*1000;score+=bonus;if(easyPen)score=Math.round(score*.75);/* stars by how much of the board you cleared (user 2026-12-19): win = 1, 55% = 2, 90% = 3, 100% = FULL CLEAN 3★+ with +25% pay */
   const nAll=pegs.length||1,nClr=pegs.filter(p=>p.lit||p.gone).length,clr=nClr/nAll,full=nClr>=nAll,st=clr>=.9?3:clr>=.55?2:1;if(full){score=Math.round(score*1.25);save.fc=save.fc||{};save.fc[L]=1}
   save.cards=save.cards||{};const nc=drawCard(L%10===9),dup=!!save.cards[nc.id];save.cards[nc.id]=(save.cards[nc.id]||0)+1;save.bank=(save.bank||0)+score*MK+(dup?RVAL[nc.r]/100:0);
@@ -2815,7 +2864,7 @@ function storyPages(pages,done){let k=0,typing=null;const card=$('resCard');
     card._finish=()=>{cancelAnimationFrame(typing);typing=null;els.forEach((el,j)=>el.textContent=txt[j]);card.classList.add('stDone')}};
   card.onclick=()=>{if(typing){card._finish();return}sfx.ui();k++;if(k<pages.length)page();else{card.onclick=null;card.classList.remove('stIn','stDone');done()}};
   paused=true;show('res');page()}
-function openPreview(i,noCh){if(!isUn(i))return;const w0=Math.floor(i/10);if(!save.seenCh)save.seenCh={};
+function openPreview(i,noCh){ENDLESS=null;if(!isUn(i))return;const w0=Math.floor(i/10);if(!save.seenCh)save.seenCh={};
   if(!noCh&&i%10===0&&!save.seenCh[w0]&&CHAP[w0]){const c=CHAP[w0];paused=true;
     const pages=(w0===0?[['Prologue',PROLOGUE[0],PROLOGUE[1],PROLOGUE[2],1]]:[]).concat([['Chapter '+(w0+1),c[0],c[1],c[2],0]]);
     const go=()=>storyPages(pages,()=>{save.seenCh[w0]=1;store();openPreview(i,1);preFrom='menu'});if(w0===0&&!save.hero){heroPick(go);return}go();return}
@@ -2925,7 +2974,7 @@ $('menuBtn').onclick=()=>{audio();sfx.ui();openMenu()};
 $('playBtn').onclick=()=>{audio();sfx.ui();menuWorld=null;grid();mview('vWorlds')};$('exploreBtn').onclick=()=>{audio();sfx.ui();menuWorld=null;grid();mview('vWorlds')};
 $('resumeBtn').onclick=()=>{audio();sfx.ui();paused=false;show(null)};
 $('lvList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){audio();sfx.ui();openPreview(+b.dataset.l)}});
-$('wTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){audio();sfx.ui();mview('vWorld');worldUI(+b.dataset.w)}});
+$('wTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&b.dataset.w!=null){audio();sfx.ui();mview('vWorld');worldUI(+b.dataset.w)}});
 $('wBack').onclick=()=>{sfx.ui();menuWorld=null;grid();mview('vWorlds')};$('backBtn').onclick=()=>{const on=id=>$(id).classList.contains('on');if(on('vOpt'))$('oBack').click();else if(on('vWorld'))$('wBack').click();else{sfx.ui();mview('vHome')}};$('homeBtn').onclick=()=>{sfx.ui();menuWorld=null;grid();mview('vHome')};$('shopBtn').onclick=()=>{sfx.ui();openShop()};$('gearBtn').onclick=()=>{sfx.ui();$('vWorlds').dataset.was=$('vWorlds').classList.contains('on')?'1':'';mview('vOpt')};$('resume2').onclick=()=>$('resumeBtn').click();$('helpBtn').onclick=()=>{sfx.ui();openGuide()};$('oBack').onclick=()=>{sfx.ui();mview(menuWorld!=null?'vWorld':$('vWorlds').dataset.was?'vWorlds':'vHome')};
 // switching style swaps the sound pack and the look, and plays a short preview so they can be compared by ear
 // fullscreen where the browser allows it (Android, desktop); hidden elsewhere (iPhone: use Add to Home Screen)
