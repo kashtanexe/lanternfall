@@ -714,7 +714,7 @@ function dangerStep(t,step,e){const s=step%16,bar=Math.floor(step/16),c=bar%2;
   if([0,3,6,10,12].includes(s))mWire(DOST[(s+bar*3)%8],t,{v:.07,pan:rnd(-.4,.4)})}
 function musicTick(){if(!AC||!MUS||musVol()<=0.001||document.hidden){if(MUS)MUS.next=AC.currentTime+.2;return}
   // tension (user ask): the music follows the packets left on the HUD. 3 left = a bit faster, 2 = faster again, last packet = danger theme
-  const tn=musTense(),e=60/[SONG.bpm,SONG.bpm*1.11,SONG.bpm*1.24,116][tn]/2; // eighth notes
+  const tn=musTense(),e=60/[SONG.bpm,SONG.bpm*1.5,SONG.bpm*2,SONG.bpm*4][tn]/2; // eighth notes
   while(MUS.next<AC.currentTime+.4){if(tn===3){dangerStep(MUS.next,MUS.step,e);MUS.step++;MUS.next+=e;continue}
     const t=MUS.next,s=MUS.step%16,bar=Math.floor(MUS.step/16),c=bar%4,ch=SONG.ch[c],rt=SONG.rt[c],intro=bar===0,brk=bar%8===7,sw=s%2?e*SONG.sw:0;
     if(s===0){ // the chord: eight saws behind a low-pass that opens a little and closes again, all on the same slow tape wobble
@@ -1510,7 +1510,7 @@ function draw(){
 }
 // precision aim: a round zoom bubble in a top corner showing where the packet first lands, so the whole board stays visible
 function drawLoupe(X){let tx,ty;if(PVM.length>=2){tx=PVM[0];ty=PVM[1]}else if(PVP.length>=2){tx=PVP[PVP.length-2];ty=PVP[PVP.length-1]}else return;
-  const z=2.6,r=Math.min(50,cw*.12),left=tx>W/2,cx=left?r+8:cw-r-8,cy=($('prog').getBoundingClientRect().bottom||70)+56+r,sx=ox+tx*sc,sy=oy+ty*sc,k=Math.min(1,precT*5);
+  const z=2.6,r=Math.min(44,cw*.11),left=tx>W/2,cx=left?r+6:cw-r-6,cy=($('prog').getBoundingClientRect().bottom||70)+8+r,sx=ox+tx*sc,sy=oy+ty*sc,k=Math.min(1,precT*5);
   X.save();X.setTransform(1,0,0,1,0,0);X.globalAlpha=k;X.beginPath();X.arc(cx*dpr,cy*dpr,r*dpr,0,7);X.save();X.clip();X.fillStyle='#04081a';X.fill();
   const sr=r/z;X.drawImage(cv,(sx-sr)*dpr,(sy-sr)*dpr,sr*2*dpr,sr*2*dpr,(cx-r)*dpr,(cy-r)*dpr,r*2*dpr,r*2*dpr);X.restore();
   X.strokeStyle='#7dfcc0';X.lineWidth=2.5*dpr;X.beginPath();X.arc(cx*dpr,cy*dpr,r*dpr,0,7);X.stroke();
@@ -1794,7 +1794,7 @@ function finishShot(){
   wormsSpread();attackerTurn();
   if(pearls<=0){state='lost';sfx.lose();setTimeout(showLose,700);hud();return}
   pickPurple();state='aim';hud();if(armed)coach(WD.power,'aim');
-  if(LV&&!duel&&LV.w===0&&LV.k===0&&shotN>=2&&pearls>0)setTimeout(()=>{if(state==='aim')explain('prec','Precision aim','While aiming, keep your finger <b>still</b> on the screen for a moment. A zoom appears and aiming becomes <b>finer</b>, so you can hit exactly the threat you want.')},500);
+  if(LV&&!duel&&LV.w===0&&LV.k===0&&shotN>=1&&pearls>0&&!(save.ex&&save.ex.prec)){let tries=0;const tryP=()=>{if(state==='aim'&&!ANN&&!paused)explain('prec','Precision aim','While aiming, keep your finger <b>still</b> on the screen for a moment. A zoom appears and aiming becomes <b>finer</b>, so you can hit exactly the threat you want.');else if(++tries<30&&!won)setTimeout(tryP,250)};setTimeout(tryP,500)}
 }
 // the tool a green patch arms in worlds 6-10 (the card hand will choose it later)
 function handTool(i){return TOOLS[(i*7+3)%5]}
@@ -1942,7 +1942,8 @@ function update(dt){
       if(tgt&&!(tgt.hp>1))for(const o of orbs){const R=(tgt.r||PR)+BR+2*PR;if(willPass(o,tgt,R,960)){f=true;break}}
       if(f){pre=true;preHold=.35}else if((preHold-=.08)<=0)pre=false}}
   else if(!slow)pre=false;
-  ts+=((slow?.18:pre?.6:1)-ts)*Math.min(1,dt*(slow?10:4));zoom+=((slow?1.9:pre?1.15:1)-zoom)*Math.min(1,dt*5);
+  let slowT=.12;if(slow){const t2=pegs.find(p=>p.t==='o'&&!p.lit),o2=slowOrb||orbs[0];if(t2&&o2){const d=Math.hypot(t2.x-o2.x,t2.y-o2.y);slowT=.08+.045*Math.min(1,d/90)}} // 50% slower, and slower still as it closes in (user 2026-12-18)
+  ts+=((slow?slowT:pre?.45:1)-ts)*Math.min(1,dt*(slow?10:4));zoom+=((slow?1.9:pre?1.15:1)-zoom)*Math.min(1,dt*5);
   const fo=slowOrb&&orbs.includes(slowOrb)?slowOrb:orbs[0];
   if(slow&&fo){const tgt=pegs.find(p=>p.t==='o'&&!p.lit)||fo;camX+=((fo.x+tgt.x)/2-camX)*Math.min(1,dt*6);camY+=((fo.y+tgt.y)/2-camY)*Math.min(1,dt*6)}
   if((slow||pre)&&!won&&!paused)suspStart();else suspStop();
@@ -2353,7 +2354,7 @@ function handInfo(){const c={};for(const id of save.hand||[]){const k=CARDS[id]&
   const combo=Object.keys(c).find(k=>c[k]>=3)||null,best=Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||null;return{c,combo,best}}
 // boost level of the tool used on this level: +1 per card of its family in hand, +1 more for the combo
 let BOOST=0;
-function drawCard(boss){const r=Math.random(),rar=boss?(r<.3?'l':'r'):(r<.05?'l':r<.3?'r':'c');const pool=CARDS.filter(c=>c.r===rar);return pool[Math.floor(Math.random()*pool.length)]}
+function drawCard(boss){const r=Math.random(),rar=boss?(r<.3?'l':'r'):(r<.05?'l':r<.3?'r':'c');const own=save.cards||{},pick=a=>a[Math.floor(Math.random()*a.length)];let pool=CARDS.filter(c=>c.r===rar&&!own[c.id]);if(!pool.length)pool=CARDS.filter(c=>!own[c.id]&&(c.r!=='l'||boss||r<.1));if(!pool.length)pool=CARDS.filter(c=>c.r===rar);return pick(pool)} // new cards first; duplicates only once the set is complete (user 2026-12-18)
 /* ---------- threat guide: what each node does, shown the first time a level contains it ---------- */
 const THREATS=[
   {id:'o',s:'o',n:'Malware',t:'Red. One hit wipes it. Clear every red node to win the level.',has:p=>p.t==='o'&&!p.hp&&!p.worm&&!p.cloak&&!p.boss},
