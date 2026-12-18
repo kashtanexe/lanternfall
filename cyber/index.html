@@ -505,8 +505,8 @@ let SUSP=null;
 // filtered-noise swell opening upward like a reverse cymbal, and a dark open-fifth pad underneath. No ticks, no strings
 // slow-mo (user 2026-12-18 20:35): music cut, classic "time slows down" drop, then a clock ticking tick-tock while it lasts
 let SUSPDONE=false,FOCUS=false,CLK=null;
-function clockTick(hi){const t=AC.currentTime,g=AC.createGain(),ns=AC.createBufferSource(),bp=AC.createBiquadFilter();ns.buffer=nbuf;bp.type='bandpass';bp.frequency.value=hi?3400:2300;bp.Q.value=9;
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(hi?.55:.45,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);ns.connect(bp);bp.connect(g);
+function clockTick(hi,at){const t=at||AC.currentTime,g=AC.createGain(),ns=AC.createBufferSource(),bp=AC.createBiquadFilter();ns.buffer=nbuf;bp.type='bandpass';bp.frequency.value=hi?3400:2300;bp.Q.value=9;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime((hi?.55:.45)*(at?.4:1),t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);ns.connect(bp);bp.connect(g);
   const o=AC.createOscillator(),og=AC.createGain();o.type='square';o.frequency.value=hi?1250:930;og.gain.setValueAtTime(.05,t);og.gain.exponentialRampToValueAtTime(.0001,t+.035);const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;o.connect(lp);lp.connect(og);og.connect(g);
   ns.start(t,Math.random()*.5,.06);o.start(t);o.stop(t+.05);out(g,t,hi?.12:-.12,.12)}
 function slowDrop(){const t=AC.currentTime,g=AC.createGain(),D=.7;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+D);
@@ -833,7 +833,8 @@ function musicTick(){if(!AC||!MUS||musVol()<=0.001||document.hidden){if(MUS)MUS.
      MUS.vg.gain.setTargetAtTime(m==='menu'?.05:0,t0,.2);MUS.lp.frequency.setTargetAtTime(m==='menu'?3800:m==='calm'?2600:9000,t0,.2)}}
   mode=MUS.mode;
   const BPM=mode==='lvl'?TRACK.bpm:SONG.bpm,tn=mode==='lvl'?musTense():0,e=Math.max(.06,60/[BPM,BPM*1.15,BPM*1.25,BPM*1.35,BPM*1.5,BPM*1.65][tn]/2); // eighth notes
-  while(MUS.next<AC.currentTime+.4){if(mode==='calm'){calmStep(MUS.next,MUS.step);MUS.step++;MUS.next+=1;continue}if(tn===5){trackStep(MUS.next,MUS.step,e);if(MUS.step%32===0)slowSiren(MUS.next);MUS.step++;MUS.next+=e;continue}if(mode==='lvl'){trackStep(MUS.next,MUS.step,e);MUS.step++;MUS.next+=e;continue}
+  while(MUS.next<AC.currentTime+.4){if(mode==='calm'){calmStep(MUS.next,MUS.step);MUS.step++;MUS.next+=1;continue}if(tn===5){trackStep(MUS.next,MUS.step,e);if(MUS.step%2===0)clockTick(MUS.step%4===0,MUS.next); // last malware: fast song + a ticking clock, no siren (user 2026-12-18 23:33)
+  MUS.step++;MUS.next+=e;continue}if(mode==='lvl'){trackStep(MUS.next,MUS.step,e);MUS.step++;MUS.next+=e;continue}
     const t=MUS.next,s=MUS.step%16,bar=Math.floor(MUS.step/16),c=bar%4,ch=SONG.ch[c],rt=SONG.rt[c],intro=bar===0,brk=bar%8===7,sw=s%2?e*SONG.sw:0;
     if(s===0){ // the chord: eight saws behind a low-pass that opens a little and closes again, all on the same slow tape wobble
       const lp=AC.createBiquadFilter(),g=AC.createGain(),d=e*16.5;lp.type='lowpass';lp.Q.value=.7;lp.frequency.setValueAtTime(450,t);lp.frequency.linearRampToValueAtTime(brk?1700:1150,t+d*.5);lp.frequency.linearRampToValueAtTime(500,t+d);
