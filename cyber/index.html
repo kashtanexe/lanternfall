@@ -679,7 +679,7 @@ Object.assign(sfx,{
   // not available: a dead switch, clunk-clunk
   empty(){tick(.14,{rate:.55,lp:1500});thump(115,80,.07,{v:.1});tick(.12,{rate:.5,lp:1300,when:.12});thump(100,70,.07,{v:.09,when:.12})},
   // hitmarker: the short sharp tick of a hit that did not break the shell yet
-  hitS(){const p=PANX*.6;hiss(.022,{v:.16,type:'highpass',f0:5000,q:.7,att:.001,pan:p,rv:.03});osc(2600,.025,{type:'square',v:.025,pan:p,rv:0})},
+  hitS(){const p=PANX*.6;hiss(.028,{v:.3,type:'highpass',f0:4200,q:.7,att:.001,when:.012,pan:p,rv:.04});osc(2900,.03,{type:'square',v:.045,when:.012,pan:p,rv:0});osc(150,.05,{v:.15,slide:.6,att:.001,when:.012,pan:p,rv:0})},
   hit(){const p=PANX*.6;hiss(.03,{v:.32,type:'highpass',f0:4500,q:.7,att:.001,pan:p,rv:.05});osc(2600,.035,{type:'square',v:.05,pan:p,rv:0});osc(140,.06,{v:.2,slide:.6,att:.001,pan:p,rv:0})},
   kill(){const p=PANX*.6;sfx.hit();hiss(.04,{v:.3,type:'highpass',f0:3500,when:.06,att:.001,pan:p,rv:.1});osc(1900,.05,{type:'square',v:.05,when:.06,pan:p,rv:.1});glitch(.2,p,.1)},
   // malware destroyed: the code crumbles. A short bit-crushed burst that slows and falls, a soft knock, two bits of debris. Sits under the bell
