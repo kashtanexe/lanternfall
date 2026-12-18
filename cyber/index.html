@@ -57,7 +57,7 @@ button:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
 .menuopen #hud,.menuopen #prog,.menuopen #hint{opacity:0}
 
 /* ---------- banner, hint, slow-motion vignette ---------- */
-#banner{position:absolute;z-index:4;left:0;right:0;top:31%;text-align:center;pointer-events:none;padding:0 16px;font-family:var(--tech);font-weight:700;font-size:clamp(26px,8.4vw,40px);line-height:1.1;letter-spacing:.03em;text-transform:uppercase;color:var(--c,#7dfcc0);opacity:0;text-wrap:balance;
+#banner{position:absolute;z-index:4;left:0;right:0;top:calc(var(--st,0px) + 92px);text-align:center;pointer-events:none;padding:0 16px;font-family:var(--tech);font-weight:700;font-size:clamp(22px,7vw,34px);line-height:1.1;letter-spacing:.03em;text-transform:uppercase;color:var(--c,#7dfcc0);opacity:0;text-wrap:balance;
   text-shadow:0 0 22px var(--c,#7dfcc0),0 3px 0 rgba(0,10,30,.8),0 0 3px rgba(0,10,30,.9)}
 #banner.go{animation:banner 2.8s cubic-bezier(.2,.9,.3,1) both}
 #banner.quick{animation-duration:2.8s}
@@ -344,7 +344,8 @@ p,.chap,.ty,#preStory{text-wrap:pretty}
 #pre #preStory{font-size:14.5px!important;line-height:1.45;padding:9px 11px!important}#resCard .fullc{font-family:var(--tech);font-size:22px;letter-spacing:2px;color:#ffd35a;text-shadow:0 0 18px rgba(255,211,90,.8);animation:star .7s cubic-bezier(.3,1.7,.5,1) .5s both}#resCard .fullt{font-size:12.5px;opacity:.85;margin:0}.lv .st .fcp{position:absolute;left:calc(50% + 24px);top:-9px;color:#ffd35a;font-style:normal;font-weight:900;font-size:15px;line-height:15px;text-shadow:0 0 6px rgba(255,211,90,.9),0 1px 2px #000}.ebtn{position:absolute;transform:translate(-50%,-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 22px;border-radius:16px;background:linear-gradient(180deg,rgba(80,30,140,.92),rgba(20,8,50,.92));border:1px solid #c89bff;box-shadow:0 0 22px rgba(190,120,255,.6);color:#fff}
 .ebtn b{font-family:var(--tech);font-size:17px;letter-spacing:.1em;text-transform:uppercase}.ebtn em{font-style:normal;font-size:11px;color:#e6d2ff}.ebtn.lock{filter:grayscale(.8);opacity:.6;box-shadow:none}
 .endNum{display:flex;justify-content:center;align-items:center;gap:8px;margin:2px 0}.endNum input{width:110px;text-align:center;font-size:20px;font-family:var(--tech);padding:6px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff}
-#endDiff{gap:6px}#endDiff .big{font-size:15px;padding:10px 0}</style></head><body>
+#endDiff{gap:6px}#endDiff .big{font-size:15px;padding:10px 0}.crd{height:130px;overflow:hidden;margin-top:8px;-webkit-mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)}
+.crdi{animation:slogUp calc(var(--n)*2.2s) linear infinite}.crdi div{text-align:center;font-size:13px;line-height:24px;color:#dfe9ff;opacity:.9}.crdi div.h{font-family:var(--tech);letter-spacing:.2em;color:#ffd35a;font-size:15px}</style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
   <div id="slowv"></div>
@@ -1345,6 +1346,19 @@ async function endlessShare(){const url=location.origin+location.pathname+'?seed
   try{await navigator.clipboard.writeText(text+' '+url);toast('Link copied')}catch(_){toast('Seed: '+seedCode(ENDLESS.n))}}
 /* opening the game with ?seed=XXXX&d=N plays that shared board */
 function endlessFromUrl(){try{const q=new URLSearchParams(location.search),c=q.get('seed');if(!c)return;const n=parseInt(c,36),d=Math.max(0,Math.min(2,+q.get('d')||0));if(n>0)setTimeout(()=>endlessPlay(n,d),700)}catch(_){}}
+/* pause in Endless (user 2026-12-19): no world/level grid; resume, music choice, back to the map, and scrolling credits of your record */
+function endlessPause(){paused=true;const mt=()=>save.endRand?'Music: random songs':'Music: Heaven';
+  let st=0,fc=0,wd=0,best=0;for(let i=0;i<100;i++){st+=save.stars[i]||0;best=Math.max(best,(save.best[i]||0)*lvK(i))}for(let w=0;w<10;w++)if(save.stars[w*10+9])wd++;fc=Object.keys(save.fc||{}).length;
+  const dr=save.duels||{w:0},cr=[`CYBER DROP`,`Analyst: ${nm('{name}')}`,`Stars earned: ${st} / 300`,`Full cleans 3★+: ${fc}`,`Worlds secured: ${wd} / 10`,`Endless boards cleared: ${save.endWins||0}`,`Intel cards: ${Object.keys(save.cards||{}).length} / ${CARDS.length}`,`Best pay on one level: ${money(best,1)}`,`Savings: ${money(save.bank||0,1)}`,`Duels won: ${dr.w||0}`,save.stars[99]?'NULL: stopped. The world never knew.':'NULL: still out there',`Thank you for playing`,`·`];
+  $('resCard').innerHTML=`<h2>Paused</h2><p>${LV.name} · ${END_D[ENDLESS.d]}</p><button class="big" id="epRes">Resume</button>
+    <div class="row"><button class="big alt" id="epMus">${mt()}</button><button class="big alt" id="epSong">🎲 New song</button></div>
+    <div class="row"><button class="big alt" id="epMenu">Endless menu</button><button class="big alt" id="epMap">World map</button></div>
+    <div class="crd"><div class="crdi" style="--n:${cr.length}">${[...cr,...cr].map((t,i)=>`<div${i%cr.length===0?' class="h"':''}>${t.replace(/</g,'&lt;')}</div>`).join('')}</div></div>`;
+  show('res');
+  $('epRes').onclick=()=>{audio();sfx.ui();paused=false;show(null)};
+  $('epMus').onclick=()=>{sfx.ui();save.endRand=!save.endRand;store();if(save.endRand)TRACK=makeTrack(Math.floor(Math.random()*100));$('epMus').textContent=mt();const b=$('endMusBtn');if(b)b.textContent=save.endRand?'Endless music: random songs':'Endless music: Heaven'};
+  $('epSong').onclick=()=>{sfx.ui();save.endRand=true;store();TRACK=makeTrack(Math.floor(Math.random()*100));if(MUS){MUS.step=0}$('epMus').textContent=mt();const b=$('endMusBtn');if(b)b.textContent='Endless music: random songs'};
+  $('epMenu').onclick=()=>{endlessOpen()};$('epMap').onclick=()=>{sfx.ui();ENDLESS=null;state='menu';openMenu();mview('vWorlds')}}
 function endlessWin(){const pre=score,bonus=pearls*1000;score+=bonus;
   const nAll=pegs.length||1,nClr=pegs.filter(p=>p.lit||p.gone).length,clr=nClr/nAll,full=nClr>=nAll,st=clr>=.9?3:clr>=.55?2:1;if(full)score=Math.round(score*1.25);
   save.bank=(save.bank||0)+score*MK;save.endWins=(save.endWins||0)+1;store();hud();
@@ -2560,7 +2574,7 @@ function worldUI(w){menuWorld=w;tab=w;const th=WORLDS[w];let t=0;for(let i=w*10;
 function worldReveal(w){state='menu';menuWorld=null;REVEAL={w,t0:0};openMenu();grid();mview('vWorlds');
   requestAnimationFrame(()=>{const a=document.querySelector(`.cbtn[data-w="${w-1}"]`),b=document.querySelector(`.cbtn[data-w="${w}"]`);if(a)a.scrollIntoView({block:'center'});
     setTimeout(()=>{if(b)b.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>{if(REVEAL)REVEAL.t0=performance.now()},700)},500)})}
-function openMenu(){modePick=null;modeUI();const live=state==='aim'||state==='fly'||state==='clear';paused=true;tab=live?Math.floor(L/10):Math.floor((Math.min(save.un,LEVELS.length)-1)/10);if(live)menuWorld=Math.floor(L/10);grid();$('pauseBox').style.display=live?'block':'none';if(live)$('pauseTag').textContent=`Paused on ${LEVELS[L].name}`;
+function openMenu(){if(ENDLESS&&(state==='aim'||state==='fly'||state==='clear')){endlessPause();return}modePick=null;modeUI();const live=state==='aim'||state==='fly'||state==='clear';paused=true;tab=live?Math.floor(L/10):Math.floor((Math.min(save.un,LEVELS.length)-1)/10);if(live)menuWorld=Math.floor(L/10);grid();$('pauseBox').style.display=live?'block':'none';if(live)$('pauseTag').textContent=`Paused on ${LEVELS[L].name}`;
   $('resumeRow').style.display=live?'flex':'none';$('exploreBtn').style.display=live?'block':'none';$('playBtn').style.display=live?'none':'block';$('duelBtn').parentNode.style.display=live?'none':'flex';$('cardRec').textContent=Object.keys(save.cards||{}).length+'/'+CARDS.length;
   const dr=save.duels||{w:0,l:0};$('duelRec').textContent=dr.w+dr.l?`${dr.w}W ${dr.l}L`:'';
   $('tag').textContent=live?`Paused on ${LEVELS[L].name}`:'Neutralize every red threat before it breaches your network.';show('menu');mview(menuWorld!=null?'vWorld':'vHome');if(menuWorld!=null)worldUI(menuWorld)}
