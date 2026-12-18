@@ -972,8 +972,8 @@ const WORLDS=[
    sky:[[0,'#2f7df0'],[.5,'#7fc0ff'],[.85,'#cfeaff'],[1,'#f4fbff']],feat:'clouds',
    hills:['#4a8ee0','#7fb8f0'],lake:[[0,'#0a2a50'],[1,'#02060e']],
    aur:['#7ad0ff','#36e0ff','#c8f0ff','#5aa8ff'],moon:['#e8f8ff','#7ad0ff'],glint:'#ffffff'},
-  {name:'AI & Deepfakes',power:'homing',peg:'g',pw:2,label:'AI Copilot',pdesc:'For 4 seconds your next packet steers itself toward the closest red threat.',em:'face',
-   intro:'Green patch: your next packet steers itself toward red threats for 4 s (AI Copilot)',
+  {name:'AI & Deepfakes',power:'homing',peg:'g',pw:2,label:'AI Copilot',pdesc:'For 8 seconds your next packet steers itself toward the closest red threat.',em:'face',
+   intro:'Green patch: your next packet steers itself toward red threats for 8 s (AI Copilot)',
    sky:[[0,'#2a0f5e'],[.4,'#7b2ff7'],[.75,'#f04fb0'],[1,'#ffd59e']],feat:'orb',
    hills:['#3a1470','#6a1e8a'],lake:[[0,'#2e0c40'],[1,'#08020c']],
    aur:['#ff4dd2','#36e0ff','#ff9af0','#c86bff'],moon:['#ffd8f6','#ff4dd2'],glint:'#ffe0ff'},
@@ -1703,7 +1703,7 @@ function hud(){
     else if(held||orbs.some(o=>o.stick>0)){on=true;txt=(held?held.o.stick:orbs.find(o=>o.stick>0).stick)+' left'}
     else if(paddle&&paddle.n>0){on=true;txt='×'+paddle.n}
     else if(orbs.some(o=>o.blast)){on=true;txt='Blast'}
-    else if(orbs.some(o=>o.pierce||o.r||o.fail||o.home&&o.age<4)){on=true;txt=WD.power==='failover'?'Backup':'On'}}
+    else if(orbs.some(o=>o.pierce||o.r||o.fail||o.home&&o.age<8)){on=true;txt=WD.power==='failover'?'Backup':'On'}}
   pc.classList.toggle('on',on);pc.style.setProperty('--pc',COL[WD.peg][0]);if(pt.textContent!==String(txt))pt.textContent=txt;
   pb.style.display=bar>=0?'block':'none';if(bar>=0)pb.firstChild.style.transform=`scaleX(${bar})`;
   $('progFill').style.transform=`scaleX(${(TOR-oLeft)/TOR})`;
@@ -1880,7 +1880,7 @@ const COACH={
  stick:{arm:['Lockdown armed','Your next shot sticks to reds.'],fire:['Hit a red','The packet will lock on to it.'],eff:['Locked on','Drag to aim again, tap to relaunch. Up to 3 times.']},
  blast:{arm:['Shockwave armed','Your next shot sends a shockwave.'],fire:['Hit a white node','It wipes the nodes around it.'],eff:['Shockwave','Neighbours cleared. The next wave is smaller.']},
  paddle:{arm:['Ping-Pong armed','You control the sandbox on the next shot.'],fire:['Drag to move','Slide your finger to move the sandbox under the packet.'],eff:['Bounce back','5 bounces, then it goes back to catching.']},
- homing:{arm:['AI Copilot armed','Your next shot steers itself.'],fire:['Copilot on','For 4 seconds the packet bends toward the nearest red.']},
+ homing:{arm:['AI Copilot armed','Your next shot steers itself.'],fire:['Copilot on','For 8 seconds the packet bends toward the nearest red.']},
  chain:{arm:['Black Hole armed','Your next shot opens black holes.'],fire:['Hit a red','Each red hit (up to 3) opens a hole.'],eff:['Black hole','It pulls in and wipes everything nearby for 2 seconds.']}};
 let coachQ=[],coachOn=0;
 function coach(pw,stage){if(DBG.noIntro||duel)return;const t=COACH[pw]&&COACH[pw][stage];if(!t)return;if(!save.coach)save.coach={};const id=pw+'_'+stage;if(save.coach[id])return;save.coach[id]=1;store();coachQ.push(t);if(!coachOn)coachNext()}
@@ -2034,7 +2034,8 @@ function stepWorld(gdt){
     T+=h;movePegs(h);const nb=paddle&&paddle.n>0?bx+Math.max(-2.6,Math.min(2.6,(paddle.x-bx)*.12)):W/2+amp*Math.sin(T*LV.bs);bvx=(nb-bx)/h;bx=Math.max(50,Math.min(W-50,nb));if(LV&&!duel&&TUT_OFF('sandbox',LV.w,LV.k)){bx=-600;bvx=0}
     for(const o of orbs){if(o.done||o.held)continue;
       if(suck&&energy>0){const dx=suck.x-o.x,dy=suck.y-o.y,d=Math.max(30,Math.hypot(dx,dy)),f=2300;o.vx+=dx/d*f*h;o.vy+=(dy/d*f-G*.7)*h;o.vx*=1-1.2*h;o.vy*=1-1.2*h}
-      if(o.home&&o.age<4){let t=null,bd=1e9;for(const p of pegs)if(p.t==='o'&&!p.lit&&!p.gone){const d=Math.hypot(p.x-o.x,p.y-o.y);if(d<bd){bd=d;t=p}}
+      if(o.home&&o.age>=8){o.home=0;banner('Copilot off','#9fe8ff')} /* copilot lasts 8 s (user 2026-12-18: twice as long), then fully lets go */
+      if(o.home&&o.age<8){let t=null,bd=1e9;for(const p of pegs)if(p.t==='o'&&!p.lit&&!p.gone){const d=Math.hypot(p.x-o.x,p.y-o.y);if(d<bd){bd=d;t=p}}
         if(t){const dx=t.x-o.x,dy=t.y-o.y,d=Math.max(20,bd);o.vx+=dx/d*1500*h;o.vy+=(dy/d*1500-G*.6)*h;o.vx*=1-.8*h;o.vy*=1-.8*h}}
       integrate(o,h);if(o.fast&&Math.hypot(o.vx,o.vy)<700)o.fast=0;
       collide(o,pegs,PR,(p,imp)=>{hitPeg(p,imp,o);return false});
