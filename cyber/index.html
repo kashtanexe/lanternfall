@@ -315,19 +315,20 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 #preStats span{display:inline-flex;align-items:center;gap:6px;font-size:16px!important;font-weight:700;padding:4px 12px!important}
 .dot{display:inline-block;width:13px;height:13px;border-radius:50%}.dot.r{background:radial-gradient(circle at 35% 30%,#ff9a9a,#e8243a 60%,#8a0c1c)}.dot.b{background:radial-gradient(circle at 35% 30%,#bfe4ff,#2a8cff 60%,#0c3a8a)}.dot.g{background:radial-gradient(circle at 35% 30%,#c8ffcf,#22c55e 60%,#0a6a2a)}
 #preObj{font-size:17px!important;font-weight:600}#preObj b{font-size:24px;font-family:var(--tech)}#preStory{cursor:pointer}
-.cwin{display:flex;gap:12px;align-items:stretch;text-align:left;padding:12px;border-radius:16px;background:linear-gradient(135deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid color-mix(in srgb,var(--fc) 45%,transparent);margin:8px 0}
+.cwin{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;text-align:left;padding:12px;border-radius:16px;background:linear-gradient(135deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid color-mix(in srgb,var(--fc) 45%,transparent);margin:8px 0}
 .tcard{flex:0 0 96px;height:136px;border-radius:12px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 5px 7px;
  background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--fc) 55%,#0a1226) 0,#0a1226 70%);border:2px solid #c8d2e4;box-shadow:inset 0 0 0 3px #0a1226,inset 0 0 0 4px color-mix(in srgb,var(--fc) 60%,transparent);animation:tcIn .6s cubic-bezier(.2,1.4,.4,1)}
 .tcard.r-r{border-color:var(--fc);box-shadow:inset 0 0 0 3px #0a1226,inset 0 0 0 4px var(--fc),0 0 16px color-mix(in srgb,var(--fc) 60%,transparent)}
 .tcard.r-l{border-color:#ffd24a;box-shadow:inset 0 0 0 3px #0a1226,inset 0 0 0 4px #ffd24a,0 0 22px #ffcc33aa;background:radial-gradient(circle at 50% 38%,#8a6a10 0,#0a1226 72%)}
 .tcard::after{content:'';position:absolute;inset:0;border-radius:10px;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28) 45%,transparent 60%);background-size:250% 100%;animation:tcShine 3s linear infinite;pointer-events:none}
-.tc-top{font:700 8.5px/1 var(--tech);letter-spacing:.08em;text-transform:uppercase;color:var(--fc);background:#0a1226;padding:3px 6px;border-radius:6px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc-top{font:700 7.5px/1 var(--tech);letter-spacing:.02em;text-transform:uppercase;color:var(--fc);background:#0a1226;padding:3px 4px;border-radius:6px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tc-art{font-size:34px;filter:drop-shadow(0 0 8px var(--fc))}.tc-name{font:700 11px/1.1 var(--tech);text-align:center;color:#fff;background:rgba(0,0,0,.45);border-radius:6px;padding:3px 4px;width:100%}
 .tc-gems{font-size:10px;letter-spacing:2px;color:var(--fc)}.tcard.r-l .tc-gems{color:#ffd24a}
 @keyframes tcIn{from{transform:rotateY(90deg) scale(.8);opacity:0}to{transform:none;opacity:1}}@keyframes tcShine{from{background-position:150% 0}to{background-position:-100% 0}}
-.cw-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}.cw-tag{font:700 12px/1 var(--tech);letter-spacing:.1em;text-transform:uppercase;color:var(--fc)}
+.cw-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;justify-content:center}.cw-foot{flex:0 0 100%;display:grid;grid-template-columns:1fr auto;gap:8px}.cw-foot>div{padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:12px;line-height:1.3;text-wrap:pretty}.cw-foot small{display:block;font:700 10px/1 var(--tech);letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin-bottom:4px}.cw-foot b{color:var(--fc)}.cw-foot .cw-v{text-align:right;white-space:nowrap}.cw-foot .cw-v b{font-size:15px;color:#ffd24a}.cw-tag{font:700 12px/1 var(--tech);letter-spacing:.1em;text-transform:uppercase;color:var(--fc)}
 .cw-meta{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;opacity:.9}.rb{padding:2px 7px;border-radius:99px;font-size:11px;font-weight:700;background:#c8d2e4;color:#0a1226}.rb.r-r{background:var(--fc)}.rb.r-l{background:#ffd24a}
-.cw-def{margin:0;font-size:13.5px;line-height:1.35}.cw-use{margin:0;font-size:12px;line-height:1.35;opacity:.8}.cw-val{margin:0;font-size:12px;opacity:.85}.cw-val b,.cw-use b{color:var(--fc)}
+.cw-def{margin:0;font-size:14px;line-height:1.35;text-wrap:pretty}.cw-use{margin:0;font-size:12px;line-height:1.35;opacity:.8}.cw-val{margin:0;font-size:12px;opacity:.85}.cw-val b,.cw-use b{color:var(--fc)}
+p,.chap,.ty,#preStory{text-wrap:pretty}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -1526,7 +1527,7 @@ let armed=false,splitOn=false,lastLight=0,floor=null,energy=0,suck=null,fx=[],hy
 let duel=null,lifeClock=0,hms=[],burstT=0,burstUsed=false,shotN=0;
 const BURST_S=8,BURST_CD=5*60*1000;
 
-function startLevel(i,dl){MK=lvK(i);SOCQ=[];SONG=makeSong(i);if(!save.bank2){save.bank=(save.bank||0)*.01;save.bank2=1}
+function startLevel(i,dl){{const ps=$('preStory');if(ps)cancelAnimationFrame(ps._ty)}MK=lvK(i);SOCQ=[];SONG=makeSong(i);if(!save.bank2){save.bank=(save.bank||0)*.01;save.bank2=1}
   if(EXP){EXP=null;$('exp').classList.remove('on')}EXQ.length=0;coachQ.length=0;coachClose();
   duel=null;L=i;LV=getLevel(i);WD=Object.assign({},WORLDS[LV.w]);
   const hi=handInfo();
@@ -2293,9 +2294,8 @@ function cardArt(c){const n=c.n.replace(/&/g,'&amp;');return `<div class="tcard 
 function cardWin(c,dup){const fam=FAM[c.f][0],v=money(RVAL[c.r]/100,1);
   return `<div class="cwin" style="--fc:${FAM[c.f][1]}">${cardArt(c)}<div class="cw-txt"><b class="cw-tag">${dup?'Duplicate card':'New Intel card'}</b>
     <div class="cw-meta"><span class="rb r-${c.r}">${RAR[c.r]}</span><span>${fam}</span></div>
-    <p class="cw-def">${c.t}</p>
-    <p class="cw-use"><b>Use:</b> put it in your hand (Cards, 3 slots) before a level. Each ${fam} card powers up ${fam}; 3 of them unlock <b>${fam} Mk II</b>.</p>
-    <p class="cw-val">${dup?`Already owned: sold for <b>${v}</b> to your bank`:`Value <b>${v}</b> · added to your collection`}</p></div></div>`}
+    <p class="cw-def">${c.t}</p></div>
+    <div class="cw-foot"><div><small>Use</small>Put it in your hand to boost <b>${fam}</b>. 3 of them = <b>Mk II</b>.</div><div class="cw-v"><small>${dup?'Sold':'Value'}</small><b>${v}</b></div></div></div>`}
 function showWin(){
   const pre=score,bonus=pearls*1000;score+=bonus;const st=pearls>=4?3:pearls>=1?2:1;
   save.cards=save.cards||{};const nc=drawCard(L%10===9),dup=!!save.cards[nc.id];save.cards[nc.id]=(save.cards[nc.id]||0)+1;save.bank=(save.bank||0)+score*MK+(dup?RVAL[nc.r]/100:0);
@@ -2607,12 +2607,12 @@ let socLast='',SOCQ=[];function socPush(t){socLast=t;const el=$('soc');if(!el)re
 // story cards one page at a time, text typed like an RPG dialog; a tap finishes the text, the next tap moves on (user 2026-12-18)
 // RPG-style typing: text types at a normal pace, a tap shows it all (user 2026-12-18)
 function typeInto(el,t){cancelAnimationFrame(el._ty);const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;'),put=n=>el.innerHTML=esc(t.slice(0,n))+'<span style="visibility:hidden">'+esc(t.slice(n))+'</span>';let n=0,acc=0,last=performance.now();put(0);
-  const step=now=>{acc+=(now-last)/1000*48;last=now;while(acc>=1&&n<t.length){acc--;n++;if(n%3===0&&on())try{tick(.025,{rate:1.8+Math.random()*.3})}catch(_){}}put(n);if(n<t.length)el._ty=requestAnimationFrame(step)};el._ty=requestAnimationFrame(step);
+  const step=now=>{if(!el.offsetParent){n=t.length;put(n);return}acc+=(now-last)/1000*48;last=now;while(acc>=1&&n<t.length){acc--;n++;if(n%3===0&&on())try{tick(.025,{rate:1.8+Math.random()*.3})}catch(_){}}put(n);if(n<t.length)el._ty=requestAnimationFrame(step)};el._ty=requestAnimationFrame(step);
   el.onclick=()=>{cancelAnimationFrame(el._ty);n=t.length;put(n)}}
 function storyPages(pages,done){let k=0,typing=null;const card=$('resCard');
   const page=()=>{const [sm,h,p,kick,pro]=pages[k];card.innerHTML=`<div class="chap story${pro?' pro':''}"><small>${sm}</small><h2>${h}</h2><p class="ty"></p><p class="kick ty"></p></div><div class="tapNext">Tap to continue ▸</div>`;card.classList.remove('stIn');void card.offsetWidth;card.classList.add('stIn');
     const els=[...card.querySelectorAll('.ty')],txt=[p,kick],esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;'),put=(el,t,n)=>el.innerHTML=esc(t.slice(0,n))+'<span style="visibility:hidden">'+esc(t.slice(n))+'</span>';els.forEach((el,j)=>put(el,txt[j],0));let e=0,n=0,acc=0,last=performance.now();
-    const step=now=>{acc+=(now-last)/1000*48;last=now;while(acc>=1&&e<els.length){acc--;n++;put(els[e],txt[e],n);if(n%3===0&&on())try{tick(.025,{rate:1.8+Math.random()*.3})}catch(_){}if(n>=txt[e].length){e++;n=0;acc-=6}}
+    const step=now=>{if(!card.offsetParent){typing=null;return}acc+=(now-last)/1000*48;last=now;while(acc>=1&&e<els.length){acc--;n++;put(els[e],txt[e],n);if(n%3===0&&on())try{tick(.025,{rate:1.8+Math.random()*.3})}catch(_){}if(n>=txt[e].length){e++;n=0;acc-=6}}
       if(e<els.length)typing=requestAnimationFrame(step);else{typing=null;card.classList.add('stDone')}};
     card.classList.remove('stDone');typing=requestAnimationFrame(step);
     card._finish=()=>{cancelAnimationFrame(typing);typing=null;els.forEach((el,j)=>el.textContent=txt[j]);card.classList.add('stDone')}};
