@@ -772,7 +772,7 @@ function musicTick(){if(!AC||!MUS||musVol()<=0.001||document.hidden){if(MUS)MUS.
   const playing=(state==='aim'||state==='fly'||state==='clear'||state==='won')&&!app.classList.contains('menuopen'),mode=playing?'lvl':'menu';
   if(MUS.mode!==mode){MUS.mode=mode;MUS.step=0;MUS.next=AC.currentTime+.12;const t0=AC.currentTime;MUS.g.gain.cancelScheduledValues(t0);MUS.g.gain.setValueAtTime(.0001,t0);if(!FOCUS)MUS.g.gain.linearRampToValueAtTime(musVol()*.55,t0+(mode==='menu'?1.8:.6));
     MUS.vg.gain.setTargetAtTime(mode==='menu'?.05:0,t0,.2);MUS.lp.frequency.setTargetAtTime(mode==='menu'?3800:9000,t0,.2)} // pause fades the menu theme in; a level starts its own track
-  const BPM=mode==='lvl'?TRACK.bpm:SONG.bpm,tn=mode==='lvl'?musTense():0,e=Math.max(.06,60/[BPM,BPM*1.22,BPM*1.4,BPM*1.75][tn]/2); // eighth notes
+  const BPM=mode==='lvl'?TRACK.bpm:SONG.bpm,tn=mode==='lvl'?musTense():0,e=Math.max(.06,60/[BPM,BPM*1.15,BPM*1.25,BPM*1.5][tn]/2); // eighth notes
   const party=typeof won!=='undefined'&&won&&!duel&&(state==='won'||state==='clear'||finale);if(party&&!MUS.party){MUS.party=1;MUS.step=0}if(!party)MUS.party=0;
   while(MUS.next<AC.currentTime+.4){if(party){celebStep(MUS.next,MUS.step,60/132/2);MUS.step++;MUS.next+=60/132/2;continue}if(tn===3){dangerStep(MUS.next,MUS.step,e);MUS.step++;MUS.next+=e;continue}if(mode==='lvl'){trackStep(MUS.next,MUS.step,e);MUS.step++;MUS.next+=e;continue}
     const t=MUS.next,s=MUS.step%16,bar=Math.floor(MUS.step/16),c=bar%4,ch=SONG.ch[c],rt=SONG.rt[c],intro=bar===0,brk=bar%8===7,sw=s%2?e*SONG.sw:0;
