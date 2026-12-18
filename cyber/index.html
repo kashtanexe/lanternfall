@@ -685,11 +685,11 @@ Object.assign(sfx,{
   kill(){const p=PANX*.6;sfx.hit();hiss(.04,{v:.3,type:'highpass',f0:3500,when:.06,att:.001,pan:p,rv:.1});osc(1900,.05,{type:'square',v:.05,when:.06,pan:p,rv:.1});glitch(.2,p,.1)},
   // malware destroyed: the code crumbles. A short bit-crushed burst that slows and falls, a soft knock, two bits of debris. Sits under the bell
   // virus dying: a wobbling motor that winds down and squelches out, under the hit bell on every red hit
-  virus(){const p=PANX*.6;if(!on())return;const t=AC.currentTime,v=.11/SOFT; // dying: a pitch that falls away, filter closing
-    const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.42);out(g,t,p,.12);
-    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.Q.value=4;lp.frequency.setValueAtTime(3200,t);lp.frequency.exponentialRampToValueAtTime(220,t+.4);lp.connect(g);
-    [['sawtooth',0],['square',-12]].forEach(([ty,dt])=>{const o=AC.createOscillator();o.type=ty;o.detune.value=dt;o.frequency.setValueAtTime(880,t);o.frequency.exponentialRampToValueAtTime(70,t+.4);o.connect(lp);o.start(t);o.stop(t+.45)});
-    crush(.12,{v:.04,when:.05,f0:1400,f1:200,q:2,r0:.8,r1:.2,pan:p,rv:.05})},
+  virus(){const p=PANX*.6;if(!on())return;const t=AC.currentTime,v=.045/SOFT; // dying (user: quiet, agonizing fade after the hitmarker): a pitch that falls away, filter closing
+    const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+.65);out(g,t,p,.18);
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.Q.value=4;lp.frequency.setValueAtTime(1800,t);lp.frequency.exponentialRampToValueAtTime(140,t+.6);lp.connect(g);
+    [['sawtooth',0],['square',-12]].forEach(([ty,dt])=>{const o=AC.createOscillator();o.type=ty;o.detune.value=dt;o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(48,t+.6);o.connect(lp);o.start(t);o.stop(t+.68)});
+    crush(.12,{v:.018,when:.05,f0:1400,f1:200,q:2,r0:.8,r1:.2,pan:p,rv:.05})},
   // streak stingers: more reds in one shot = bigger, brighter, higher (3, 5, 8, 12, 16)
   streak(n){const tier=[3,5,8,12,16].indexOf(n);if(tier<0)return;const k=Math.pow(2,tier*2/12),C=261.63*k;duck(.35,1.2);
     thump(110,40,.35+tier*.08,{v:.22+tier*.04});hiss(.3+tier*.1,{v:.05+tier*.015,f0:600,f1:6000,q:1,att:.2});
