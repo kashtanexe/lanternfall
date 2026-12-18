@@ -1061,7 +1061,10 @@ function genLevel(i){
   // threats: about 8 on level 1, up to 24 on level 9, never more than 42% of the nodes
   const nR=Math.min(Math.round(st.length*.45),threatCount(w,k)-(mv?k-5:0)),hot=st.filter(p=>p.h),cold=st.filter(p=>!p.h);
   // spread threats evenly over the whole shape: each new one goes to the node farthest from the threats already placed
-  {const pool=(w===0&&k<5&&st.filter(p=>p.y<520).length>nR*2)?st.filter(p=>p.y<520):st; // levels 1-5: threats only in the upper board, easy to reach
+  // levels 1-5: threats only on nodes the launcher can hit directly (no other node in the straight line from the launcher)
+  const seeLine=p=>st.every(q=>{if(q===p)return true;const dx=p.x-LX,dy=p.y-LY,L2=dx*dx+dy*dy,t=((q.x-LX)*dx+(q.y-LY)*dy)/L2;if(t<=0||t>=1)return true;return Math.hypot(LX+dx*t-q.x,LY+dy*t-q.y)>2*PR+3});
+  {const ys=st.map(p=>p.y),y0=Math.min(...ys),y1=Math.max(...ys),top=st.filter(p=>p.y<=y0+(y1-y0)*.5&&p.y<520),easy=(w===0&&k<5)?top.filter(seeLine):[],
+   pool=(w===0&&k<5)?(easy.length>=nR?easy:top.length>=nR?top:st.filter(p=>p.y<520)):st; // levels 1-5: reds in the top half of the drawing, directly reachable when possible
    const ch=[];let first=pool.reduce((b,p)=>Math.hypot(p.x-220,p.y-300)<Math.hypot(b.x-220,b.y-300)?p:b,pool[0]);ch.push(first);first.role='o';
    while(ch.length<nR){let best=null,bv=-1;for(const p of pool){if(p.role==='o')continue;let m=1e9;for(const c of ch){const d=Math.hypot(p.x-c.x,p.y-c.y);if(d<m)m=d}const v=m+(p.h?6:0);if(v>bv){bv=v;best=p}}if(!best)break;best.role='o';ch.push(best)}}
   if(mv)spread(pegs,k-5,.5).forEach(p=>p.role='o'); // a few threats ride the moving rows
