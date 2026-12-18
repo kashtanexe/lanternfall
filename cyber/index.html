@@ -2007,7 +2007,7 @@ function update(dt){
       if(tgt&&!(tgt.hp>1))for(const o of orbs){const R=(tgt.r||PR)+BR+2*PR;if(willPass(o,tgt,R,960)){f=true;break}}
       if(f){pre=true;preHold=.35}else if((preHold-=.08)<=0)pre=false}}
   else if(!slow)pre=false;
-  let slowT=.12;if(slow){const t2=pegs.find(p=>p.t==='o'&&!p.lit),o2=slowOrb||orbs[0];if(t2&&o2){const d=Math.hypot(t2.x-o2.x,t2.y-o2.y);slowT=.104+.021*Math.min(1,d/90)}} // end step 30% faster than before (user 2026-12-18 20:35); 50% slower, and slower still as it closes in (user 2026-12-18)
+  let slowT=.12;if(slow){const t2=pegs.find(p=>p.t==='o'&&!p.lit),o2=slowOrb||orbs[0];if(t2&&o2){const d=Math.hypot(t2.x-o2.x,t2.y-o2.y);slowT=.156+.024*Math.min(1,d/90)}} // end step 30% faster than before (user 2026-12-18 20:35); 50% slower, and slower still as it closes in (user 2026-12-18)
   ts+=((slow?slowT:pre?.45:1)-ts)*Math.min(1,dt*(slow?10:4));zoom+=((slow?1.9:pre?1.15:1)-zoom)*Math.min(1,dt*5);
   const fo=slowOrb&&orbs.includes(slowOrb)?slowOrb:orbs[0];
   if(slow&&fo){const tgt=pegs.find(p=>p.t==='o'&&!p.lit)||fo;camX+=((fo.x+tgt.x)/2-camX)*Math.min(1,dt*6);camY+=((fo.y+tgt.y)/2-camY)*Math.min(1,dt*6)}
