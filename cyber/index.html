@@ -712,7 +712,21 @@ const GENRES=[
  {n:'ambient',bpm:[80,92],lead:'sine',bass:'sine',kick:[0],snare:[],hat:'none',pad:2,arp:[0,-1,2,-1,-1,4,-1,-1]},
  {n:'funk',bpm:[100,112],lead:'square',bass:'triangle',kick:[0,3,8,10],snare:[4,12],hat:'8',pad:0,arp:[0,-1,0,2,-1,1,-1,3],slap:1},
  {n:'techno',bpm:[126,134],lead:'sawtooth',bass:'square',kick:[0,2,4,6,8,10,12,14],snare:[4,12],hat:'off',pad:0,arp:[0,0,3,0,0,2,0,4]}];
-function makeTrack(i){const b=makeSong(i*3+101),r=rng(4242+i*977),G=GENRES[(i*3+Math.floor(i/8))%GENRES.length];
+// worlds 2-10 follow the hero's life (user 2026-12-18 23:00): school = simple emo/pop rock, university = house, first job = focus music,
+// SOC = synthwave/darksynth, expert = drum&bass, big SOC = hard rock, ministry = industrial/trap, Pentagon = darksynth/industrial, the world = techno.
+// World 1 keeps its childhood mix. Every level still rolls its own key, progression, tempo, arp and drum variant, so all 100 songs differ.
+const GX={
+ rock:{n:'rock',bpm:[140,162],lead:'gtr',bass:'triangle',kick:[0,8,10],snare:[4,12],hat:'8',pad:0,gtr:1,crash:1,bp:[0,2,4,6,8,10,12,14]},
+ poprock:{n:'rock',bpm:[118,132],lead:'gtr',bass:'triangle',kick:[0,6,8],snare:[4,12],hat:'8',pad:1,gtr:2,crash:1,bp:[0,4,6,8,12,14]},
+ deephouse:{n:'house',bpm:[118,122],lead:'sine',bass:'sine',kick:[0,4,8,12],snare:[4,12],hat:'off',pad:2,bp:[3,7,11,14]},
+ focus:{n:'focus',bpm:[76,88],lead:'sine',bass:'sine',kick:[0,10],snare:[8],hat:'8',pad:2,soft:1,bp:[0,8]},
+ darksynth:{n:'synthwave',bpm:[100,112],lead:'sawtooth',bass:'sawtooth',kick:[0,4,8,12],snare:[4,12],hat:'16',pad:1,bp:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]},
+ liquid:{n:'drum&bass',bpm:[170,174],lead:'sine',bass:'sine',kick:[0,10],snare:[4,12],hat:'16',pad:2},
+ hardrock:{n:'rock',bpm:[150,176],lead:'gtr',bass:'sawtooth',kick:[0,2,4,6,8,10,12,14],snare:[4,12],hat:'8',pad:0,gtr:1,crash:1,bp:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]},
+ industrial:{n:'techno',bpm:[128,138],lead:'square',bass:'square',kick:[0,4,8,12],snare:[4,12],hat:'16',pad:0,bp:[2,6,10,14],grit:1}};
+const WG=[null,['poprock','rock'],['house','deephouse'],['focus'],['synthwave','darksynth'],['drum&bass','liquid'],['hardrock','rock'],['industrial','trap'],['darksynth','industrial'],['techno','industrial']];
+function makeTrack(i){const b=makeSong(i*3+101),r=rng(4242+i*977),w=Math.floor(i/10),gl=WG[w],gn=gl?gl[(i%10+Math.floor(r()*2))%gl.length]:null,
+  G0=gl?(GX[gn]||GENRES.find(g=>g.n===gn)):GENRES[(i*3+Math.floor(i/8))%GENRES.length],G=gl?{...G0,arp:[...Array(8)].map((_,k)=>k%2&&r()<.45?-1:Math.floor(r()*5))}:G0;
   return{...b,G,bpm:Math.round(G.bpm[0]+r()*(G.bpm[1]-G.bpm[0])),oct:r()<.5?1:2,leadV:.035+r()*.02,fill:r()<.5,kick2:r()<.4}}
 let TRACK=makeTrack(0);
 function trackStep(t,step,e){const T=TRACK,G=T.G,s=step%16,bar=Math.floor(step/16),c=bar%4,ch=T.ch[c],rt=T.rt[c],brk=bar%8===7,intro=bar===0;
@@ -721,11 +735,13 @@ function trackStep(t,step,e){const T=TRACK,G=T.G,s=step%16,bar=Math.floor(step/1
     ch.forEach(f=>[-8,8].forEach(dt=>{const o=AC.createOscillator();o.type=G.pad===2?'triangle':'sawtooth';o.frequency.value=f;o.detune.value=dt;o.connect(lp);o.start(t);o.stop(t+d+.05)}))}
   if(!G.pad&&s%4===0&&!intro){ch.slice(0,3).forEach((f,k)=>mTone(f*2,t+k*.01,e*(G.n==='funk'?.5:1.4),{v:.018,type:G.lead,att:.004}))} // stabs
   // bass
-  const bp=G.n==='house'||G.n==='techno'?[1,3,5,7,9,11,13,15]:G.n==='funk'?[0,3,6,8,11,14]:G.n==='trap'?[0,10]:G.n==='ambient'?[0,8]:G.n==='drum&bass'?[0,6,10]:[0,2,4,6,8,10,12,14];
+  if(G.gtr&&!intro&&!brk&&s%2===0)mGtr(rt*2,t,e*(G.gtr===2?(s%4?0.5:1.6):.55),{v:G.gtr===2?.035:.045,pan:s%4?.35:-.35});
+  if(G.crash&&s===0&&bar%4===0&&!intro)mNoise(t,1.4,{v:.03,f:5200,type:'highpass'});
+  const bp=G.bp?G.bp:G.n==='house'||G.n==='techno'?[1,3,5,7,9,11,13,15]:G.n==='funk'?[0,3,6,8,11,14]:G.n==='trap'?[0,10]:G.n==='ambient'?[0,8]:G.n==='drum&bass'?[0,6,10]:[0,2,4,6,8,10,12,14];
   if(bp.includes(s))mTone(rt*(G.slap&&s%3===0?2:1),t,e*(G.n==='trap'||G.n==='ambient'?6:.9),{v:G.n==='trap'?.2:.12,type:G.bass,att:.006,slide:G.n==='trap'?.6:0});
   if(intro&&G.n!=='ambient')return;
   // drums
-  if(!brk&&(G.kick.includes(s)||(T.kick2&&s===15&&bar%2)))mTone(G.n==='trap'?55:G.n==='chiptune'?150:118,t,G.n==='trap'?.6:.25,{v:.3,att:.003,slide:.35});
+  if(!brk&&(G.kick.includes(s)||(T.kick2&&s===15&&bar%2)))mTone(G.n==='trap'?55:G.n==='chiptune'?150:118,t,G.n==='trap'?.6:.25,{v:G.soft?.18:.3,att:.003,slide:.35});
   if(G.snare.includes(s)){if(G.n==='chiptune')mNoise(t,.09,{v:.05,f:3000,type:'highpass',q:.5});else{mNoise(t,.14,{v:.05,f:G.n==='house'||G.n==='trap'?1400:1900,type:'bandpass',q:.7});mTone(200,t,.08,{v:.06,att:.002})}}
   const hv=G.n==='chiptune'?.009:.007;
   if(G.hat==='8')mNoise(t,.03,{v:hv*(s%2?.7:1),f:8000,type:'highpass'});
@@ -733,11 +749,14 @@ function trackStep(t,step,e){const T=TRACK,G=T.G,s=step%16,bar=Math.floor(step/1
   if(G.hat==='16'){mNoise(t,.025,{v:.008,f:8500,type:'highpass'});mNoise(t+e/2,.02,{v:.005,f:8500,type:'highpass'})}
   if(G.hat==='roll'){const n=s%8===6?3:s%4===2?2:1;for(let k=0;k<n;k++)mNoise(t+k*e/n,.02,{v:.007,f:8500,type:'highpass'})}
   // lead / arpeggio, on the chord tones of this bar
-  const a=G.arp[s%8];if(a>=0&&!brk){const pool=[...ch,...ch.map(f=>f*2)],f=pool[a%pool.length]*T.oct;mTone(f,t,e*(G.n==='ambient'?4:.8),{v:T.leadV*(G.n==='ambient'?.8:1),type:G.lead,att:G.n==='ambient'?.08:.004,pan:s%2?.3:-.3})}
-  if(T.fill&&s===14&&bar%4===3)for(let k=0;k<4;k++)mTone(T.mel[(k*2)%9]*2,t+k*e/4,e*.3,{v:.03,type:G.lead,att:.003})}
+  const a=G.arp[s%8];if(a>=0&&!brk&&G.lead==='gtr'){if(bar%4>=2&&s%2===0){const f=T.mel[(a*2+bar)%9]*2;mGtr(f,t,e*.9,{v:.03,pow:0,pan:.2})}}else if(a>=0&&!brk){const pool=[...ch,...ch.map(f=>f*2)],f=pool[a%pool.length]*T.oct;mTone(f,t,e*(G.n==='ambient'||G.soft?4:.8),{v:T.leadV*(G.n==='ambient'||G.soft?.8:1),type:G.lead,att:G.n==='ambient'||G.soft?.03:.004,pan:s%2?.3:-.3})}
+  if(T.fill&&s===14&&bar%4===3&&G.lead!=='gtr')for(let k=0;k<4;k++)mTone(T.mel[(k*2)%9]*2,t+k*e/4,e*.3,{v:.03,type:G.lead,att:.003})}
 function mv(node,t,pan=0,dest){let n=node;if(AC.createStereoPanner&&pan){const p=AC.createStereoPanner();p.pan.value=pan;n.connect(p);n=p}n.connect(dest||MUS.g);return n}
 function mTone(f,t,d,{v=.05,type='sine',att=.01,pan=0,det=0,slide=0}={}){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.detune.value=det;if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d*.45);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);mv(g,t,pan);o.start(t);o.stop(t+d+.05)}
+function mGtr(f,t,d,{v=.05,pow=1,pan=0}={}){const sh=AC.createWaveShaper(),lp=AC.createBiquadFilter(),g=AC.createGain();if(!MUS.curve){const n=1024,c=new Float32Array(n);for(let k=0;k<n;k++){const x=k/(n-1)*2-1;c[k]=Math.tanh(x*6)}MUS.curve=c}sh.curve=MUS.curve;
+  lp.type='lowpass';lp.frequency.value=2600;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.006);g.gain.setValueAtTime(v*.8,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);sh.connect(lp);lp.connect(g);mv(g,t,pan);
+  (pow?[1,1.5,2]:[1]).forEach((m,k)=>[-7,7].forEach(dt=>{const o=AC.createOscillator(),og=AC.createGain();o.type='sawtooth';o.frequency.value=f*m;o.detune.value=dt;og.gain.value=.25;o.connect(og);og.connect(sh);o.start(t);o.stop(t+d+.05)}))}
 function mNoise(t,d,{v=.03,f=6000,type='highpass',q=.7}={}){const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=nbuf;fl.type=type;fl.frequency.value=f;fl.Q.value=q;
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);mv(g,t);s.start(t,Math.random()*.5);s.stop(t+d+.05)}
 function mSmp(b,t,{v=.05,rate=1,pan=0}={}){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=v;s.connect(g);mv(g,t,pan);s.start(t)}
@@ -791,7 +810,7 @@ function musicTick(){if(!AC||!MUS||musVol()<=0.001||document.hidden){if(MUS)MUS.
      MUS.vg.gain.setTargetAtTime(m==='menu'?.05:0,t0,.2);MUS.lp.frequency.setTargetAtTime(m==='menu'?3800:9000,t0,.2)}}
   mode=MUS.mode;
   const BPM=mode==='lvl'?TRACK.bpm:SONG.bpm,tn=mode==='lvl'?musTense():0,e=Math.max(.06,60/[BPM,BPM*1.15,BPM*1.25,BPM*1.35,BPM*1.5,BPM*1.65][tn]/2); // eighth notes
-  const party=typeof won!=='undefined'&&won&&!duel&&(state==='won'||state==='clear'||finale);if(party&&!MUS.party){MUS.party=1;MUS.step=0}if(!party)MUS.party=0;
+  const party=mode==='lvl'&&typeof won!=='undefined'&&won&&!duel&&(state==='won'||state==='clear'||finale);if(party&&!MUS.party){MUS.party=1;MUS.step=0}if(!party)MUS.party=0;
   while(MUS.next<AC.currentTime+.4){if(party){celebStep(MUS.next,MUS.step,60/132/2);MUS.step++;MUS.next+=60/132/2;continue}if(tn===5){alarmStep(MUS.next,MUS.step,e);MUS.step++;MUS.next+=e;continue}if(mode==='lvl'){trackStep(MUS.next,MUS.step,e);MUS.step++;MUS.next+=e;continue}
     const t=MUS.next,s=MUS.step%16,bar=Math.floor(MUS.step/16),c=bar%4,ch=SONG.ch[c],rt=SONG.rt[c],intro=bar===0,brk=bar%8===7,sw=s%2?e*SONG.sw:0;
     if(s===0){ // the chord: eight saws behind a low-pass that opens a little and closes again, all on the same slow tape wobble
@@ -3037,7 +3056,7 @@ const recTxt=()=>{const on=save.recOn!==false;$('recBtn').textContent='Replays '
 $('recBtn').onclick=()=>{save.recOn=save.recOn===false;store();recTxt();sfx.ui();if(!save.recOn&&REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui();
   if(save.cam){REC.asked=false;camEnsure()}else if(REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
-window.__game={reveal:w=>worldReveal(w),alarmTest:()=>{audio();if(!MUS)return 'nomus';for(let i=0;i<64;i++)alarmStep(AC.currentTime+.1+i*.1,i,.1);return !!MUS.pb},bonusTest:()=>{for(const q of pegs)if(q.t==='o')q.lit=true;oLeft=0;orbs=[];won=true;finale=true;state='won';fwT=0;packetBonus(showWin)},get st(){return state},song:i=>makeSong(i),prev:()=>preview(),setPearls:n=>{pearls=n},get tense(){return musTense()},setMode:m=>{MODE=m},getLevel,get rec(){return REC},openReplay,openPreview,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
+window.__game={trackTest:()=>{audio();const keep=TRACK;for(let i=0;i<100;i++){TRACK=makeTrack(i);for(let st=0;st<48;st++)trackStep(AC.currentTime+5+st*.05,st,.05)}TRACK=keep;return 'ok'},reveal:w=>worldReveal(w),alarmTest:()=>{audio();if(!MUS)return 'nomus';for(let i=0;i<64;i++)alarmStep(AC.currentTime+.1+i*.1,i,.1);return !!MUS.pb},bonusTest:()=>{for(const q of pegs)if(q.t==='o')q.lit=true;oLeft=0;orbs=[];won=true;finale=true;state='won';fwT=0;packetBonus(showWin)},get st(){return state},song:i=>makeSong(i),prev:()=>preview(),setPearls:n=>{pearls=n},get tense(){return musTense()},setMode:m=>{MODE=m},getLevel,get rec(){return REC},openReplay,openPreview,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
   get orbs(){return orbs},get energy(){return energy},get floor(){return floor},get level(){return LV},setSuck:(x,y)=>{suck=x==null?null:{x,y}},
   forceOne:()=>{pegs.filter(p=>p.t==='o'&&!p.lit).slice(1).forEach(p=>p.gone=true);oLeft=1;hud()},
   lightPower:()=>{power({t:WD.peg,x:W/2,y:320},orbs[0]);hud()},get armed(){return armed},get duel(){return duel},winNow:()=>{for(const p of pegs)if(p.t==='o'&&!p.lit)p.lit=true;oLeft=0;orbs=[];fx=[];won=true;finale=true;state='won';hud();showWin()},get BOOST(){return BOOST},get WD(){return WD},preview:()=>preview(),loseNow:()=>{pearls=0;orbs=[];fx=[];state='lost';hud();showLose()},get T(){return T},armorHit:p=>armorHit(p),get hms(){return hms}};
