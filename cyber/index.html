@@ -1325,7 +1325,7 @@ function endlessOpen(){audio();sfx.ui();state='menu';paused=true;const d=save.en
   $('resCard').innerHTML=`<h2>Endless mode</h2><p>Random boards, forever. Your power here: the <b>Bomb</b>, 2 per level. Pick a difficulty and a level number.</p>
     <div class="row" id="endDiff">${END_D.map((t,i)=>`<button class="big${i===d?'':' alt'}" data-d="${i}">${t}</button>`).join('')}</div>
     <p id="endInfo" class="buyNote" style="margin:4px 0 8px"></p>
-    <div class="endNum"><button class="sm" id="endM">−</button><input id="endN" type="number" min="1" value="${n}" inputmode="numeric"><button class="sm" id="endP">+</button></div>
+    <p class="buyNote" style="margin:0">Level number (same number = same board)</p><div class="endNum"><button class="sm" id="endM">−</button><input id="endN" type="number" min="1" value="${n}" inputmode="numeric"><button class="sm" id="endP">+</button></div>
     <p class="buyNote">Best: ${save.endBest?'level '+save.endBest:'none yet'}</p>
     <button class="big" id="endGo">Play</button><button class="big alt" id="endBack">Back</button>`;
   const info=()=>{$('endInfo').textContent=['No armored or replicating malware. Relax.','A few armored threats and a worm.','Armored, worms, cloaked threats, and the hacker strikes back.'][save.endD||0]};info();
@@ -2208,7 +2208,7 @@ function mview(v){mfsPos(v);$('menu').classList.toggle('home',v==='vHome');$('me
 // ---------- world map: a night city you climb (user ask). World 1 at the bottom, world 10 at the top.
 // Every building has its own era and shape (50s brick, city hall, bank, art deco, glass cylinder, power plant, octagon tower, a pentagon, the final spire),
 // drawn as isometric prisms over any footprint; the street has old lamps, cars, motorbikes, people and LED strings; a plane crosses the top
-const SLOT=250,CTOP=230;
+const SLOT=250,ET=760,CTOP=230+ET; /* ET = the bright sky zone of the Endless spiral tower above world 10 (user 2026-12-19) */
 function cityPos(i,W){return{x:W*(i%2?.64:.36),y:CTOP+(9-i)*SLOT+150}}
 const IP=(x,y,u,v,z)=>[x+(u-v)*.866,y+(u+v)*.5-z];
 function rgbk(hex,k){const n=parseInt(hex.slice(1),16),h=v=>Math.max(0,Math.min(255,v*k|0)).toString(16).padStart(2,'0');return'#'+h(n>>16)+h(n>>8&255)+h(n&255)}
@@ -2302,11 +2302,41 @@ const BLD=[
    if(!o.lock){g.globalAlpha=.35;g.beginPath();g.arc(px,py-48,10,0,7);g.fill();g.globalAlpha=1}}];
 const CROAD=[];
 function roadPt(i,t,W){const a=cityPos(i,W),b=cityPos(i+1,W),c1=[a.x,a.y-SLOT*.45],c2=[b.x,b.y+SLOT*.45],u=1-t;return[u*u*u*a.x+3*u*u*t*c1[0]+3*u*t*t*c2[0]+t*t*t*b.x,u*u*u*a.y+3*u*u*t*c1[1]+3*u*t*t*c2[1]+t*t*t*b.y]}
+/* Endless: a bright sky above the dark world 10, a huge spiral tower rising into clouds, birds circling it */
+function drawHeaven(g,W){const B=ET+30;
+  let gr=g.createLinearGradient(0,0,0,B);gr.addColorStop(0,'#5fb6ff');gr.addColorStop(.45,'#a9dcff');gr.addColorStop(.8,'#ffe6cf');gr.addColorStop(1,'#ffc9e2');g.fillStyle=gr;g.fillRect(0,0,W,B);
+  g.save();g.globalCompositeOperation='lighter';for(let i=0;i<7;i++){const a=-1.2+i*.4;g.fillStyle='rgba(255,250,220,.06)';g.beginPath();g.moveTo(W/2,40);g.lineTo(W/2+Math.cos(a+1.57)*900,40+Math.sin(a+1.57)*900);g.lineTo(W/2+Math.cos(a+1.67)*900,40+Math.sin(a+1.67)*900);g.fill()}g.restore();
+  const sun=g.createRadialGradient(W/2,40,0,W/2,40,150);sun.addColorStop(0,'rgba(255,253,230,1)');sun.addColorStop(.25,'rgba(255,240,180,.7)');sun.addColorStop(1,'rgba(255,240,180,0)');g.fillStyle=sun;g.fillRect(0,0,W,200);
+  const cloud=(x,y,r,a)=>{g.globalAlpha=a;g.fillStyle='#fff';for(let k=0;k<6;k++){g.beginPath();g.arc(x+(k-2.5)*r*.55,y+Math.sin(k*1.7)*r*.18,r*(.55+(k%3)*.15),0,7);g.fill()}g.globalAlpha=1};
+  const r=rng(31);for(let i=0;i<7;i++)cloud(r()*W,120+r()*(ET-260),26+r()*22,.55);
+  /* the tower: 9 shrinking drums, a ramp spiralling around them, arches, a glowing crown */
+  const cx=W/2,n=9,top=120,base=B-20,hh=(base-top)/n;
+  for(let i=0;i<n;i++){const y1=base-i*hh,y0=y1-hh,w=Math.max(30,(W*.62)*(1-i/(n+1.6))),x0=cx-w/2,ry=w*.09;
+    const sg=g.createLinearGradient(x0,0,x0+w,0);sg.addColorStop(0,'#fff4dc');sg.addColorStop(.35,'#f1dcb4');sg.addColorStop(.8,'#cfae82');sg.addColorStop(1,'#a8875f');
+    g.fillStyle=sg;g.beginPath();g.moveTo(x0,y0);g.lineTo(x0,y1);g.ellipse(cx,y1,w/2,ry,0,Math.PI,0,true);g.lineTo(x0+w,y0);g.closePath();g.fill();
+    g.fillStyle='#fff8e8';g.beginPath();g.ellipse(cx,y0,w/2,ry,0,0,7);g.fill();g.strokeStyle='rgba(150,110,70,.35)';g.lineWidth=1;g.stroke();
+    /* arches */
+    const na=Math.max(3,Math.round(w/22));for(let k=0;k<na;k++){const u=(k+.5)/na,ax=x0+u*w,sh=Math.sin(u*Math.PI);if(sh<.25)continue;const aw=7*sh,ah=hh*.34;g.fillStyle=`rgba(110,70,40,${.25+.35*(u)})`;g.beginPath();g.moveTo(ax-aw/2,y1-hh*.18);g.lineTo(ax-aw/2,y1-hh*.18-ah+aw/2);g.arc(ax,y1-hh*.18-ah+aw/2,aw/2,Math.PI,0);g.lineTo(ax+aw/2,y1-hh*.18);g.fill()}
+    /* spiral ramp: a light band climbing from left-bottom to right-top on each drum */
+    g.strokeStyle='rgba(255,252,240,.95)';g.lineWidth=5;g.beginPath();g.moveTo(x0+2,y1-4);g.bezierCurveTo(x0+w*.35,y1-hh*.2+ry,x0+w*.65,y0+hh*.25+ry,x0+w-2,y0+6);g.stroke();
+    g.strokeStyle='rgba(160,120,80,.5)';g.lineWidth=1.2;g.beginPath();g.moveTo(x0+2,y1-1);g.bezierCurveTo(x0+w*.35,y1-hh*.2+ry+3,x0+w*.65,y0+hh*.25+ry+3,x0+w-2,y0+9);g.stroke();
+    if(i===3||i===6)cloud(cx+(i===3?-1:1)*w*.45,y1-hh*.3,30,.7)}
+  /* crown: little temple and a light beam */
+  const ty=top;g.fillStyle='#fff3d6';g.fillRect(cx-16,ty-26,32,26);g.fillStyle='#e8c98a';g.beginPath();g.moveTo(cx-20,ty-26);g.lineTo(cx,ty-44);g.lineTo(cx+20,ty-26);g.fill();
+  const bm=g.createLinearGradient(0,0,0,ty-40);bm.addColorStop(0,'rgba(255,250,210,0)');bm.addColorStop(1,'rgba(255,250,210,.55)');g.fillStyle=bm;g.beginPath();g.moveTo(cx-4,ty-40);g.lineTo(cx-30,0);g.lineTo(cx+30,0);g.lineTo(cx+4,ty-40);g.fill();
+  const hal=g.createRadialGradient(cx,ty-30,0,cx,ty-30,60);hal.addColorStop(0,'rgba(255,240,170,.9)');hal.addColorStop(1,'rgba(255,240,170,0)');g.fillStyle=hal;g.beginPath();g.arc(cx,ty-30,60,0,7);g.fill();
+  /* the cloud bank where the dark city ends and the bright sky begins */
+  for(let k=0;k<16;k++)cloud(k*W/15-10,B+4+Math.sin(k*2.1)*6,30+(k%3)*8,.95);
+  const fd=g.createLinearGradient(0,B+10,0,B+90);fd.addColorStop(0,'rgba(255,255,255,.5)');fd.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=fd;g.fillRect(0,B+10,W,80)}
+function drawBirds(g,W,t){if(unW()<10)return;g.strokeStyle='#3a3a52';g.lineCap='round';
+  for(let i=0;i<9;i++){const a=t*(.25+i%3*.07)+i*.7,rx=W*(.3+(i%4)*.06),y=180+i*58+Math.sin(a)*22,x=W/2+Math.cos(a)*rx,s=4+(i%3)*1.4,f=Math.sin(t*9+i)*s*.6;
+    g.lineWidth=1.6;g.beginPath();g.moveTo(x-s,y-f);g.quadraticCurveTo(x-s*.4,y-s*.2,x,y);g.quadraticCurveTo(x+s*.4,y-s*.2,x+s,y-f);g.stroke()}
+  for(let j=0;j<4;j++){const cx=((j*173+t*(8+j*3))%(W+220))-110,cy=150+j*150;g.globalAlpha=.5;g.fillStyle='#fff';for(let k=0;k<5;k++){g.beginPath();g.arc(cx+(k-2)*18,cy+Math.sin(k*1.9)*5,20+(k%2)*8,0,7);g.fill()}g.globalAlpha=1}}
 function drawCity(cv,W){const H=CTOP+SLOT*10+60,dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
   const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
   let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#04040f');gr.addColorStop(.3,'#0b1030');gr.addColorStop(.75,'#0e1d44');gr.addColorStop(1,'#16325c');g.fillStyle=gr;g.fillRect(0,0,W,H);
-  const r=rng(77);for(let i=0;i<160;i++){g.globalAlpha=.2+r()*.6;g.fillStyle='#cfe6ff';g.fillRect(r()*W,r()*(CTOP+40),1.2,1.2)}g.globalAlpha=1;
-  g.fillStyle='rgba(255,240,220,.92)';g.beginPath();g.arc(W*.2,120,22,0,7);g.fill();g.fillStyle='#04040f';g.beginPath();g.arc(W*.2-9,115,20,0,7);g.fill();
+  const r=rng(77);for(let i=0;i<160;i++){g.globalAlpha=.2+r()*.6;g.fillStyle='#cfe6ff';g.fillRect(r()*W,ET+r()*(CTOP-ET+40),1.2,1.2)}g.globalAlpha=1;
+  g.fillStyle='rgba(255,240,220,.92)';g.beginPath();g.arc(W*.2,ET+120,22,0,7);g.fill();g.fillStyle='#04040f';g.beginPath();g.arc(W*.2-9,ET+115,20,0,7);g.fill();drawHeaven(g,W);
   drawRanges(g,W,H);drawPlateaus(g,W);
   const cur=Math.min(9,Math.floor((Math.min(realUn(),LEVELS.length)-1)/10));
   // road with sidewalks, dashed line and old lamps; bridges on every other link
@@ -2497,7 +2527,7 @@ function cityLive(cv,W){cancelAnimationFrame(cityRAF);const H=CTOP+SLOT*10+60,dp
     for(const v of veh){g.globalAlpha=isUn((v.seg+1)*10)?1:.55;v.t+=v.sp/60*v.dir;if(v.t>1){v.t=0;v.seg=(v.seg+1)%9}if(v.t<0){v.t=1;v.seg=(v.seg+8)%9}
       const [x,y]=roadPt(v.seg,v.t,W),[x2,y2]=roadPt(v.seg,Math.min(1,v.t+.01),W),a0=Math.atan2(y2-y,x2-x);let ang=a0;if(v.dir<0)ang+=Math.PI;const off=v.dir*4.5,nx=-Math.sin(a0)*off,ny=Math.cos(a0)*off; // each direction keeps its own lane (user 2026-12-18)
       v.moto?moto(g,x+nx,y+ny,ang):car(g,x+nx,y+ny,ang,v.c,true)}g.globalAlpha=1;
-    const px=((t*18)%(W+160))-80,py=70+Math.sin(t*.4)*6;plane(g,px,py,t);
+    const px=((t*18)%(W+160))-80,py=ET+70+Math.sin(t*.4)*6;drawBirds(g,W,t);plane(g,px,py,t);
     for(const [wi,ph] of [[5,0],[8,2.1]]){const c=cityPos(wi,W),hx=c.x+Math.sin(t*.35+ph)*W*.22,hy=c.y-230+Math.sin(t*.9+ph)*8,sx=hx+Math.sin(t*.8+ph)*70,sy=c.y-40+Math.cos(t*.6+ph)*30;heli(g,hx,hy,sx,sy,t,isUn(wi*10))}
     drawFog(g,W,H,t);
     cityRAF=requestAnimationFrame(loop)};cityRAF=requestAnimationFrame(loop)}
@@ -2506,7 +2536,7 @@ function grid(){if(REVEAL&&REVEAL.done)REVEAL=null;
   // the world map: one city canvas plus a label button over each building
   const W=Math.max(280,Math.min(460,($('wTabs').getBoundingClientRect().width||$('menu').getBoundingClientRect().width-40||340)));
   $('wTabs').innerHTML=`<div id="city" style="height:${CTOP+SLOT*10+60}px"><canvas id="cityCv"></canvas><canvas id="cityLv"></canvas>`+WORLDS.map((w,i)=>{const lock=!isUn(i*10),t=tot(i),p=cityPos(i,W);
-    const hid=lock||(REVEAL&&!REVEAL.done&&REVEAL.w===i);return `<button class="cbtn${lock?' lock':''}${hid?' hid':''}" data-w="${i}" ${lock?'disabled':''} style="--pc:${w.aur[0]};left:${p.x}px;top:${p.y}px" aria-label="World ${i+1}, ${w.name}${lock?', locked':''}"><span class="cl"><small>${i+1} · ${CHAP[i][0]}</small><b>${w.name}</b><em>${lock?'Locked':`★ ${t}/30`}</em></span></button>`}).join('')+`<button class="ebtn${save.stars[99]||DBG.on?'':' lock'}" id="endBtn" style="left:50%;top:${CTOP-110}px" ${save.stars[99]||DBG.on?'':'disabled'}><b>∞ Endless</b><em>${save.stars[99]||DBG.on?'Random levels forever':'🔒 Finish level 100'}</em></button></div>`;
+    const hid=lock||(REVEAL&&!REVEAL.done&&REVEAL.w===i);return `<button class="cbtn${lock?' lock':''}${hid?' hid':''}" data-w="${i}" ${lock?'disabled':''} style="--pc:${w.aur[0]};left:${p.x}px;top:${p.y}px" aria-label="World ${i+1}, ${w.name}${lock?', locked':''}"><span class="cl"><small>${i+1} · ${CHAP[i][0]}</small><b>${w.name}</b><em>${lock?'Locked':`★ ${t}/30`}</em></span></button>`}).join('')+`<button class="ebtn${save.stars[99]||DBG.on?'':' lock'}" id="endBtn" style="left:50%;top:175px" ${save.stars[99]||DBG.on?'':'disabled'}><b>∞ Endless</b><em>${save.stars[99]||DBG.on?'Random levels forever':'🔒 Finish level 100'}</em></button></div>`;
   drawCity($('cityCv'),W);cityLive($('cityLv'),W);{const eb=$('endBtn');if(eb)eb.onclick=endlessOpen}
   requestAnimationFrame(()=>{const sc=$('wTabs').closest('.card')||$('menu'),cur=Math.min(9,Math.floor((Math.min(realUn(),LEVELS.length)-1)/10)),el=$('wTabs').querySelector(`[data-w="${cur}"]`);if(el)el.scrollIntoView({block:'center'})});
   if(menuWorld!=null)worldUI(menuWorld)}
