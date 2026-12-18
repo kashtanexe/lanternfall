@@ -330,11 +330,12 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 .cw-def{margin:0;font-size:14px;line-height:1.35;text-wrap:pretty}.cw-use{margin:0;font-size:12px;line-height:1.35;opacity:.8}.cw-val{margin:0;font-size:12px;opacity:.85}.cw-val b,.cw-use b{color:var(--fc)}
 p,.chap,.ty,#preStory{text-wrap:pretty}
 #heroName{display:block;width:100%;max-width:260px;margin:12px auto 0;padding:12px 14px;border-radius:12px;border:1px solid rgba(54,224,255,.5);background:rgba(4,12,30,.6);color:#fff;font:600 17px Outfit,sans-serif;text-align:center}#heroName::placeholder{color:#7f9ab8}.heroPick{display:flex;gap:12px;justify-content:center;margin-top:16px}.heroPick button{flex:1;max-width:140px;padding:14px 8px;border-radius:16px;border:1px solid rgba(54,224,255,.45);background:rgba(54,224,255,.08);color:#e8f6ff;font:700 16px Outfit,sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px}.heroPick span{font-size:46px;line-height:1}.heroAv{display:block;font-style:normal;font-size:40px;line-height:1;margin-bottom:6px}
-#resCard .rv{opacity:0;transform:translateY(14px)}#resCard .rv.in{opacity:1;transform:none;transition:opacity .35s ease,transform .35s cubic-bezier(.2,.9,.3,1.2)}
+#resCard .rv{opacity:0;transform:translateY(14px)}#resCard .rv.in{opacity:1;transform:none;transition:opacity .35s ease,transform .35s cubic-bezier(.2,.9,.3,1.2)}#resCard.fast .rv.in{transition-duration:.09s}
 #cardPop{position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 50% 40%,rgba(10,22,54,.97),rgba(2,6,16,.99))}
 #cardPop.on{display:flex;animation:expIn .4s cubic-bezier(.2,.9,.3,1.2)}#cardPop .cpIn{width:100%;max-width:360px;text-align:center}#cardPop small{display:block;font:700 13px/1 'Chakra Petch',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--fc);margin-bottom:16px}
 #cardPop .cpArt{display:flex;justify-content:center;margin:0 0 102px}#cardPop .cwin{background:#0e1a36}#cardPop .cw-tag{display:none}#cardPop .cpArt .tcard{transform:scale(1.6);transform-origin:50% 0;animation:cpFlip .7s ease}@keyframes cpFlip{from{transform:scale(1.6) rotateY(90deg)}to{transform:scale(1.6) rotateY(0)}}
 #cardPop .cwin>.tcard{display:none}#cardPop .cwin{text-align:left}#cardPop i{display:block;margin-top:14px;font-style:normal;font-size:13px;opacity:.7;animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}
+#preEasy{display:block;margin:6px auto 0;font-size:12.5px;padding:7px 12px;border-radius:99px;opacity:.85}#preEasy.on{background:rgba(159,232,255,.18);border-color:#9fe8ff;color:#dff6ff}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -393,7 +394,7 @@ p,.chap,.ty,#preStory{text-wrap:pretty}
   <button class="fab" id="helpBtn" aria-label="Threat guide">?</button><button class="fab" id="shopBtn" aria-label="Shop">+</button>
   <div class="ov" id="res"><div class="card" id="resCard"></div></div>
   <div class="ov" id="pre"><div class="card" id="preCard"><canvas id="preMap"></canvas><small id="preW"></small><h2 id="preT"></h2><p id="preStory"></p><div class="preStats" id="preStats"></div><div id="preObj"></div><div id="preSpec"></div>
-    <div class="row" id="preModes"><button class="sm" data-m="0">Normal</button><button class="sm" data-m="1">Pro</button><button class="sm" data-m="2">Elite</button></div><p id="preMI"></p>
+    <div class="row" id="preModes"><button class="sm" data-m="0">Normal</button><button class="sm" data-m="1">Pro</button><button class="sm" data-m="2">Elite</button></div><p id="preMI"></p><button class="sm" id="preEasy" style="display:none"></button>
     <button class="big" id="preGo">Play</button><button class="sm" id="preX">Back</button></div></div>
   <div id="sab"></div><div id="coachDim"></div><div id="coach"></div><div id="soc"></div>
 </div>
@@ -741,7 +742,7 @@ function mSmp(b,t,{v=.05,rate=1,pan=0}={}){const s=AC.createBufferSource(),g=AC.
 function mWire(f,t,{v=.05,pan=0}={}){const w=SB.wire[Math.max(0,Math.min(3,Math.round(Math.log2(f/110))))],s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain(),e=AC.createGain();
   s.buffer=w.b;s.playbackRate.value=f/w.f;fl.type='lowpass';fl.frequency.value=2400;g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+.5);g.gain.exponentialRampToValueAtTime(.0001,t+1.2);e.gain.value=.55;
   s.connect(fl);fl.connect(g);mv(g,t,pan).connect(e);e.connect(MUS.ec);s.start(t);s.stop(t+1.25)}
-function musTense(){if(typeof state==='undefined'||!(state==='aim'||state==='fly')||won||duel||app.classList.contains('menuopen'))return 0;return pearls<=1?3:pearls===2?2:pearls===3?1:0}
+function musTense(){if(typeof state==='undefined'||!(state==='aim'||state==='fly')||won||duel||app.classList.contains('menuopen'))return 0;const m=pegs.filter(p=>p.t==='o'&&!p.lit).length;return m<1?0:m===1?3:m===2?2:m===3?1:0} // by MALWARE left, not packets (user 2026-12-18)
 // last-packet theme: A phrygian (A / Bb), driving eighth-note bass, four on the floor, 16th hats, a short nervous wire ostinato and a thin high pedal
 const DCH=[[220,261.63,329.63],[233.08,293.66,349.23]],DRT=[55,58.27],DOST=[440,523.25,466.16,440,659.25,622.25,523.25,466.16];
 function dangerStep(t,step,e){const s=step%16,bar=Math.floor(step/16),c=bar%2;
@@ -1504,7 +1505,9 @@ function draw(){
   X.globalAlpha=1;X.globalCompositeOperation='source-over';
 
   // aim guide: dots that flow along the predicted path
-  if((state==='aim'||burstT>0&&state==='fly')&&!paused){const{pts,marks}=preview();PVM=marks;PVP=pts;const n=pts.length/2,gap=3.2,off=(AT*5.5)%gap,col=sight?'#b8ffd0':'#ffffff';
+  if((state==='aim'||burstT>0&&state==='fly')&&!paused){const{pts,marks,tail}=preview();PVM=marks;PVP=pts;
+    if(tail&&tail.length>=4){X.setLineDash([3,3]);X.lineWidth=1.6;X.strokeStyle='#9fe8ff';X.globalAlpha=.75;X.beginPath();X.moveTo(tail[0],tail[1]);for(let i=2;i<tail.length;i+=2)X.lineTo(tail[i],tail[i+1]);X.stroke();X.setLineDash([]);const n2=tail.length,ax=tail[n2-2],ay=tail[n2-1],dx=ax-tail[n2-4],dy=ay-tail[n2-3],a=Math.atan2(dy,dx);X.fillStyle='#9fe8ff';X.beginPath();X.moveTo(ax+Math.cos(a)*5,ay+Math.sin(a)*5);X.lineTo(ax+Math.cos(a+2.4)*5,ay+Math.sin(a+2.4)*5);X.lineTo(ax+Math.cos(a-2.4)*5,ay+Math.sin(a-2.4)*5);X.fill();X.globalAlpha=1} // easy: where it goes after the first bounce
+    const n=pts.length/2,gap=3.2,off=(AT*5.5)%gap,col=sight?'#b8ffd0':'#ffffff';
     X.fillStyle=col;
     for(let f=off;f<n-1;f+=gap){const i=Math.floor(f),t=f-i,x=pts[i*2]+(pts[i*2+2]-pts[i*2])*t,y=pts[i*2+1]+(pts[i*2+3]-pts[i*2+1])*t,u=f/n;
       X.globalAlpha=(dragging?1:.82)*(1-u*(sight?.55:.72));X.beginPath();X.arc(x,y,2.5-u*1.1,0,7);X.fill()}
@@ -1673,21 +1676,25 @@ function collide(b,list,rad,cb){
 function launch(a){return{x:LX+Math.sin(a)*26,y:LY+Math.cos(a)*26,vx:Math.sin(a)*SPD,vy:Math.cos(a)*SPD}}
 function newOrb(b){return Object.assign({trail:[],hit:0,wet:0,stuckT:0,stuckN:0,sp:{x:b.x,y:b.y},done:false,age:0},b)}
 // aim guide: simulates the lanterns' own motion, and counts each lantern once while the pearl rolls on it
+// Easy aim (user 2026-12-18): a short bounce hint after the first contact. Always on in world 1 (training); from world 2 it is optional in Normal and costs 25% of the pay
+function easyOn(){return!duel&&MODE===0&&LV&&(LV.w===0||!!save.easy)}
 function preview(){
   const b=launch(aim),pts=[b.x,b.y],marks=[],h=HS,ps=[];
   for(const p of pegs)if(!p.gone)ps.push({x:p.x,y:p.y,vx:0,vy:0,m:p.m,r:p.r});
   const lng=sight||DBG.aim;let left=lng?3+BOOST:1,last=null,t=T,dist=0;const steps=lng?1600+BOOST*400:1500;
   // without the long-aim power (user rule): Normal = full line to the first node or wall, ghost ball shown there (on a wall the bounce is left to guess);
   // Pro = same full line, no ghost ball; Elite = short line, no ghost ball
-  const pro=!lng&&MODE>0,maxD=lng||MODE<2?1e9:150;
+  const pro=!lng&&MODE>0,maxD=lng||MODE<2?1e9:150,easy=!lng&&easyOn(),tail=[];let tailing=0,tailD=0;
   for(let i=0;i<steps;i++){t+=h;for(const q of ps)if(q.m){const n=mpos(q.m,t);q.vx=(n.x-q.x)/h;q.vy=(n.y-q.y)/h;q.x=n.x;q.y=n.y}
     const x0=b.x,y0=b.y;integrate(b,h);dist+=Math.hypot(b.x-x0,b.y-y0);
+    if(tailing){tail.push(b.x,b.y);let h2=null;collide(b,ps,PR,q=>{h2=h2||q;return false});if(dist-tailD>46||(h2&&h2!==last)||b.y>WATER)break;continue}
+    if(easy&&!lng&&(b.x<=BR+.01||b.x>=W-BR-.01)){pts.push(b.x,b.y);marks.push(b.x,b.y);tailing=1;tailD=dist;tail.push(b.x,b.y);continue}
     if(!lng&&(dist>maxD||b.x<=BR+.01||b.x>=W-BR-.01)){pts.push(b.x,b.y);if(!pro&&dist<=maxD)marks.push(b.x,b.y);break}if(i%4===3)pts.push(b.x,b.y);let hit=null;collide(b,ps,PR,q=>{hit=hit||q;return false});
-    if(hit){if(hit!==last){if(!pro)marks.push(b.x,b.y);last=hit;if(--left<=0)break}}
+    if(hit){if(hit!==last){if(!pro)marks.push(b.x,b.y);last=hit;if(--left<=0){if(easy){tailing=1;tailD=dist;tail.push(b.x,b.y);continue}break}}}
     else if(last&&Math.hypot(b.x-last.x,b.y-last.y)>(last.r||PR)+BR+4)last=null;
     if(floor&&b.y>FLOORY-BR&&b.vy>0){marks.push(b.x,FLOORY-BR);break}
     if(b.y>WATER)break}
-  return{pts,marks};
+  return{pts,marks,tail};
 }
 // predicts the next half second of flight (bouncing off other nodes) and tells whether the packet comes within R of the target
 function willPass(o,tgt,R,N=240){const b={x:o.x,y:o.y,vx:o.vx,vy:o.vy},others=pegs.filter(p=>p!==tgt&&!p.gone);
@@ -1842,7 +1849,7 @@ function finishShot(){
   if(duel){duelAfterShot();return}
   if(won){
     const all=pegs.every(p=>p.gone||p.lit||p.t==='x');if(all){score+=50000;banner('Full scan! +'+money(50000),'#fff0a0');sfx.combo()}
-    state='won';fwT=0;setTimeout(showWin,1300);hud();return}
+    state='won';fwT=0;setTimeout(()=>packetBonus(showWin),1300);hud();return}
   let bonus=0,txt='';
   if(hits>=60){bonus=15000;txt='Total lockdown!'}else if(hits>=40){bonus=7000;txt='Zero trust!'}else if(hits>=28){bonus=3000;txt='Firewall storm!'}else if(hits>=18){bonus=1500;txt='Great shot!'}else if(hits>=10){bonus=500;txt='Nice chain!'}
   if(bonus){addShot(bonus);banner(`${txt} +${money(bonus)}`,'#9fe8ff');sfx.combo()}
@@ -1999,7 +2006,7 @@ function update(dt){
       if(tgt&&!(tgt.hp>1))for(const o of orbs){const R=(tgt.r||PR)+BR+2*PR;if(willPass(o,tgt,R,960)){f=true;break}}
       if(f){pre=true;preHold=.35}else if((preHold-=.08)<=0)pre=false}}
   else if(!slow)pre=false;
-  let slowT=.12;if(slow){const t2=pegs.find(p=>p.t==='o'&&!p.lit),o2=slowOrb||orbs[0];if(t2&&o2){const d=Math.hypot(t2.x-o2.x,t2.y-o2.y);slowT=.08+.045*Math.min(1,d/90)}} // 50% slower, and slower still as it closes in (user 2026-12-18)
+  let slowT=.12;if(slow){const t2=pegs.find(p=>p.t==='o'&&!p.lit),o2=slowOrb||orbs[0];if(t2&&o2){const d=Math.hypot(t2.x-o2.x,t2.y-o2.y);slowT=.104+.021*Math.min(1,d/90)}} // end step 30% faster than before (user 2026-12-18 20:35); 50% slower, and slower still as it closes in (user 2026-12-18)
   ts+=((slow?slowT:pre?.45:1)-ts)*Math.min(1,dt*(slow?10:4));zoom+=((slow?1.9:pre?1.15:1)-zoom)*Math.min(1,dt*5);
   const fo=slowOrb&&orbs.includes(slowOrb)?slowOrb:orbs[0];
   if(slow&&fo){const tgt=pegs.find(p=>p.t==='o'&&!p.lit)||fo;camX+=((fo.x+tgt.x)/2-camX)*Math.min(1,dt*6);camY+=((fo.y+tgt.y)/2-camY)*Math.min(1,dt*6)}
@@ -2368,7 +2375,7 @@ function openMenu(){modePick=null;modeUI();const live=state==='aim'||state==='fl
   $('resumeRow').style.display=live?'flex':'none';$('exploreBtn').style.display=live?'block':'none';$('playBtn').style.display=live?'none':'block';$('duelBtn').parentNode.style.display=live?'none':'flex';$('cardRec').textContent=Object.keys(save.cards||{}).length+'/'+CARDS.length;
   const dr=save.duels||{w:0,l:0};$('duelRec').textContent=dr.w+dr.l?`${dr.w}W ${dr.l}L`:'';
   $('tag').textContent=live?`Paused on ${LEVELS[L].name}`:'Neutralize every red threat before it breaches your network.';show('menu');mview(menuWorld!=null?'vWorld':'vHome');if(menuWorld!=null)worldUI(menuWorld)}
-function countUp(el,to){const t0=performance.now(),d=900;(function f(n){const u=Math.min(1,(n-t0)/d);el.textContent=money(to*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f)})(t0)}
+function countUp(el,to,sp){let last=performance.now(),u=0;const d=900;(function f(n){u=Math.min(1,u+(n-last)/d*(typeof sp==='function'?sp():1));last=n;el.textContent=money(to*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f)})(t0)}
 // collectible card on the win screen (user 2026-12-18): a real portrait card + readable text with rarity, value and use
 const FICO={aim:'🎯',split:'⚖️',floor:'🧱',fireworks:'🛡️',vacuum:'🍯'},RVAL={c:500,r:1500,l:5000};
 function cardArt(c){const n=c.n.replace(/&/g,'&amp;');return `<div class="tcard r-${c.r}" style="--fc:${FAM[c.f][1]}"><div class="tc-top"><span>${FAM[c.f][0]}</span></div><div class="tc-art">${FICO[c.f]||'🛰️'}</div><div class="tc-name">${n}</div><div class="tc-gems">${'◆'.repeat(c.r==='l'?3:c.r==='r'?2:1)}</div></div>`}
@@ -2380,14 +2387,23 @@ function cardWin(c,dup){const fam=FAM[c.f][0],v=money(RVAL[c.r]/100,1);
     <div class="cw-meta"><span class="rb r-${c.r}">${RAR[c.r]}</span><span>${fam}</span></div>
     <p class="cw-def">${c.t}</p></div>
     <div class="cw-foot"><div><small>Use</small>Put it in your hand to boost <b>${fam}</b>. 3 of them = <b>Mk II</b>.</div><div class="cw-v"><small>${dup?'Sold':'Value'}</small><b>${v}</b></div></div></div>`}
+// unspent packets pay out one by one with a boom each (user 2026-12-18 20:38)
+function packetBonus(done){const n=pearls;if(n<=0||duel){done();return}
+  pops.push({x:W/2,y:300,t:'PACKET BONUS',l:1.6,big:1,c:'#ffd76a',s:40});let i=0;
+  const tick=()=>{if(state!=='won'){return}i++;const last=i===n;$('pearls').textContent=n-i;
+    pops.push({x:LX+(i%2?1:-1)*(30+Math.random()*50),y:LY+70+(i%3)*16,t:'+'+money(1000),l:1.3,c:'#ffd76a',s:last?24:18});
+    if(on()){const v=last?.95:.6;osc(110,.45,{v,slide:.35,rv:.3,att:.002});osc(58,.6,{v:v*.8,slide:.6,rv:.25,att:.003});hiss(.18,{v:.35*v,type:'lowpass',f0:500,q:.6,att:.001,rv:.25})}
+    shake=Math.max(shake,last?8:4);buzz(last?40:20);
+    if(i<n)setTimeout(tick,Math.max(140,300-i*12));else setTimeout(done,900)};
+  setTimeout(tick,500)}
 function showWin(){
-  const pre=score,bonus=pearls*1000;score+=bonus;const st=pearls>=4?3:pearls>=1?2:1;
+  const easyPen=LV&&LV.w>0&&easyOn(),pre=score,bonus=pearls*1000;score+=bonus;if(easyPen)score=Math.round(score*.75);const st=pearls>=4?3:pearls>=1?2:1;
   save.cards=save.cards||{};const nc=drawCard(L%10===9),dup=!!save.cards[nc.id];save.cards[nc.id]=(save.cards[nc.id]||0)+1;save.bank=(save.bank||0)+score*MK+(dup?RVAL[nc.r]/100:0);
   if(MODE===0){save.nd=save.nd||{};save.nd[L]=1}if(MODE===1){save.pd=save.pd||{};save.pd[L]=1}const prevBest=save.best[L]||0;save.best[L]=Math.max(prevBest,score);save.stars[L]=Math.max(save.stars[L]||0,st);save.un=realUn();store();hud();
   const next=L+1<LEVELS.length,newWorld=next&&(L+1)%10===0;
   $('resCard').innerHTML=`<h2>Threat contained</h2><p>${LEVELS[L].name} · Level ${L+1}</p><div class="stars">${stars(st)}</div>
     ${score>prevBest?'<div class="badge">New best pay</div>':''}<div class="stat" id="statNum">$0</div>
-    ${L%10===9&&OUTRO[Math.floor(L/10)]?`<p class="outro">${nm(OUTRO[Math.floor(L/10)])}</p>`:''}<div class="lines"><div><span>Threats neutralized</span><b>${money(pre)}</b></div><div><span>Unspent: ${pearls} packet${pearls===1?'':'s'}</span><b>+${money(bonus)}</b></div></div>
+    ${L%10===9&&OUTRO[Math.floor(L/10)]?`<p class="outro">${nm(OUTRO[Math.floor(L/10)])}</p>`:''}<div class="lines"><div><span>Threats neutralized</span><b>${money(pre)}</b></div><div><span>Unspent: ${pearls} packet${pearls===1?'':'s'}</span><b>+${money(bonus)}</b></div>${easyPen?`<div><span>Bounce hint used</span><b style="color:#ff8a8a">−25%</b></div>`:''}</div>
     ${SOCQ.length?`<div class="slog"><b>Incident log · ${SOCQ.length} event${SOCQ.length>1?'s':''}</b><div class="slv"><div class="sli" style="--n:${SOCQ.length}">${[...SOCQ,...SOCQ].map(q=>`<div>${q.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('')}</div></div></div>`:''}
     ${newWorld?`<p class="unlock" style="--pc:${WORLDS[(L+1)/10].aur[0]}">New attack unlocked: <b>${WORLDS[(L+1)/10].name}</b></p>`:''}
     ${next?'<button class="big" id="nextBtn">Next incident</button>':'<p>All 100 incidents contained. Your network is safe!</p>'}
@@ -2395,12 +2411,13 @@ function showWin(){
   show('res');buzz(30);
   // reveal the results one block at a time, scrolling along; the card gets its own screen before the buttons (user 2026-12-18)
   const card=$('resCard'),kids=[...card.children],btnAt=kids.findIndex(k=>k.id==='nextBtn'||k.classList.contains('row')||(k.tagName==='P'&&!k.className&&k.textContent.startsWith('All 100')));
-  kids.forEach(k=>k.classList.add('rv'));let k=0,cardShown=false;
+  kids.forEach(k=>k.classList.add('rv'));let k=0,cardShown=false,fast=1;card.classList.remove('fast');
+  $('res').onpointerdown=e=>{if(e.target.closest('button'))return;if(fast===1){fast=4;card.classList.add('fast')}}; // tap = speed-run the reveal x4 (user 2026-12-18)
   const step=()=>{if(!card.isConnected||!$('res').classList.contains('on'))return;
     if(k===btnAt&&!cardShown){cardShown=true;cardPop(nc,dup,()=>setTimeout(step,150));return}
     if(k>=kids.length)return;const el=kids[k++];el.classList.add('in');try{el.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(_){}
-    if(el.classList.contains('stars')){for(let i=0;i<st;i++)setTimeout(()=>sfx.star(i),120+i*180)}else if(el.id==='statNum')countUp(el,score,1);else sfx.ui&&k>1&&el.tagName!=='BUTTON'&&el.className!=='row'&&tick&&tick(.03,{rate:1.4});
-    setTimeout(step,el.classList.contains('stars')?650:el.id==='statNum'?900:el.classList.contains('slog')?900:420)};
+    if(el.classList.contains('stars')){for(let i=0;i<st;i++)setTimeout(()=>sfx.star(i),120+i*180)}else if(el.id==='statNum')countUp(el,score,()=>fast);else sfx.ui&&k>1&&el.tagName!=='BUTTON'&&el.className!=='row'&&tick&&tick(.03,{rate:1.4});
+    setTimeout(step,(el.classList.contains('stars')?650:el.id==='statNum'?900:el.classList.contains('slog')?900:420)/fast)};
   setTimeout(step,200);
   if(next)$('nextBtn').onclick=gate(()=>openPreview(L+1));$('againBtn').onclick=gate(()=>tryStart(L));$('lvBtn').onclick=gate(()=>{state='menu';openMenu()});
 }
@@ -2535,6 +2552,7 @@ function drawMini(lv){const c=$('preMap'),d=2,w=220,h=400;c.width=w*d;c.height=h
 function preUI(){const m=modeOk(preL,save.mode||0)?(save.mode||0):0,lv=getLevel(preL),th=WORLDS[lv.w],reds=lv.pegs.filter(p=>p.role==='o').length,noG=TUT_OFF('green',lv.w,lv.k),gr=noG?0:lv.pegs.filter(p=>p.role==='g').length+(m===1?1:0);
   document.querySelectorAll('#preModes button').forEach(b=>{const k=+b.dataset.m,ok=modeOk(preL,k);b.classList.toggle('on',k===m);b.disabled=!ok;b.innerHTML=(ok?'':'🔒 ')+MODES[k][0]});$('preMI').textContent=!modeOk(preL,1)?'Clear this level in Normal to unlock Pro.':(!modeOk(preL,2)&&m!==2?modeTxt(m,lv)+' · Clear it in Pro to unlock Elite.':modeTxt(m,lv));
   const tool=lv.w<5?th.label:th.label,par=parBudget(lv)*(m===2?1.5:m===1?1.2:1),best=save.best[preL]||0,st=save.stars[preL]||0;
+  {const eb=$('preEasy');eb.style.display=m===0?'':'none';if(lv.w===0){eb.disabled=true;eb.classList.add('on');eb.innerHTML='Bounce hint: on (training, no penalty)'}else{eb.disabled=false;eb.classList.toggle('on',!!save.easy);eb.innerHTML=save.easy?'Bounce hint: ON · −25% pay':'Bounce hint: off · tap to turn on (−25% pay)'}eb.onclick=()=>{if(lv.w===0)return;save.easy=!save.easy;store();sfx.ui();preUI()}}
   $('preObj').innerHTML=`Target <b>${money(par,lvK(preL))}</b>${best?` · Best ${money(best,lvK(preL))} <b>${'★'.repeat(st)}</b>`:''}`;
   $('preStats').innerHTML=`<span title="threats"><i class="dot r"></i>${reds}</span><span title="packets"><i class="dot b"></i>${lv.pearls+(m===1?3:0)}</span>`+(gr?`<span title="${tool}"><i class="dot g"></i>${gr}</span>`:'')+(lv.k>=6&&lv.k<9?'<span>↔ moving rows</span>':'')+(lv.k===9?'<span>👑 boss</span>':'');
   const sp=[],cnt=f=>lv.pegs.filter(f).length,a=cnt(p=>p.hp>1&&!p.boss),wo=cnt(p=>p.worm),cl=cnt(p=>p.cloak),fk=cnt(p=>p.role==='f');
@@ -2973,7 +2991,7 @@ const recTxt=()=>{const on=save.recOn!==false;$('recBtn').textContent='Replays '
 $('recBtn').onclick=()=>{save.recOn=save.recOn===false;store();recTxt();sfx.ui();if(!save.recOn&&REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui();
   if(save.cam){REC.asked=false;camEnsure()}else if(REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
-window.__game={song:i=>makeSong(i),prev:()=>preview(),setPearls:n=>{pearls=n},get tense(){return musTense()},setMode:m=>{MODE=m},getLevel,get rec(){return REC},openReplay,openPreview,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
+window.__game={bonusTest:()=>{for(const q of pegs)if(q.t==='o')q.lit=true;oLeft=0;orbs=[];won=true;finale=true;state='won';fwT=0;packetBonus(showWin)},get st(){return state},song:i=>makeSong(i),prev:()=>preview(),setPearls:n=>{pearls=n},get tense(){return musTense()},setMode:m=>{MODE=m},getLevel,get rec(){return REC},openReplay,openPreview,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
   get orbs(){return orbs},get energy(){return energy},get floor(){return floor},get level(){return LV},setSuck:(x,y)=>{suck=x==null?null:{x,y}},
   forceOne:()=>{pegs.filter(p=>p.t==='o'&&!p.lit).slice(1).forEach(p=>p.gone=true);oLeft=1;hud()},
   lightPower:()=>{power({t:WD.peg,x:W/2,y:320},orbs[0]);hud()},get armed(){return armed},get duel(){return duel},winNow:()=>{for(const p of pegs)if(p.t==='o'&&!p.lit)p.lit=true;oLeft=0;orbs=[];fx=[];won=true;finale=true;state='won';hud();showWin()},get BOOST(){return BOOST},get WD(){return WD},preview:()=>preview(),loseNow:()=>{pearls=0;orbs=[];fx=[];state='lost';hud();showLose()},get T(){return T},armorHit:p=>armorHit(p),get hms(){return hms}};
