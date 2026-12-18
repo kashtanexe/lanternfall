@@ -1430,7 +1430,7 @@ function startLevel(i,dl){MK=lvK(i);if(!save.bank2){save.bank=(save.bank||0)*.01
   const w=LV.w,k=LV.k;
   if(k===9){const c=pegs[LV.pegs.findIndex(p=>p.boss)];Object.assign(c,{boss:1,r:19,hp:3+Math.floor(w/3),val:2000,worm:0,cloak:0})}
   MODE=dl?0:(modeOk(i,save.mode||0)?(save.mode||0):0);
-  if(MODE===1){const q=pegs.filter(p=>p.t==='b'&&!p.m).sort((a,b)=>Math.hypot(a.x-220,a.y-560)-Math.hypot(b.x-220,b.y-560))[0];if(q)q.t=WD.peg}
+  if(MODE===1&&!TUT_OFF('green',LV.w,LV.k)){const q=pegs.filter(p=>p.t==='b'&&!p.m).sort((a,b)=>Math.hypot(a.x-220,a.y-560)-Math.hypot(b.x-220,b.y-560))[0];if(q)q.t=WD.peg}
   TOR=pegs.filter(p=>p.t==='o').length;
   oLeft=TOR;pearls=LV.pearls+(MODE===1?3:0);score=0;dispScore=0;sight=0;T=0;orbs=[];slow=false;slowHold=0;ts=1;zoom=1;finale=false;won=false;binsY=0;binHit=-1;order=[];parts=[];pops=[];rings=[];purple=null;aim=0;flash=0;
   armed=false;splitOn=false;floor=null;energy=0;suck=null;fx=[];hype=0;hitStop=0;lastMult=1;shards=[];hms=[];burstT=0;burstUsed=false;shotN=0;burstUI();
@@ -1508,12 +1508,13 @@ function newOrb(b){return Object.assign({trail:[],hit:0,wet:0,stuckT:0,stuckN:0,
 function preview(){
   const b=launch(aim),pts=[b.x,b.y],marks=[],h=HS,ps=[];
   for(const p of pegs)if(!p.gone)ps.push({x:p.x,y:p.y,vx:0,vy:0,m:p.m,r:p.r});
-  const lng=sight||DBG.aim;let left=lng?3+BOOST:1,last=null,t=T,dist=0;const steps=lng?1600+BOOST*400:960;
-  // without the long-aim power the guide is short: it stops at the first wall, after a set length, and in Pro aim it is shorter still and never shows the contact
-  const pro=!lng&&MODE>0,maxD=lng?1e9:pro?150:360;
+  const lng=sight||DBG.aim;let left=lng?3+BOOST:1,last=null,t=T,dist=0;const steps=lng?1600+BOOST*400:1500;
+  // without the long-aim power (user rule): Normal = full line to the first node or wall, ghost ball shown there (on a wall the bounce is left to guess);
+  // Pro = same full line, no ghost ball; Elite = short line, no ghost ball
+  const pro=!lng&&MODE>0,maxD=lng||MODE<2?1e9:150;
   for(let i=0;i<steps;i++){t+=h;for(const q of ps)if(q.m){const n=mpos(q.m,t);q.vx=(n.x-q.x)/h;q.vy=(n.y-q.y)/h;q.x=n.x;q.y=n.y}
     const x0=b.x,y0=b.y;integrate(b,h);dist+=Math.hypot(b.x-x0,b.y-y0);
-    if(!lng&&(dist>maxD||b.x<=BR+.01||b.x>=W-BR-.01)){pts.push(b.x,b.y);break}if(i%4===3)pts.push(b.x,b.y);let hit=null;collide(b,ps,PR,q=>{hit=hit||q;return false});
+    if(!lng&&(dist>maxD||b.x<=BR+.01||b.x>=W-BR-.01)){pts.push(b.x,b.y);if(!pro&&dist<=maxD)marks.push(b.x,b.y);break}if(i%4===3)pts.push(b.x,b.y);let hit=null;collide(b,ps,PR,q=>{hit=hit||q;return false});
     if(hit){if(hit!==last){if(!pro)marks.push(b.x,b.y);last=hit;if(--left<=0)break}}
     else if(last&&Math.hypot(b.x-last.x,b.y-last.y)>(last.r||PR)+BR+4)last=null;
     if(floor&&b.y>FLOORY-BR&&b.vy>0){marks.push(b.x,FLOORY-BR);break}
@@ -2053,8 +2054,8 @@ function drawMini(lv){const c=$('preMap'),d=2,w=220,h=400;c.width=w*d;c.height=h
   const col={o:'#ff3b4e',b:'#c8d6f0',g:'#3dffa0',f:'#3dffa0',x:'#465068'};
   for(const p of lv.pegs){let c2=col[p.role]||'#c8d6f0';if(p.role==='o'&&p.hp>1)c2='#ff8a1e';if(p.worm)c2='#ff4fd8';if(p.boss)c2='#ff1a3a';g.fillStyle=c2;g.beginPath();g.arc(p.m&&p.m.x0!==undefined?p.m.x0:p.x,p.m&&p.m.y0!==undefined?p.m.y0:p.y,p.boss?19:PR,0,7);g.fill()}
   g.fillStyle='#9ff3ff';g.beginPath();g.arc(LX,LY+12,12,0,7);g.fill()}
-function preUI(){const m=modeOk(preL,save.mode||0)?(save.mode||0):0,lv=getLevel(preL),th=WORLDS[lv.w],reds=lv.pegs.filter(p=>p.role==='o').length,gr=lv.pegs.filter(p=>p.role==='g').length+(m===1?1:0);
-  document.querySelectorAll('#preModes button').forEach(b=>{const k=+b.dataset.m,ok=modeOk(preL,k);b.classList.toggle('on',k===m);b.disabled=!ok;b.innerHTML=(ok?'':'🔒 ')+MODES[k][0]});$('preMI').textContent=!modeOk(preL,1)?'Clear this level in Normal to unlock Pro.':(!modeOk(preL,2)&&m!==2?MODES[m][1]+' · Clear it in Pro to unlock Elite.':MODES[m][1]);
+function preUI(){const m=modeOk(preL,save.mode||0)?(save.mode||0):0,lv=getLevel(preL),th=WORLDS[lv.w],reds=lv.pegs.filter(p=>p.role==='o').length,noG=TUT_OFF('green',lv.w,lv.k),gr=noG?0:lv.pegs.filter(p=>p.role==='g').length+(m===1?1:0);
+  document.querySelectorAll('#preModes button').forEach(b=>{const k=+b.dataset.m,ok=modeOk(preL,k);b.classList.toggle('on',k===m);b.disabled=!ok;b.innerHTML=(ok?'':'🔒 ')+MODES[k][0]});$('preMI').textContent=!modeOk(preL,1)?'Clear this level in Normal to unlock Pro.':(!modeOk(preL,2)&&m!==2?modeTxt(m,lv)+' · Clear it in Pro to unlock Elite.':modeTxt(m,lv));
   const tool=lv.w<5?th.label:th.label,par=parBudget(lv)*(m===2?1.5:m===1?1.2:1),best=save.best[preL]||0,st=save.stars[preL]||0;
   $('preObj').innerHTML=`Target <b>${money(par,lvK(preL))}</b>${best?` · Best ${money(best,lvK(preL))} <b>${'★'.repeat(st)}</b>`:''}`;
   $('preStats').innerHTML=`<span>🔴 ${reds} threats</span><span>🔵 ${lv.pearls+(m===1?3:0)} packets</span>`+(gr?`<span>🟢 ${gr} × ${tool}</span>`:'')+(lv.k>=6&&lv.k<9?'<span>↔ moving rows</span>':'')+(lv.k===9?'<span>👑 boss</span>':'');
@@ -2346,7 +2347,7 @@ function modeOk(i,m){if(!m||(typeof DBG!=='undefined'&&DBG.on))return true;retur
 const DBG={on:!!save.debug,inf:false,slow:1,aim:false,fps:false};
 const dbgAllowed=!(window.LANTERNFALL_ADS&&window.LANTERNFALL_ADS.allowDebug===false);
 {const st=document.createElement('style');st.textContent=`
-#dbgBtn{position:absolute;z-index:8;left:calc(var(--sl) + 0px);top:22%;height:30px;padding:0 9px 0 7px;border-radius:0 10px 10px 0;opacity:.8;font-weight:800;font-size:13px;letter-spacing:.06em;color:#1a1030;background:#9fffb0;box-shadow:0 4px 14px #0006;display:none}
+#dbgBtn{position:absolute;z-index:8;left:calc(var(--sl) + 10px);top:calc(var(--st) + 60px);height:26px;padding:0 8px;border-radius:9px;opacity:.8;font-weight:800;font-size:13px;letter-spacing:.06em;color:#1a1030;background:#9fffb0;box-shadow:0 4px 14px #0006;display:none}
 #dbgBtn.on{display:block}
 #dbg{position:absolute;z-index:9;left:8px;right:8px;bottom:calc(var(--sb) + 54px);max-height:72%;overflow:auto;padding:14px;border-radius:20px;background:rgba(16,10,40,.94);border:1px solid #9fffb055;display:none;flex-direction:column;gap:10px;font-size:14px}
 #dbg.on{display:flex}
@@ -2476,7 +2477,8 @@ $('repChip').addEventListener('pointerdown',e=>e.stopPropagation());
 $('repClose').onclick=closeReplay;$('repShare').onclick=()=>{sfx.ui();shareReplay()};
 $('repCam').onclick=()=>{REC.camOn=!REC.camOn;repCamTxt();sfx.ui()};
 // play mode: chosen in the menu, it only takes effect when a level starts; changing it mid-level restarts the level
-var MODES=[['Normal','Full aim line, standard budget.'],['Pro','Short aim line without contact. +3 packets, a 3rd green patch, +20% budget.'],['Elite','Short aim line without contact. No extras, +50% budget.']];
+var MODES=[['Normal','Full aim line with the contact ball (walls stop it). Standard budget.'],['Pro','Full aim line, no contact ball. +3 packets, a 3rd green patch, +20% budget.'],['Elite','Short aim line, no contact ball. No extras, +50% budget.']];
+var modeTxt=(k,lv)=>k===1&&lv&&TUT_OFF('green',lv.w,lv.k)?MODES[1][1].replace(', a 3rd green patch',''):MODES[k][1];
 var modePick=null;
 function modeUI(){if(!MODES)return;const m=save.mode||0;document.querySelectorAll('#modeRow button').forEach(b=>b.classList.toggle('on',+b.dataset.m===m));$('modeInfo').textContent=MODES[m][1];$('modeWarn').classList.toggle('on',modePick!==null)}
 $('modeRow').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=+b.dataset.m;sfx.ui();if(m===(save.mode||0)){modePick=null;modeUI();return}
@@ -2490,7 +2492,7 @@ const recTxt=()=>{const on=save.recOn!==false;$('recBtn').textContent='Replays '
 $('recBtn').onclick=()=>{save.recOn=save.recOn===false;store();recTxt();sfx.ui();if(!save.recOn&&REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui();
   if(save.cam){REC.asked=false;camEnsure()}else if(REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
-window.__game={getLevel,get rec(){return REC},openReplay,openPreview,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
+window.__game={prev:()=>preview(),setMode:m=>{MODE=m},getLevel,get rec(){return REC},openReplay,openPreview,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
   get orbs(){return orbs},get energy(){return energy},get floor(){return floor},get level(){return LV},setSuck:(x,y)=>{suck=x==null?null:{x,y}},
   forceOne:()=>{pegs.filter(p=>p.t==='o'&&!p.lit).slice(1).forEach(p=>p.gone=true);oLeft=1;hud()},
   lightPower:()=>{power({t:WD.peg,x:W/2,y:320},orbs[0]);hud()},get armed(){return armed},get duel(){return duel},winNow:()=>{for(const p of pegs)if(p.t==='o'&&!p.lit)p.lit=true;oLeft=0;orbs=[];fx=[];won=true;finale=true;state='won';hud();showWin()},get BOOST(){return BOOST},get WD(){return WD},preview:()=>preview(),loseNow:()=>{pearls=0;orbs=[];fx=[];state='lost';hud();showLose()},get T(){return T},armorHit:p=>armorHit(p),get hms(){return hms}};
