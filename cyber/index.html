@@ -330,6 +330,11 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 .cw-def{margin:0;font-size:14px;line-height:1.35;text-wrap:pretty}.cw-use{margin:0;font-size:12px;line-height:1.35;opacity:.8}.cw-val{margin:0;font-size:12px;opacity:.85}.cw-val b,.cw-use b{color:var(--fc)}
 p,.chap,.ty,#preStory{text-wrap:pretty}
 #heroName{display:block;width:100%;max-width:260px;margin:12px auto 0;padding:12px 14px;border-radius:12px;border:1px solid rgba(54,224,255,.5);background:rgba(4,12,30,.6);color:#fff;font:600 17px Outfit,sans-serif;text-align:center}#heroName::placeholder{color:#7f9ab8}.heroPick{display:flex;gap:12px;justify-content:center;margin-top:16px}.heroPick button{flex:1;max-width:140px;padding:14px 8px;border-radius:16px;border:1px solid rgba(54,224,255,.45);background:rgba(54,224,255,.08);color:#e8f6ff;font:700 16px Outfit,sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px}.heroPick span{font-size:46px;line-height:1}.heroAv{display:block;font-style:normal;font-size:40px;line-height:1;margin-bottom:6px}
+#resCard .rv{opacity:0;transform:translateY(14px)}#resCard .rv.in{opacity:1;transform:none;transition:opacity .35s ease,transform .35s cubic-bezier(.2,.9,.3,1.2)}
+#cardPop{position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 50% 40%,rgba(10,22,54,.97),rgba(2,6,16,.99))}
+#cardPop.on{display:flex;animation:expIn .4s cubic-bezier(.2,.9,.3,1.2)}#cardPop .cpIn{width:100%;max-width:360px;text-align:center}#cardPop small{display:block;font:700 13px/1 'Chakra Petch',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--fc);margin-bottom:16px}
+#cardPop .cpArt{display:flex;justify-content:center;margin:0 0 102px}#cardPop .cwin{background:#0e1a36}#cardPop .cw-tag{display:none}#cardPop .cpArt .tcard{transform:scale(1.6);transform-origin:50% 0;animation:cpFlip .7s ease}@keyframes cpFlip{from{transform:scale(1.6) rotateY(90deg)}to{transform:scale(1.6) rotateY(0)}}
+#cardPop .cwin>.tcard{display:none}#cardPop .cwin{text-align:left}#cardPop i{display:block;margin-top:14px;font-style:normal;font-size:13px;opacity:.7;animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -2367,6 +2372,9 @@ function countUp(el,to){const t0=performance.now(),d=900;(function f(n){const u=
 // collectible card on the win screen (user 2026-12-18): a real portrait card + readable text with rarity, value and use
 const FICO={aim:'🎯',split:'⚖️',floor:'🧱',fireworks:'🛡️',vacuum:'🍯'},RVAL={c:500,r:1500,l:5000};
 function cardArt(c){const n=c.n.replace(/&/g,'&amp;');return `<div class="tcard r-${c.r}" style="--fc:${FAM[c.f][1]}"><div class="tc-top"><span>${FAM[c.f][0]}</span></div><div class="tc-art">${FICO[c.f]||'🛰️'}</div><div class="tc-name">${n}</div><div class="tc-gems">${'◆'.repeat(c.r==='l'?3:c.r==='r'?2:1)}</div></div>`}
+function cardPop(c,dup,done){let el=$('cardPop');if(!el){el=document.createElement('div');el.id='cardPop';app.appendChild(el)}
+  el.innerHTML=`<div class="cpIn" style="--fc:${FAM[c.f][1]}"><small>${dup?'You already had this card':'New Intel card unlocked'}</small><div class="cpArt">${cardArt(c)}</div>${cardWin(c,dup)}<i>Tap to continue</i></div>`;
+  el.classList.add('on');try{sfx.power()}catch(_){}buzz(40);el.onclick=()=>{el.classList.remove('on');el.onclick=null;done&&done()}}
 function cardWin(c,dup){const fam=FAM[c.f][0],v=money(RVAL[c.r]/100,1);
   return `<div class="cwin" style="--fc:${FAM[c.f][1]}">${cardArt(c)}<div class="cw-txt"><b class="cw-tag">${dup?'Duplicate card':'New Intel card'}</b>
     <div class="cw-meta"><span class="rb r-${c.r}">${RAR[c.r]}</span><span>${fam}</span></div>
@@ -2381,11 +2389,19 @@ function showWin(){
     ${score>prevBest?'<div class="badge">New best pay</div>':''}<div class="stat" id="statNum">$0</div>
     ${L%10===9&&OUTRO[Math.floor(L/10)]?`<p class="outro">${nm(OUTRO[Math.floor(L/10)])}</p>`:''}<div class="lines"><div><span>Threats neutralized</span><b>${money(pre)}</b></div><div><span>Unspent: ${pearls} packet${pearls===1?'':'s'}</span><b>+${money(bonus)}</b></div></div>
     ${SOCQ.length?`<div class="slog"><b>Incident log · ${SOCQ.length} event${SOCQ.length>1?'s':''}</b><div class="slv"><div class="sli" style="--n:${SOCQ.length}">${[...SOCQ,...SOCQ].map(q=>`<div>${q.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('')}</div></div></div>`:''}
-    ${cardWin(nc,dup)}
     ${newWorld?`<p class="unlock" style="--pc:${WORLDS[(L+1)/10].aur[0]}">New attack unlocked: <b>${WORLDS[(L+1)/10].name}</b></p>`:''}
     ${next?'<button class="big" id="nextBtn">Next incident</button>':'<p>All 100 incidents contained. Your network is safe!</p>'}
     <div class="row"><button class="big alt" id="againBtn">Replay</button><button class="big alt" id="lvBtn">Levels</button></div>`;
-  show('res');countUp($('statNum'),score,1);for(let i=0;i<st;i++)setTimeout(()=>sfx.star(i),120+i*180);buzz(30);
+  show('res');buzz(30);
+  // reveal the results one block at a time, scrolling along; the card gets its own screen before the buttons (user 2026-12-18)
+  const card=$('resCard'),kids=[...card.children],btnAt=kids.findIndex(k=>k.id==='nextBtn'||k.classList.contains('row')||(k.tagName==='P'&&!k.className&&k.textContent.startsWith('All 100')));
+  kids.forEach(k=>k.classList.add('rv'));let k=0,cardShown=false;
+  const step=()=>{if(!card.isConnected||!$('res').classList.contains('on'))return;
+    if(k===btnAt&&!cardShown){cardShown=true;cardPop(nc,dup,()=>setTimeout(step,150));return}
+    if(k>=kids.length)return;const el=kids[k++];el.classList.add('in');try{el.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(_){}
+    if(el.classList.contains('stars')){for(let i=0;i<st;i++)setTimeout(()=>sfx.star(i),120+i*180)}else if(el.id==='statNum')countUp(el,score,1);else sfx.ui&&k>1&&el.tagName!=='BUTTON'&&el.className!=='row'&&tick&&tick(.03,{rate:1.4});
+    setTimeout(step,el.classList.contains('stars')?650:el.id==='statNum'?900:el.classList.contains('slog')?900:420)};
+  setTimeout(step,200);
   if(next)$('nextBtn').onclick=gate(()=>openPreview(L+1));$('againBtn').onclick=gate(()=>tryStart(L));$('lvBtn').onclick=gate(()=>{state='menu';openMenu()});
 }
 
@@ -2853,7 +2869,7 @@ $('dbg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     case 'lives5':save.lives=5;save.lifeQ=[];save.lifeAt=0;store();livesUI();break;
     case 'unlock':DBG.on=true;save.debug=1;store();grid();toast('All levels open (debug)');break;
     case 'reset':save.un=1;save.best={};save.stars={};save.seen={};save.tut=0;save.pullTut=0;save.burstAt=0;save.lost={};save.lives=5;save.lifeQ=[];save.lifeAt=0;
-      for(const k of ['nd','pd','seenCh','tutL','ex','ann','bh','seenT','seenP'])save[k]={};save.bank=0;save.mode=0;
+      for(const k of ['nd','pd','seenCh','tutL','ex','ann','bh','seenT','seenP','cards'])save[k]={};save.hand=[];save.bank=0;save.mode=0;
       DBG.on=false;DBG.inf=false;DBG.slow=1;DBG.aim=false;save.debug=0;store();livesUI();$('dbg').classList.remove('on');state='menu';orbs=[];L=0;openMenu();grid();try{mview('vHome')}catch(e){}toast('Progress reset: all levels locked, debug off');break;
     case 'off':DBG.on=false;DBG.inf=false;DBG.slow=1;DBG.aim=false;DBG.fps=false;save.debug=0;store();break;
     case 'close':$('dbg').classList.remove('on');break}
