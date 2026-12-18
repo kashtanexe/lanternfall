@@ -315,6 +315,19 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 #preStats span{display:inline-flex;align-items:center;gap:6px;font-size:16px!important;font-weight:700;padding:4px 12px!important}
 .dot{display:inline-block;width:13px;height:13px;border-radius:50%}.dot.r{background:radial-gradient(circle at 35% 30%,#ff9a9a,#e8243a 60%,#8a0c1c)}.dot.b{background:radial-gradient(circle at 35% 30%,#bfe4ff,#2a8cff 60%,#0c3a8a)}.dot.g{background:radial-gradient(circle at 35% 30%,#c8ffcf,#22c55e 60%,#0a6a2a)}
 #preObj{font-size:17px!important;font-weight:600}#preObj b{font-size:24px;font-family:var(--tech)}#preStory{cursor:pointer}
+.cwin{display:flex;gap:12px;align-items:stretch;text-align:left;padding:12px;border-radius:16px;background:linear-gradient(135deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid color-mix(in srgb,var(--fc) 45%,transparent);margin:8px 0}
+.tcard{flex:0 0 96px;height:136px;border-radius:12px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 5px 7px;
+ background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--fc) 55%,#0a1226) 0,#0a1226 70%);border:2px solid #c8d2e4;box-shadow:inset 0 0 0 3px #0a1226,inset 0 0 0 4px color-mix(in srgb,var(--fc) 60%,transparent);animation:tcIn .6s cubic-bezier(.2,1.4,.4,1)}
+.tcard.r-r{border-color:var(--fc);box-shadow:inset 0 0 0 3px #0a1226,inset 0 0 0 4px var(--fc),0 0 16px color-mix(in srgb,var(--fc) 60%,transparent)}
+.tcard.r-l{border-color:#ffd24a;box-shadow:inset 0 0 0 3px #0a1226,inset 0 0 0 4px #ffd24a,0 0 22px #ffcc33aa;background:radial-gradient(circle at 50% 38%,#8a6a10 0,#0a1226 72%)}
+.tcard::after{content:'';position:absolute;inset:0;border-radius:10px;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28) 45%,transparent 60%);background-size:250% 100%;animation:tcShine 3s linear infinite;pointer-events:none}
+.tc-top{font:700 8.5px/1 var(--tech);letter-spacing:.08em;text-transform:uppercase;color:var(--fc);background:#0a1226;padding:3px 6px;border-radius:6px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc-art{font-size:34px;filter:drop-shadow(0 0 8px var(--fc))}.tc-name{font:700 11px/1.1 var(--tech);text-align:center;color:#fff;background:rgba(0,0,0,.45);border-radius:6px;padding:3px 4px;width:100%}
+.tc-gems{font-size:10px;letter-spacing:2px;color:var(--fc)}.tcard.r-l .tc-gems{color:#ffd24a}
+@keyframes tcIn{from{transform:rotateY(90deg) scale(.8);opacity:0}to{transform:none;opacity:1}}@keyframes tcShine{from{background-position:150% 0}to{background-position:-100% 0}}
+.cw-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}.cw-tag{font:700 12px/1 var(--tech);letter-spacing:.1em;text-transform:uppercase;color:var(--fc)}
+.cw-meta{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;opacity:.9}.rb{padding:2px 7px;border-radius:99px;font-size:11px;font-weight:700;background:#c8d2e4;color:#0a1226}.rb.r-r{background:var(--fc)}.rb.r-l{background:#ffd24a}
+.cw-def{margin:0;font-size:13.5px;line-height:1.35}.cw-use{margin:0;font-size:12px;line-height:1.35;opacity:.8}.cw-val{margin:0;font-size:12px;opacity:.85}.cw-val b,.cw-use b{color:var(--fc)}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -2274,16 +2287,25 @@ function openMenu(){modePick=null;modeUI();const live=state==='aim'||state==='fl
   const dr=save.duels||{w:0,l:0};$('duelRec').textContent=dr.w+dr.l?`${dr.w}W ${dr.l}L`:'';
   $('tag').textContent=live?`Paused on ${LEVELS[L].name}`:'Neutralize every red threat before it breaches your network.';show('menu');mview(menuWorld!=null?'vWorld':'vHome');if(menuWorld!=null)worldUI(menuWorld)}
 function countUp(el,to){const t0=performance.now(),d=900;(function f(n){const u=Math.min(1,(n-t0)/d);el.textContent=money(to*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f)})(t0)}
+// collectible card on the win screen (user 2026-12-18): a real portrait card + readable text with rarity, value and use
+const FICO={aim:'🎯',split:'⚖️',floor:'🧱',fireworks:'🛡️',vacuum:'🍯'},RVAL={c:500,r:1500,l:5000};
+function cardArt(c){const n=c.n.replace(/&/g,'&amp;');return `<div class="tcard r-${c.r}" style="--fc:${FAM[c.f][1]}"><div class="tc-top"><span>${FAM[c.f][0]}</span></div><div class="tc-art">${FICO[c.f]||'🛰️'}</div><div class="tc-name">${n}</div><div class="tc-gems">${'◆'.repeat(c.r==='l'?3:c.r==='r'?2:1)}</div></div>`}
+function cardWin(c,dup){const fam=FAM[c.f][0],v=money(RVAL[c.r]/100,1);
+  return `<div class="cwin" style="--fc:${FAM[c.f][1]}">${cardArt(c)}<div class="cw-txt"><b class="cw-tag">${dup?'Duplicate card':'New Intel card'}</b>
+    <div class="cw-meta"><span class="rb r-${c.r}">${RAR[c.r]}</span><span>${fam}</span></div>
+    <p class="cw-def">${c.t}</p>
+    <p class="cw-use"><b>Use:</b> put it in your hand (Cards, 3 slots) before a level. Each ${fam} card powers up ${fam}; 3 of them unlock <b>${fam} Mk II</b>.</p>
+    <p class="cw-val">${dup?`Already owned: sold for <b>${v}</b> to your bank`:`Value <b>${v}</b> · added to your collection`}</p></div></div>`}
 function showWin(){
   const pre=score,bonus=pearls*1000;score+=bonus;const st=pearls>=4?3:pearls>=1?2:1;
-  save.cards=save.cards||{};const nc=drawCard(L%10===9),dup=!!save.cards[nc.id];save.cards[nc.id]=(save.cards[nc.id]||0)+1;save.bank=(save.bank||0)+(score+(dup?500:0))*MK;
+  save.cards=save.cards||{};const nc=drawCard(L%10===9),dup=!!save.cards[nc.id];save.cards[nc.id]=(save.cards[nc.id]||0)+1;save.bank=(save.bank||0)+score*MK+(dup?RVAL[nc.r]/100:0);
   if(MODE===0){save.nd=save.nd||{};save.nd[L]=1}if(MODE===1){save.pd=save.pd||{};save.pd[L]=1}const prevBest=save.best[L]||0;save.best[L]=Math.max(prevBest,score);save.stars[L]=Math.max(save.stars[L]||0,st);save.un=realUn();store();hud();
   const next=L+1<LEVELS.length,newWorld=next&&(L+1)%10===0;
   $('resCard').innerHTML=`<h2>Threat contained</h2><p>${LEVELS[L].name} · Level ${L+1}</p><div class="stars">${stars(st)}</div>
     ${score>prevBest?'<div class="badge">New best budget</div>':''}<div class="stat" id="statNum">$0</div>
     ${L%10===9&&OUTRO[Math.floor(L/10)]?`<p class="outro">${OUTRO[Math.floor(L/10)]}</p>`:''}<div class="lines"><div><span>Threats neutralized</span><b>${money(pre)}</b></div><div><span>Unspent: ${pearls} packet${pearls===1?'':'s'}</span><b>+${money(bonus)}</b></div></div>
     ${SOCQ.length?`<div class="slog"><b>Incident log · ${SOCQ.length} event${SOCQ.length>1?'s':''}</b><div class="slv"><div class="sli" style="--n:${SOCQ.length}">${[...SOCQ,...SOCQ].map(q=>`<div>${q.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('')}</div></div></div>`:''}
-    <div class="intel newc" style="--fc:${FAM[nc.f][1]}"><b>${dup?'DUPLICATE CARD':'NEW INTEL CARD'}</b> · ${RAR[nc.r]}<br><span class="cn">${nc.n.replace(/&/g,'&amp;')}</span> (${FAM[nc.f][0]})<br>${nc.t}${dup?`<br><i>Sold for ${money(500)} to your bank</i>`:''}</div>
+    ${cardWin(nc,dup)}
     ${newWorld?`<p class="unlock" style="--pc:${WORLDS[(L+1)/10].aur[0]}">New attack unlocked: <b>${WORLDS[(L+1)/10].name}</b></p>`:''}
     ${next?'<button class="big" id="nextBtn">Next incident</button>':'<p>All 100 incidents contained. Your network is safe!</p>'}
     <div class="row"><button class="big alt" id="againBtn">Replay</button><button class="big alt" id="lvBtn">Levels</button></div>`;
