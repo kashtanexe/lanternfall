@@ -329,7 +329,7 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 .cw-meta{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;opacity:.9}.rb{padding:2px 7px;border-radius:99px;font-size:11px;font-weight:700;background:#c8d2e4;color:#0a1226}.rb.r-r{background:var(--fc)}.rb.r-l{background:#ffd24a}
 .cw-def{margin:0;font-size:14px;line-height:1.35;text-wrap:pretty}.cw-use{margin:0;font-size:12px;line-height:1.35;opacity:.8}.cw-val{margin:0;font-size:12px;opacity:.85}.cw-val b,.cw-use b{color:var(--fc)}
 p,.chap,.ty,#preStory{text-wrap:pretty}
-.heroPick{display:flex;gap:12px;justify-content:center;margin-top:16px}.heroPick button{flex:1;max-width:140px;padding:14px 8px;border-radius:16px;border:1px solid rgba(54,224,255,.45);background:rgba(54,224,255,.08);color:#e8f6ff;font:700 16px Outfit,sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px}.heroPick span{font-size:46px;line-height:1}.heroAv{display:block;font-style:normal;font-size:40px;line-height:1;margin-bottom:6px}
+#heroName{display:block;width:100%;max-width:260px;margin:12px auto 0;padding:12px 14px;border-radius:12px;border:1px solid rgba(54,224,255,.5);background:rgba(4,12,30,.6);color:#fff;font:600 17px Outfit,sans-serif;text-align:center}#heroName::placeholder{color:#7f9ab8}.heroPick{display:flex;gap:12px;justify-content:center;margin-top:16px}.heroPick button{flex:1;max-width:140px;padding:14px 8px;border-radius:16px;border:1px solid rgba(54,224,255,.45);background:rgba(54,224,255,.08);color:#e8f6ff;font:700 16px Outfit,sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px}.heroPick span{font-size:46px;line-height:1}.heroAv{display:block;font-style:normal;font-size:40px;line-height:1;margin-bottom:6px}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -716,10 +716,22 @@ function dangerStep(t,step,e){const s=step%16,bar=Math.floor(step/16),c=bar%2;
   if(s%8===4){mSmp(SB.clk[bar%4],t,{v:.09,rate:.8});mNoise(t,.12,{v:.03,f:1900,type:'bandpass',q:1.1})}
   mNoise(t,.025,{v:.01,f:6500,type:'bandpass',q:.9});mNoise(t+e/2,.02,{v:.006,f:6500,type:'bandpass',q:.9});
   if([0,3,6,10,12].includes(s))mWire(DOST[(s+bar*3)%8],t,{v:.07,pan:rnd(-.4,.4)})}
+// victory theme (user 2026-12-18): when the last threat falls the chill loop gives way to a bright, happy one with the fireworks
+const CCH=[[261.63,329.63,392],[196,246.94,293.66],[220,261.63,329.63],[174.61,220,261.63]],CRT=[65.41,49,55,43.65];
+function celebStep(t,step,e){const s=step%16,bar=Math.floor(step/16),c=bar%4,ch=CCH[c];
+  if(s===0){const g=AC.createGain(),d=e*16;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.01,t+.05);g.gain.setValueAtTime(.01,t+d-.15);g.gain.linearRampToValueAtTime(.0001,t+d);g.connect(MUS.pb);
+    ch.forEach(f=>[-7,7].forEach(dt=>{const o=AC.createOscillator();o.type='square';o.frequency.value=f*2;o.detune.value=dt;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;o.connect(lp);lp.connect(g);o.start(t);o.stop(t+d+.05)}))}
+  mTone(CRT[c]*(s%4===2?2:1),t,e*.9,{v:s%4===0?.17:.1,att:.006,type:'triangle'});
+  if(s%4===0){mTone(120,t,.25,{v:.3,att:.003,slide:.35})}
+  if(s%8===4){mNoise(t,.16,{v:.05,f:1500,type:'bandpass',q:.6});mNoise(t+.012,.12,{v:.04,f:2200,type:'bandpass',q:.6})}
+  mNoise(t,.03,{v:s%2?.006:.012,f:7000,type:'bandpass',q:.9});
+  const arp=[0,1,2,1,0,2,1,2][s%8],f=ch[arp]*(s<8?4:s%2?4:8)/(s<8?1:2);mTone(f,t,e*1.6,{v:.05,type:'triangle',att:.004,pan:s%2?.35:-.35});
+  if(s===14||s===15)mTone(ch[2]*4,t,e*.9,{v:.04,type:'sine',att:.004})}
 function musicTick(){if(!AC||!MUS||musVol()<=0.001||document.hidden){if(MUS)MUS.next=AC.currentTime+.2;return}
   // tension (user ask): the music follows the packets left on the HUD. 3 left = a bit faster, 2 = faster again, last packet = danger theme
   const tn=musTense(),e=60/[SONG.bpm,SONG.bpm*1.5,SONG.bpm*2,SONG.bpm*4][tn]/2; // eighth notes
-  while(MUS.next<AC.currentTime+.4){if(tn===3){dangerStep(MUS.next,MUS.step,e);MUS.step++;MUS.next+=e;continue}
+  const party=typeof won!=='undefined'&&won&&!duel&&(state==='won'||state==='clear'||finale);if(party&&!MUS.party){MUS.party=1;MUS.step=0}if(!party)MUS.party=0;
+  while(MUS.next<AC.currentTime+.4){if(party){celebStep(MUS.next,MUS.step,60/132/2);MUS.step++;MUS.next+=60/132/2;continue}if(tn===3){dangerStep(MUS.next,MUS.step,e);MUS.step++;MUS.next+=e;continue}
     const t=MUS.next,s=MUS.step%16,bar=Math.floor(MUS.step/16),c=bar%4,ch=SONG.ch[c],rt=SONG.rt[c],intro=bar===0,brk=bar%8===7,sw=s%2?e*SONG.sw:0;
     if(s===0){ // the chord: eight saws behind a low-pass that opens a little and closes again, all on the same slow tape wobble
       const lp=AC.createBiquadFilter(),g=AC.createGain(),d=e*16.5;lp.type='lowpass';lp.Q.value=.7;lp.frequency.setValueAtTime(450,t);lp.frequency.linearRampToValueAtTime(brk?1700:1150,t+d*.5);lp.frequency.linearRampToValueAtTime(500,t+d);
@@ -2052,6 +2064,9 @@ function prism(g,x,y,poly,z0,h,base,{win=null,lock=false,r=Math.random,wr=13,wc=
   g.fillStyle=top||rgbk(base,parseInt(base.slice(1,3),16)>180?.98:1.15);g.beginPath();poly.forEach((p,i)=>{const q=IP(x,y,p[0],p[1],z0+h);i?g.lineTo(...q):g.moveTo(...q)});g.closePath();g.fill();return z0+h}
 function cyl(g,x,y,u,v,r,z0,h,base,o={}){return prism(g,x,y,polyN(18,r).map(([a,b])=>[a+u,b+v]),z0,h,base,o)}
 function dome(g,x,y,u,v,r,z0,col){const [px,py]=IP(x,y,u,v,z0);const gr=g.createRadialGradient(px-r*.35,py-r*.6,1,px,py-r*.3,r*1.1);gr.addColorStop(0,rgbk(col,1.5));gr.addColorStop(1,rgbk(col,.55));g.fillStyle=gr;g.beginPath();g.ellipse(px,py,r*1.22,r*.61,0,Math.PI,0);g.ellipse(px,py,r*1.22,r*.61,0,0,Math.PI);g.fill();g.beginPath();g.ellipse(px,py,r*1.22,r*1.15,0,Math.PI,0);g.fill()}
+function gable(g,x,y,w,d,u0,v0,z,hh,col){const P=(u,v,zz)=>IP(x,y,u0+u,v0+v,zz),A=P(-w/2-2,-d/2-2,z),B=P(w/2+2,-d/2-2,z),C=P(w/2+2,d/2+2,z),D=P(-w/2-2,d/2+2,z),R1=P(-w/2-2,0,z+hh),R2=P(w/2+2,0,z+hh);
+  const f=(pts,c)=>{g.fillStyle=c;g.beginPath();pts.forEach((p,k)=>k?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fill()};f([A,B,R2,R1],rgbk(col,.7));f([B,C,R2],rgbk(col,.55));f([D,C,R2,R1],rgbk(col,1.05));g.strokeStyle=rgbk(col,1.3);g.lineWidth=.8;g.beginPath();g.moveTo(...R1);g.lineTo(...R2);g.stroke()}
+function pyramid(g,x,y,w,d,u0,v0,z,hh,col){const P=(u,v,zz)=>IP(x,y,u0+u,v0+v,zz),T=P(0,0,z+hh),B=P(w/2,-d/2,z),C=P(w/2,d/2,z),D=P(-w/2,d/2,z);const f=(pts,c)=>{g.fillStyle=c;g.beginPath();pts.forEach((p,k)=>k?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fill()};f([B,C,T],rgbk(col,.6));f([D,C,T],rgbk(col,1))}
 function pediment(g,x,y,u0,u1,v,z,hh,col){const a=IP(x,y,u0,v,z),b=IP(x,y,u1,v,z),c=IP(x,y,(u0+u1)/2,v,z+hh);g.fillStyle=col;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...c);g.fill()}
 function lamp(g,x,y,on){g.strokeStyle='#1b2233';g.lineWidth=1.6;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-17);g.quadraticCurveTo(x,y-21,x+4,y-21);g.stroke();
   if(on){const gr=g.createRadialGradient(x+4,y-19,0,x+4,y-19,16);gr.addColorStop(0,'rgba(255,214,140,.55)');gr.addColorStop(1,'rgba(255,214,140,0)');g.fillStyle=gr;g.beginPath();g.arc(x+4,y-19,16,0,7);g.fill();g.fillStyle='rgba(255,214,140,.10)';g.beginPath();g.moveTo(x+4,y-19);g.lineTo(x-6,y+3);g.lineTo(x+14,y+3);g.fill()}
@@ -2065,36 +2080,49 @@ function plane(g,x,y,t,lock){g.save();g.translate(x,y);g.fillStyle='#1a2236';g.b
   const b=Math.sin(t*5)>.6;g.fillStyle=b?'#ff3040':'#5a1018';g.beginPath();g.arc(-11,-13,1.6,0,7);g.fill();g.fillStyle=b?'#40ff80':'#104020';g.beginPath();g.arc(-9,11,1.6,0,7);g.fill();if(Math.sin(t*3+1)>.7){g.fillStyle='#fff';g.beginPath();g.arc(-28,-7,1.6,0,7);g.fill()}g.restore()}
 // one building per world, drawn around (x,y) = center of its plaza
 const BLD=[
+ (g,x,y,o)=>{ // 1 Home: the family house, gable roof and chimney, garage, a lit bedroom window glowing blue (you at the laptop), a car, a mailbox, a tree
+   const L=o.lock,wall=L?grey('#e8d9bc'):'#e8d9bc',roof=L?grey('#b4483a'):'#b4483a';
+   prism(g,x,y,rectP(96,80),0,1.5,L?'#2a3a2a':'#3d6b3a',{top:L?'#2a3a2a':'#4a7d44'});
+   let z=prism(g,x,y,rectP(46,32,-6,-6),0,30,wall,{...o,win:L?null:'#ffd890',wr:14,wc:13});gable(g,x,y,46,32,-6,-6,z,17,roof);
+   prism(g,x,y,rectP(6,6,6,-14),z,16,L?'#777':'#8a5a44');
+   prism(g,x,y,rectP(20,22,28,-4),0,15,wall,o);prism(g,x,y,rectP(20,22,28,-4),15,2,L?'#555':'#6a4a3a');
+   if(!L){const [wx,wy]=IP(x,y,8,10,22);const gl=g.createRadialGradient(wx,wy,0,wx,wy,16);gl.addColorStop(0,'rgba(80,170,255,.65)');gl.addColorStop(1,'rgba(80,170,255,0)');g.fillStyle=gl;g.beginPath();g.arc(wx,wy,16,0,7);g.fill();g.fillStyle='#8fd0ff';g.fillRect(wx-4,wy-3,8,6)}
+   car(g,...IP(x,y,32,22,0),.52,L?'#555':'#d04040',false);
+   const [mx,my]=IP(x,y,-34,26,0);g.fillStyle=L?'#666':'#2a6ad0';g.fillRect(mx-1,my-9,2,9);g.fillRect(mx-3,my-12,6,4);
+   const [tx,ty]=IP(x,y,-36,-30,1.5);tree3(g,tx,ty,L);const [t2x,t2y]=IP(x,y,38,-34,1.5);tree3(g,t2x,t2y,L);
+   g.strokeStyle=L?'#555':'#f0ece0';g.lineWidth=1;for(let u=-46;u<=46;u+=5){const [a1,b1]=IP(x,y,u,38,0);g.beginPath();g.moveTo(a1,b1);g.lineTo(a1,b1-5);g.stroke()}const [f1,f2]=IP(x,y,-46,38,4),[f3,f4]=IP(x,y,46,38,4);g.beginPath();g.moveTo(f1,f2);g.lineTo(f3,f4);g.stroke()},
+ (g,x,y,o)=>{ // 2 Westbrook High: a long brick school, clock tower with a bell roof, flagpole, yellow school bus, sports field
+   const L=o.lock,brick=L?grey('#b0603e'):'#b0603e';
+   prism(g,x,y,rectP(70,40,0,34),0,1.2,L?'#2a3a2a':'#2f7a3a',{top:L?'#2a3a2a':'#3a8a46'});
+   if(!L){g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1;const q=[[-33,16],[33,16],[33,52],[-33,52]].map(([u,v])=>IP(x,y,u,v,1.3));g.beginPath();q.forEach((p,k)=>k?g.lineTo(...p):g.moveTo(...p));g.closePath();g.stroke();const m1=IP(x,y,0,16,1.3),m2=IP(x,y,0,52,1.3);g.beginPath();g.moveTo(...m1);g.lineTo(...m2);g.stroke()}
+   let z=prism(g,x,y,rectP(92,26,0,-14),0,26,brick,{...o,win:L?null:'#ffe6a0',wr:12,wc:9,band:13});prism(g,x,y,rectP(94,28,0,-14),z,2,L?'#555':'#e8e0d0');
+   let zt=prism(g,x,y,rectP(18,18,0,-14),0,50,brick,{...o,band:10});zt=prism(g,x,y,rectP(20,20,0,-14),zt,2,L?'#666':'#e8e0d0');pyramid(g,x,y,20,20,0,-14,zt,14,L?'#555':'#3a6a5a');
+   const [cx2,cy2]=IP(x,y,0,-4,40);g.fillStyle=L?'#999':'#fff8e0';g.beginPath();g.ellipse(cx2,cy2,5.5,6,0,0,7);g.fill();g.strokeStyle='#222';g.lineWidth=1;g.beginPath();g.moveTo(cx2,cy2);g.lineTo(cx2,cy2-4);g.moveTo(cx2,cy2);g.lineTo(cx2+3,cy2);g.stroke();
+   prism(g,x,y,rectP(12,6,0,1),0,10,L?'#666':'#e8e0d0');
+   const [fx,fy]=IP(x,y,-44,8,0);g.strokeStyle=L?'#777':'#dfe6f0';g.lineWidth=1.2;g.beginPath();g.moveTo(fx,fy);g.lineTo(fx,fy-40);g.stroke();if(!L){const t=performance.now()/400;g.fillStyle='#3a8aff';g.beginPath();g.moveTo(fx,fy-40);for(let k=0;k<=12;k++)g.lineTo(fx+k,fy-40+Math.sin(t+k*.5)*1.2);for(let k=12;k>=0;k--)g.lineTo(fx+k,fy-32+Math.sin(t+k*.5)*1.2);g.fill()}
+   prism(g,x,y,rectP(30,10,40,10),0,10,L?'#777':'#f2c414',{win:L?null:'#cfe8ff',wr:5,wc:5});prism(g,x,y,rectP(30,10,40,10),10,1,L?'#666':'#e0b010')},
+ (g,x,y,o)=>{ // 4 Kestrel Market: the old city hall, columns, pediment and a green dome
+   const c=o.lock?grey('#c8b48a'):'#c8b48a';prism(g,x,y,rectP(84,50),0,40,c,o);prism(g,x,y,rectP(84,50),40,5,rgbk(c,1.1));
+   for(let k=-3;k<=3;k++)cyl(g,x,y,k*11,31,2.6,0,38,o.lock?'#999':'#efe4c8');prism(g,x,y,rectP(84,10,0,31),38,5,rgbk(c,1.15));pediment(g,x,y,-40,40,36,43,15,rgbk(c,.95));
+   const z=prism(g,x,y,polyN(8,16,Math.PI/8),45,14,c,o);dome(g,x,y,0,0,15,z,o.lock?'#777':'#4ab89a');const [px,py]=IP(x,y,0,0,z+20);g.fillStyle=o.lock?'#888':'#ffd35a';g.fillRect(px-1,py-8,2,8)},
  (g,x,y,o)=>{ // 1 Brightwell Freight: a 50s brick warehouse with saw-tooth roof, loading doors, a truck and crates
    const c=o.lock?grey('#8a4a32'):'#8a4a32';prism(g,x,y,rectP(96,56),0,34,c,{...o,wr:12,wc:14});
    for(let k=0;k<4;k++){const u=-48+k*24;prism(g,x,y,[[u,-28],[u+24,-28],[u+24,28],[u,28]].map(([a,b],i)=>[a,b]),34,0,c);const p1=IP(x,y,u,28,34),p2=IP(x,y,u+24,28,34),p3=IP(x,y,u+24,28,46),p4=IP(x,y,u,-28,46),p5=IP(x,y,u+24,-28,46);
      g.fillStyle=rgbk(c,.75);g.beginPath();g.moveTo(...p1);g.lineTo(...p2);g.lineTo(...p3);g.fill();g.fillStyle=o.lock?'#555':'rgba(255,214,140,.35)';g.beginPath();g.moveTo(...IP(x,y,u+24,-28,34));g.lineTo(...IP(x,y,u+24,28,34));g.lineTo(...p3);g.lineTo(...p5);g.fill();g.fillStyle=rgbk(c,1.1);g.beginPath();g.moveTo(...IP(x,y,u,-28,34));g.lineTo(...p1);g.lineTo(...p3);g.lineTo(...p5);g.fill()}
    prism(g,x,y,rectP(16,10,62,-10),0,12,o.lock?'#666':'#c9d2e0');prism(g,x,y,rectP(10,10,49,-10),0,9,o.lock?'#555':'#2a6bd0');prism(g,x,y,rectP(7,7,58,16),0,7,'#9a7040');prism(g,x,y,rectP(7,7,58,24),0,7,'#8a6038')},
- (g,x,y,o)=>{ // 2 St. Aldric Health: 50s hospital, wings, entrance canopy, red cross sign
-   const c=o.lock?grey('#d9d2c2'):'#d9d2c2';prism(g,x,y,rectP(40,40,-30,0),0,46,c,o);prism(g,x,y,rectP(40,40,30,0),0,46,c,o);prism(g,x,y,rectP(36,46),0,70,c,{...o,band:13});
-   prism(g,x,y,rectP(16,8,0,27),0,12,o.lock?'#777':'#4aa0c8');const [px,py]=IP(x,y,0,0,74);g.fillStyle=o.lock?'#777':'#ff3048';g.fillRect(px-2.5,py-15,5,14);g.fillRect(px-7,py-10.5,14,5)},
  (g,x,y,o)=>{ // 3 Northgate MSSP: art deco stepped tower with a radar dish
    const c=o.lock?grey('#3a5a7a'):'#3a5a7a';let z=prism(g,x,y,rectP(54,54),0,46,c,o);z=prism(g,x,y,rectP(40,40),z,34,c,o);z=prism(g,x,y,rectP(26,26),z,26,c,{...o,led:o.col});z=prism(g,x,y,rectP(12,12),z,14,c);
    const [px,py]=IP(x,y,0,0,z);g.strokeStyle=o.lock?'#888':'#cfe6ff';g.lineWidth=2;g.beginPath();g.ellipse(px,py-10,10,5,-.6,0,Math.PI);g.stroke();g.beginPath();g.moveTo(px,py-5);g.lineTo(px,py);g.stroke()},
- (g,x,y,o)=>{ // 4 Kestrel Market: the old city hall, columns, pediment and a green dome
-   const c=o.lock?grey('#c8b48a'):'#c8b48a';prism(g,x,y,rectP(84,50),0,40,c,o);prism(g,x,y,rectP(84,50),40,5,rgbk(c,1.1));
-   for(let k=-3;k<=3;k++)cyl(g,x,y,k*11,31,2.6,0,38,o.lock?'#999':'#efe4c8');prism(g,x,y,rectP(84,10,0,31),38,5,rgbk(c,1.15));pediment(g,x,y,-40,40,36,43,15,rgbk(c,.95));
-   const z=prism(g,x,y,polyN(8,16,Math.PI/8),45,14,c,o);dome(g,x,y,0,0,15,z,o.lock?'#777':'#4ab89a');const [px,py]=IP(x,y,0,0,z+20);g.fillStyle=o.lock?'#888':'#ffd35a';g.fillRect(px-1,py-8,2,8)},
  (g,x,y,o)=>{ // 5 Tessellate Software: a glass cylinder with light rings and a helipad
    const c=o.lock?grey('#2a6a9a'):'#2a6a9a';const z=cyl(g,x,y,0,0,26,0,112,c,{...o,band:9,wc:8,wr:9});
    const [px,py]=IP(x,y,0,0,z);g.strokeStyle=o.lock?'#888':'#ffd35a';g.lineWidth=1.4;g.beginPath();g.ellipse(px,py,16,8,0,0,7);g.stroke();g.fillStyle=g.strokeStyle;g.font='bold 9px sans-serif';g.textAlign='center';g.fillText('H',px,py+3)},
- (g,x,y,o)=>{ // 6 Harbor & Vale Bank: classic bank, full colonnade, gold letters
-   const c=o.lock?grey('#e8e0cc'):'#e8e0cc';prism(g,x,y,rectP(10,60,-46,0),0,6,rgbk(c,.9));prism(g,x,y,rectP(92,60),6,52,c,{...o,wc:16});
-   for(let k=-4;k<=4;k++)cyl(g,x,y,k*10,36,2.8,6,44,o.lock?'#aaa':'#fff6e0');prism(g,x,y,rectP(92,12,0,36),50,7,rgbk(c,1.1));pediment(g,x,y,-44,44,42,57,18,rgbk(c,.92));
-   const [px,py]=IP(x,y,0,42,60);g.fillStyle=o.lock?'#888':'#ffd35a';g.font='bold 7px sans-serif';g.textAlign='center';g.fillText('BANK',px,py+1)},
- (g,x,y,o)=>{ // 7 Corran Water & Power: cooling towers, a turbine hall and a water tower
-   const c=o.lock?grey('#8a9aa8'):'#8a9aa8';prism(g,x,y,rectP(60,40,10,10),0,36,c,o);
-   for(const [u,v] of [[-34,-14],[-10,-34]]){let z=0;[[22,14],[19,14],[17,14],[18,12],[20,10]].forEach(([r,h])=>{z=cyl(g,x,y,u,v,r,z,h,o.lock?'#999':'#c8ced8')})}
-   if(!o.lock){g.globalAlpha=.18;g.fillStyle='#e8f2ff';for(let k=0;k<6;k++){const [px,py]=IP(x,y,-34,-14,64+k*9);g.beginPath();g.arc(px+k*3,py,10+k*3,0,7);g.fill()}g.globalAlpha=1}
-   cyl(g,x,y,40,-24,2,0,40,'#555');cyl(g,x,y,40,-24,9,40,12,o.lock?'#888':'#5a8ac8',{led:o.col})},
  (g,x,y,o)=>{ // 8 Stratus Cloud: an octagon tower with a stepped crown and LED edges
    const c=o.lock?grey('#3a3f6a'):'#3a3f6a';let z=prism(g,x,y,polyN(8,32,Math.PI/8),0,96,c,{...o,band:12,led:o.col});z=prism(g,x,y,polyN(8,24,Math.PI/8),z,22,c,{...o,led:o.col});z=prism(g,x,y,polyN(8,14,Math.PI/8),z,18,c,{led:o.lock?null:o.col});
    const [px,py]=IP(x,y,0,0,z);if(!o.lock){g.globalAlpha=.6;g.fillStyle='#e8f6ff';g.beginPath();g.arc(px-6,py-8,6,0,7);g.arc(px+3,py-11,8,0,7);g.arc(px+11,py-7,5,0,7);g.fill();g.globalAlpha=1}},
+ (g,x,y,o)=>{ // 6 Harbor & Vale Bank: classic bank, full colonnade, gold letters
+   const c=o.lock?grey('#e8e0cc'):'#e8e0cc';prism(g,x,y,rectP(10,60,-46,0),0,6,rgbk(c,.9));prism(g,x,y,rectP(92,60),6,52,c,{...o,wc:16});
+   for(let k=-4;k<=4;k++)cyl(g,x,y,k*10,36,2.8,6,44,o.lock?'#aaa':'#fff6e0');prism(g,x,y,rectP(92,12,0,36),50,7,rgbk(c,1.1));pediment(g,x,y,-44,44,42,57,18,rgbk(c,.92));
+   const [px,py]=IP(x,y,0,42,60);g.fillStyle=o.lock?'#888':'#ffd35a';g.font='bold 7px sans-serif';g.textAlign='center';g.fillText('MINISTRY',px,py+1)},
  (g,x,y,o)=>{ // 9 Lumen Labs: a pentagon with its courtyard and a lab dome inside
    const c=o.lock?grey('#9aa0a8'):'#9aa0a8',out=polyN(5,62,-Math.PI/2+Math.PI/4),inn=polyN(5,30,-Math.PI/2+Math.PI/4);prism(g,x,y,out,0,26,c,{...o,wr:9,wc:9});
    g.fillStyle=o.lock?'#333':'#1d3a2a';g.beginPath();inn.forEach((p,i)=>{const q=IP(x,y,p[0],p[1],26);i?g.lineTo(...q):g.moveTo(...q)});g.fill();
@@ -2126,24 +2154,24 @@ function drawCity(cv,W){const H=CTOP+SLOT*10+60,dpr=Math.min(2,devicePixelRatio|
     
     if(!lock){const gl=g.createRadialGradient(x,y,4,x,y,90);gl.addColorStop(0,col+(i===cur?'55':'2a'));gl.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gl;g.beginPath();g.ellipse(x,y+10,95,48,0,0,7);g.fill()}
     if(i===cur&&!lock){g.save();g.shadowColor=col;g.shadowBlur=26}
-    BLD[i](g,x,y,{lock,r:rr,win:i===4?'#bfefff':'#ffd98a',col});
+    BLD[i](g,x,y,{lock,r:rr,win:i===5?'#bfefff':'#ffd98a',col});
     if(i===cur&&!lock)g.restore();
     if(!lock){const cs=['#ff6a8a','#ffd35a','#6ad0ff','#9aff8a','#c89aff','#ff9a5a'];for(let k=0;k<5+i%3;k++){const a=rr()*Math.PI*2,d=58+rr()*16;person(g,x+Math.cos(a)*d*1.1,y+22+Math.sin(a)*d*.45,cs[k%cs.length])}
       g.fillStyle=col;for(let k=0;k<14;k++){const t=k/13,px=x-70+t*140,py=y+44+Math.sin(t*Math.PI)*6;g.globalAlpha=.85;g.fillRect(px-.8,py-.8,1.6,1.6);g.globalAlpha=.2;g.beginPath();g.arc(px,py,3,0,7);g.fill()}g.globalAlpha=1}
     drawPlatFill(g,i,1);
     if(lock){const [lx,ly]=[x,y-30];g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.arc(lx,ly,13,0,7);g.fill();g.strokeStyle='#cfd6e4';g.lineWidth=2;g.beginPath();g.arc(lx,ly-3,4,Math.PI,0);g.stroke();g.fillStyle='#cfd6e4';g.fillRect(lx-5.5,ly-2,11,8)}}}
 // 3D city fill (user 2026-12-18: no flat 2D backdrop, everything isometric, each district different)
-const DIST=[ // ground, filler base, window, special, height bias
- {gr2:'#3a3430',cl:'#4a3a30',gr:'#1a1c2a',b:'#7a4a36',w:'#ffcf80',sp:'cont',h:0},   // freight docks: containers
- {gr2:'#3a4452',cl:'#4a5262',gr:'#1a2230',b:'#c4c8d2',w:'#e8f4ff',sp:'park',h:4},   // health: white blocks, gardens
- {gr2:'#2e3448',cl:'#3a4058',gr:'#161c2c',b:'#3e4660',w:'#7fd0ff',sp:'dish',h:8},   // MSSP: antenna dishes
- {gr2:'#45324a',cl:'#553a58',gr:'#22182a',b:'#93607e',w:'#ffd98a',sp:'stall',h:10}, // market: stalls with awnings
- {gr2:'#2e4656',cl:'#3a5666',gr:'#142230',b:'#4f86a6',w:'#bfefff',sp:'solar',h:14}, // software park: glass + solar roofs
- {gr2:'#4a4232',cl:'#5a5040',gr:'#221e18',b:'#a6946c',w:'#ffe2a8',sp:'fount',h:18}, // bank district: stone, fountains
- {gr2:'#304a38',cl:'#3a5a44',gr:'#16221a',b:'#5c6e5c',w:'#ffd98a',sp:'tank',h:20},  // water & power: tanks
- {gr2:'#283454',cl:'#30406a',gr:'#10162a',b:'#2c3448',w:'#60a0ff',sp:'rack',h:24},  // cloud: data halls with LEDs
- {gr2:'#3c3858',cl:'#4a4670',gr:'#1a1830',b:'#706c92',w:'#d8c8ff',sp:'domes',h:28}, // labs: domes
- {gr2:'#3e2a4c',cl:'#4a3460',gr:'#1c1024',b:'#3c2a4e',w:'#ff7ad9',sp:'neon',h:34}]; // your shop: neon towers
+const DIST=[ // one neighbourhood per chapter of the story (user 2026-12-18)
+ {gr2:'#33452f',cl:'#4a3c30',gr:'#16201a',b:'#e2d2b4',w:'#ffd890',sp:'house',h:0},   // home: suburb, family houses with gardens
+ {gr2:'#3a4434',cl:'#4c4034',gr:'#1a1e18',b:'#c08a62',w:'#ffe6a0',sp:'house',h:2},   // school: houses and little shops around the high school
+ {gr2:'#34452f',cl:'#4a3a30',gr:'#162016',b:'#a8644a',w:'#ffd98a',sp:'campus',h:6},  // university: brick halls on lawns
+ {gr2:'#3a3430',cl:'#4a3a30',gr:'#1a1c2a',b:'#7a4a36',w:'#ffcf80',sp:'cont',h:8},    // logistics: warehouses and containers
+ {gr2:'#2e3448',cl:'#3a4058',gr:'#161c2c',b:'#3e4660',w:'#7fd0ff',sp:'dish',h:10},   // small SOC: offices with antennas
+ {gr2:'#2e4656',cl:'#3a5666',gr:'#142230',b:'#4f86a6',w:'#bfefff',sp:'solar',h:16},  // big company: glass towers
+ {gr2:'#283454',cl:'#30406a',gr:'#10162a',b:'#2c3448',w:'#60a0ff',sp:'rack',h:22},   // big SOC: data halls with LEDs
+ {gr2:'#4a4232',cl:'#5a5040',gr:'#221e18',b:'#a6946c',w:'#ffe2a8',sp:'fount',h:20},  // ministry: stone, fountains, flags
+ {gr2:'#3a4234',cl:'#4a5040',gr:'#181e16',b:'#7a8270',w:'#e8f0c8',sp:'hangar',h:4},  // Pentagon: hangars, helipads, parking
+ {gr2:'#3e2a4c',cl:'#4a3460',gr:'#1c1024',b:'#3c2a4e',w:'#ff7ad9',sp:'neon',h:34}];  // the world: neon towers // your shop: neon towers
 const distAt=y=>Math.max(0,Math.min(9,9-Math.round((y-CTOP-150)/SLOT)));
 function drawGround(g,W,H){const y0=CTOP+40;
   for(let i=0;i<10;i++){const cy=CTOP+(9-i)*SLOT+150,top=Math.max(y0,cy-SLOT/2),bot=i?cy+SLOT/2:H,gr=g.createLinearGradient(0,top,0,bot);gr.addColorStop(0,DIST[Math.min(9,i+1)].gr);gr.addColorStop(.35,DIST[i].gr);gr.addColorStop(1,DIST[i].gr);g.fillStyle=gr;g.fillRect(0,top,W,bot-top)}
@@ -2157,6 +2185,12 @@ function drawGround(g,W,H){const y0=CTOP+40;
   const hh=g.createLinearGradient(0,y0-10,0,y0+60);hh.addColorStop(0,'rgba(11,16,48,1)');hh.addColorStop(1,'rgba(11,16,48,0)');g.fillStyle=hh;g.fillRect(0,y0-10,W,70)}
 function fillerBlock(g,x,y,i,r,lock){const D=DIST[i],k=lock?.6:1,base=rgbk(D.b,(.8+r()*.4)*k),win=lock?null:D.w,sz=12+r()*8,sz2=12+r()*8,h=8+r()*22+D.h*(.4+r()*.6);
   const roll=r();
+  if(D.sp==='house'&&roll<.85){const wall=rgbk(['#e8d9bc','#d8c4a0','#c8d4e0','#e6c8b8','#d0e0c8'][(r()*5)|0],k),rf=rgbk(['#b4483a','#8a4a32','#5a5a64','#a05a3a'][(r()*4)|0],k),w2=12+r()*4,d2=10+r()*3,h2=8+r()*4+D.h;
+    prism(g,x,y,rectP(20,20),0,1,rgbk('#3d6b3a',k),{top:rgbk('#4a7d44',k)});const zt=prism(g,x,y,rectP(w2,d2,-1,-1),1,h2,wall,{win,r,wr:7,wc:6});gable(g,x,y,w2,d2,-1,-1,zt,6+r()*2,rf);
+    if(r()<.4){const [tx,ty]=IP(x,y,7,7,1);tree3(g,tx,ty,lock)}else if(r()<.4)car(g,...IP(x,y,6,8,0),.52,lock?'#555':['#d04040','#3a7ad0','#e0e0e0','#2a2a2a'][(r()*4)|0],false);return}
+  if(D.sp==='campus'&&roll<.7){prism(g,x,y,rectP(20,20),0,1,rgbk('#3a7a3e',k),{top:rgbk('#468a48',k)});const zt=prism(g,x,y,rectP(16,10),1,12+r()*8,base,{win,r,wr:7,wc:5});gable(g,x,y,16,10,0,0,zt,5,rgbk('#4a4a58',k));if(r()<.5){const [tx,ty]=IP(x,y,-7,7,1);tree3(g,tx,ty,lock)}return}
+  if(D.sp==='hangar'){if(roll<.35){prism(g,x,y,rectP(20,20),0,.8,rgbk('#2a2e2a',k),{top:rgbk('#30342e',k)});const [hx,hy]=IP(x,y,0,0,1);g.strokeStyle=lock?'#555':'#e8e070';g.lineWidth=1;g.beginPath();g.ellipse(hx,hy,8,4,0,0,7);g.stroke();g.fillStyle=g.strokeStyle;g.font='bold 6px sans-serif';g.textAlign='center';g.fillText('H',hx,hy+2);return}
+    const zt=prism(g,x,y,rectP(20,13),0,7,base,{r});gable(g,x,y,20,13,0,0,zt,5,rgbk('#5a6250',k));return}
   if(roll<.16){ // district special
     if(D.sp==='cont'){const cs=['#c4402e','#2e7ac4','#d8a020','#3aa060','#8a4ac4'];for(let s=0;s<3;s++)for(let l=0;l<2;l++)prism(g,x,y,rectP(16,6,0,-7+s*7),l*6,6,rgbk(cs[(s*2+l+(r()*5|0))%5],k),{band:2});return}
     if(D.sp==='park'||D.sp==='fount'){prism(g,x,y,rectP(22,22),0,1.5,rgbk('#2a5a3a',k));
@@ -2309,7 +2343,7 @@ function showWin(){
   const next=L+1<LEVELS.length,newWorld=next&&(L+1)%10===0;
   $('resCard').innerHTML=`<h2>Threat contained</h2><p>${LEVELS[L].name} · Level ${L+1}</p><div class="stars">${stars(st)}</div>
     ${score>prevBest?'<div class="badge">New best pay</div>':''}<div class="stat" id="statNum">$0</div>
-    ${L%10===9&&OUTRO[Math.floor(L/10)]?`<p class="outro">${OUTRO[Math.floor(L/10)]}</p>`:''}<div class="lines"><div><span>Threats neutralized</span><b>${money(pre)}</b></div><div><span>Unspent: ${pearls} packet${pearls===1?'':'s'}</span><b>+${money(bonus)}</b></div></div>
+    ${L%10===9&&OUTRO[Math.floor(L/10)]?`<p class="outro">${nm(OUTRO[Math.floor(L/10)])}</p>`:''}<div class="lines"><div><span>Threats neutralized</span><b>${money(pre)}</b></div><div><span>Unspent: ${pearls} packet${pearls===1?'':'s'}</span><b>+${money(bonus)}</b></div></div>
     ${SOCQ.length?`<div class="slog"><b>Incident log · ${SOCQ.length} event${SOCQ.length>1?'s':''}</b><div class="slv"><div class="sli" style="--n:${SOCQ.length}">${[...SOCQ,...SOCQ].map(q=>`<div>${q.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('')}</div></div></div>`:''}
     ${cardWin(nc,dup)}
     ${newWorld?`<p class="unlock" style="--pc:${WORLDS[(L+1)/10].aur[0]}">New attack unlocked: <b>${WORLDS[(L+1)/10].name}</b></p>`:''}
@@ -2457,9 +2491,9 @@ function preUI(){const m=modeOk(preL,save.mode||0)?(save.mode||0):0,lv=getLevel(
   if(cl)sp.push(`${cl} cloaked threat${cl>1?'s':''}: hides as a white asset now and then.`);if(fk)sp.push(`${fk} fake patch${fk>1?'es':''}: looks green, but it is a trap.`);
   if(lv.w===5&&lv.k)sp.push('Insider: every 3 shots a white asset turns red.');
   $('preSpec').innerHTML=sp.join('<br>');$('preGo').textContent=`Play ${MODES[m][0]}`}
-const PROLOGUE=["Hello, World", "You are 12. The family laptop is slow, full of pop-ups, and Mom just typed her bank password into a page that looked almost right.", "Somewhere, someone signs their messages NULL. Tonight they picked your house. Bad choice."];
-const CHAP=[["Home Sweet Home", "Your bedroom, the family laptop and a free antivirus you installed yourself. Mom pays you $5 to “make the pop-ups stop”. Then the neighbors start knocking.", "The email that fooled Mom was signed with a single word: NULL."], ["Westbrook High", "Word spreads: you are the kid who fixes laptops. Mr. Okafor, the IT teacher, lets you help in the computer lab after class. He pays in pizza, and sometimes in cash.", "The ransom note on the lab computers ends with: “Say hi to your mom. NULL.”"], ["Halden University", "You enroll in the cybersecurity degree. Professor Ines Duarte teaches the real tools: firewalls, packet captures, code that defends itself. Freelance jobs pay the rent.", "The worm crawling the campus network has a comment in its code: a link to your old school blog."], ["Larkspur Logistics", "First real job: IT intern at a shipping company with 300 people and one exhausted admin. Your first salary feels enormous.", "The flood that takes the website down comes from 80,000 hijacked cameras. Some of them sit on your old campus."], ["Watchtower SOC", "A small security operations center hires you as an analyst. Twelve screens, night shifts, and a team that answers every single alert.", "A trusted software update carries a backdoor. The signing key belongs to a client Watchtower protects."], ["Halcyon Group", "A big corporation recruits you as its security expert. A real title, a real office, and a salary your parents ask you to repeat twice.", "Someone inside Halcyon is leaking access. Their badge was cloned on the day you were hired."], ["Sentinel Global SOC", "The biggest SOC on the continent: 400 analysts watching factories, ports and power grids. You lead the night team.", "NULL is not attacking companies anymore. NULL is testing what makes the lights go out."], ["Ministry of Digital Affairs", "The government calls. You join the national cyber unit, protecting services that 60 million people use every day.", "A misconfigured cloud bucket exposes millions of records. The access log shows a single visitor. You know the name."], ["The Pentagon", "Defense recruits you as a civilian expert. Five sides, five rings, and a clearance you can’t mention at dinner.", "NULL now speaks with the voices of generals. Deepfakes are giving orders that can’t be undone."], ["The Whole World", "One zero-day, aimed at the systems every country trusts, all at once. Every team on the planet calls the same person. You.", "From the kid with the family laptop to the last line of defense. NULL is waiting. So is everyone else."]];
-const OUTRO=["Mom’s bank account is safe and the laptop flies again. In a notebook under your bed, the first page says only: NULL.", "The lab is back online. Mr. Okafor hands you a thick book on networks: “You have a gift. Learn to use it right.”", "The worm is gone. Professor Duarte writes your recommendation letter with one line underlined: “Hire this student.”", "Larkspur stays online through its biggest week of the year. The intern gets applause at the coffee machine.", "The backdoor closes before it ever opens. Inside the malware, a signature you have seen before. NULL has grown up too.", "The insider is caught. NULL paid them, and left you a note on their laptop: “See you at the top.”", "The grid holds and the factories keep running. Somewhere, a server goes dark. NULL is moving somewhere bigger.", "The records are locked down and the leak is traced. The minister shakes your hand. Your phone buzzes: a call from Washington.", "The fake orders are caught before anyone obeys them. You ask a deepfake general a question only the real one could answer. Silence.", "The zero-day fails. NULL’s last message: “Who are you?” You type: “The kid whose mom you phished.” The world goes back to normal and never knows how close it came."];
+const PROLOGUE=["Hello, World", "{name}, you are 12. The family laptop is slow, full of pop-ups, and Mom just typed her bank password into a page that looked almost right.", "Somewhere, someone signs their messages NULL. Tonight they picked your house. Bad choice."];
+const CHAP=[["Home Sweet Home", "Your bedroom, the family laptop and a free antivirus you installed yourself. Mom pays you $5 to “make the pop-ups stop, {name}”. Then the neighbors start knocking.", "The email that fooled Mom was signed with a single word: NULL."], ["Westbrook High", "Word spreads: {name} is the kid who fixes laptops. Mr. Okafor, the IT teacher, lets you help in the computer lab after class. He pays in pizza, and sometimes in cash.", "The ransom note on the lab computers ends with: “Say hi to your mom. NULL.”"], ["Halden University", "You enroll in the cybersecurity degree. Professor Ines Duarte teaches the real tools: firewalls, packet captures, code that defends itself. Freelance jobs pay the rent.", "The worm crawling the campus network has a comment in its code: a link to your old school blog."], ["Larkspur Logistics", "First real job: IT intern at a shipping company with 300 people and one exhausted admin. Your first salary feels enormous.", "The flood that takes the website down comes from 80,000 hijacked cameras. Some of them sit on your old campus."], ["Watchtower SOC", "A small security operations center hires you as an analyst. Twelve screens, night shifts, and a team that answers every single alert.", "A trusted software update carries a backdoor. The signing key belongs to a client Watchtower protects."], ["Halcyon Group", "A big corporation recruits you as its security expert. A real title, a real office, and a salary your parents ask you to repeat twice.", "Someone inside Halcyon is leaking access. Their badge was cloned on the day you were hired."], ["Sentinel Global SOC", "The biggest SOC on the continent: 400 analysts watching factories, ports and power grids. You lead the night team.", "NULL is not attacking companies anymore. NULL is testing what makes the lights go out."], ["Ministry of Digital Affairs", "The government calls. You join the national cyber unit, protecting services that 60 million people use every day.", "A misconfigured cloud bucket exposes millions of records. The access log shows a single visitor. You know the name."], ["The Pentagon", "Defense recruits you as a civilian expert. Five sides, five rings, and a clearance you can’t mention at dinner.", "NULL now speaks with the voices of generals. Deepfakes are giving orders that can’t be undone."], ["The Whole World", "One zero-day, aimed at the systems every country trusts, all at once. Every team on the planet calls the same person: {name}.", "From the kid with the family laptop to the last line of defense. NULL is waiting. So is everyone else."]];
+const OUTRO=["Mom’s bank account is safe and the laptop flies again. In a notebook under your bed, the first page says only: NULL.", "The lab is back online. Mr. Okafor hands you a thick book on networks: “{name}, you have a gift. Learn to use it right.”", "The worm is gone. Professor Duarte writes your recommendation letter with one line underlined: “Hire {name}.”", "Larkspur stays online through its biggest week of the year. The intern gets applause at the coffee machine.", "The backdoor closes before it ever opens. Inside the malware, a signature you have seen before. NULL has grown up too.", "The insider is caught. NULL paid them, and left you a note on their laptop: “See you at the top.”", "The grid holds and the factories keep running. Somewhere, a server goes dark. NULL is moving somewhere bigger.", "The records are locked down and the leak is traced. The minister shakes your hand. Your phone buzzes: a call from Washington.", "The fake orders are caught before anyone obeys them. You ask a deepfake general a question only the real one could answer. Silence.", "The zero-day fails. NULL’s last message: “Who are you?” You type: “{name}. The kid whose mom you phished.” The world goes back to normal and never knows how close it came."];
 const LSTORY=[
  "Mom clicked a “your parcel is delayed” link and now the laptop is crawling with junk. Red means hostile. Clean every red, the rest is just your stuff.",
  "Dad got an invoice from a shop he never used. See the basket at the bottom? That’s the sandbox. Land in it and your packet comes back.",
@@ -2471,7 +2505,7 @@ const LSTORY=[
  "The whole street’s group chat is passing around the same poisoned link. One hit is luck. Five in a row is a chain, and chains pay.",
  "Mom’s phone asked her to approve a login 30 times at 2 a.m. Lose a level once and Burst unlocks: everything at once, once.",
  "Someone is inside Mom’s email, forwarding everything out. Use your power and clear them all. The neighbors are already paying you $5 a fix.",
- "The computer lab boots to a black screen and a skull. Every file is locked. Mr. Okafor: “Can you take a look?”",
+ "The computer lab boots to a black screen and a skull. Every file is locked. Mr. Okafor: “{name}, can you take a look?”",
  "The ransom note asks the school for 3 bitcoin. It even has a support chat. Don’t open the chat.",
  "They copied the grades before locking them and now threaten to post them online. The principal goes very pale.",
  "They went for the backup drive first. Whoever did this knew exactly where it was. Get there before them.",
@@ -2487,7 +2521,7 @@ const LSTORY=[
  "Your student project is a firewall. It is now the only thing standing between the worm and the library.",
  "The botnet uses the campus Wi-Fi cameras as soldiers. Every hijacked camera points at the same door.",
  "Exam week. The worm hides in the shared lecture slides. Clean the slides without deleting the course.",
- "The worm learns. It now avoids the subnets you already cleaned. Professor Duarte smiles: “Good. Now so must you.”",
+ "The worm learns. It now avoids the subnets you already cleaned. Professor Duarte smiles: “Good, {name}. Now so must you.”",
  "A command server answers from a rented machine abroad. It replies to your probe with a single word: NULL.",
  "The botnet starts a test flood against a hospital. Using the campus network. With your name on the lab booking.",
  "Take the botnet down and your degree has a final project nobody will forget. Professor Duarte stays up with you.",
@@ -2557,8 +2591,8 @@ const LSTORY=[
  "Payment systems freeze. Nobody can buy bread, or pay ransom, which is the point.",
  "The undersea cables carry a worm that rewrites routers as it passes. Continents start drifting apart, digitally.",
  "Professor Duarte, Mr. Okafor and your old Watchtower team all join the same call. You’re not alone.",
- "Mom calls: “Is this you?” Yes. “Then eat something.” You eat something.",
- "NULL opens a chat window on your screen: “You could join me.” You close it.",
+ "Mom calls: “{name}, is this you?” Yes. “Then eat something.” You eat something.",
+ "NULL opens a chat window on your screen: “You could join me, {name}.” You close it.",
  "The last zero-day chain fires at the root every system trusts. One shot, the whole world on the line.",
  "The final threat. Clear it and NULL is finished. Everyone, everywhere, is counting on the kid with the family laptop."];
 // what you just did, shown as a SOC log line on each malware kill
@@ -2591,11 +2625,12 @@ function typeInto(el,t){cancelAnimationFrame(el._ty);const esc=x=>x.replace(/&/g
   const step=now=>{if(!el.getClientRects().length){n=t.length;put(n);return}acc+=(now-last)/1000*48;last=now;while(acc>=1&&n<t.length){acc--;n++;if(n%3===0&&on())try{tick(.025,{rate:1.8+Math.random()*.3})}catch(_){}}put(n);if(n<t.length)el._ty=requestAnimationFrame(step)};el._ty=requestAnimationFrame(step);
   el.onclick=()=>{cancelAnimationFrame(el._ty);n=t.length;put(n)}}
 // pick your hero (user 2026-12-18: "a guy or a girl, you can choose")
+const nm=t=>String(t).replace(/\{name\}/g,(save&&save.name)||'Sam');
 const HERO={f:['👩‍💻','her'],m:['👨‍💻','him']};
-function heroPick(done){const card=$('resCard');show('res');card.onclick=null;card.innerHTML=`<div class="chap story"><small>Before we start</small><h2>Who are you?</h2><p>You start at home with the family laptop and end up as the one person the whole world calls. Pick your hero.</p><div class="heroPick"><button data-h="f"><span>${HERO.f[0]}</span>Her</button><button data-h="m"><span>${HERO.m[0]}</span>Him</button></div></div>`;
-  card.querySelectorAll('[data-h]').forEach(b=>b.onclick=e=>{e.stopPropagation();save.hero=b.dataset.h;store();sfx.ui();done()})}
+function heroPick(done){const card=$('resCard');show('res');card.onclick=null;card.innerHTML=`<div class="chap story"><small>Before we start</small><h2>Who are you?</h2><p>You start at home with the family laptop and end up as the one person the whole world calls.</p><input id="heroName" maxlength="14" placeholder="Your name" autocomplete="off" value="${(save.name||'').replace(/"/g,'')}"><p style="margin-top:10px">Pick your hero:</p><div class="heroPick"><button data-h="f"><span>${HERO.f[0]}</span>Her</button><button data-h="m"><span>${HERO.m[0]}</span>Him</button></div></div>`;
+  card.querySelectorAll('[data-h]').forEach(b=>b.onclick=e=>{e.stopPropagation();save.hero=b.dataset.h;save.name=($('heroName').value||'').trim().slice(0,14)||'Sam';store();sfx.ui();done()})}
 function storyPages(pages,done){let k=0,typing=null;const card=$('resCard');
-  const page=()=>{const [sm,h,p,kick,pro]=pages[k];card.innerHTML=`<div class="chap story${pro?' pro':''}">${save.hero?`<i class="heroAv">${HERO[save.hero][0]}</i>`:''}<small>${sm}</small><h2>${h}</h2><p class="ty"></p><p class="kick ty"></p></div><div class="tapNext">Tap to continue ▸</div>`;card.classList.remove('stIn');void card.offsetWidth;card.classList.add('stIn');
+  const page=()=>{let [sm,h,p,kick,pro]=pages[k];h=nm(h);p=nm(p);kick=nm(kick);card.innerHTML=`<div class="chap story${pro?' pro':''}">${save.hero?`<i class="heroAv">${HERO[save.hero][0]}</i>`:''}<small>${sm}</small><h2>${h}</h2><p class="ty"></p><p class="kick ty"></p></div><div class="tapNext">Tap to continue ▸</div>`;card.classList.remove('stIn');void card.offsetWidth;card.classList.add('stIn');
     const els=[...card.querySelectorAll('.ty')],txt=[p,kick],esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;'),put=(el,t,n)=>el.innerHTML=esc(t.slice(0,n))+'<span style="visibility:hidden">'+esc(t.slice(n))+'</span>';els.forEach((el,j)=>put(el,txt[j],0));let e=0,n=0,acc=0,last=performance.now();
     const step=now=>{if(!card.getClientRects().length){typing=null;return}acc+=(now-last)/1000*48;last=now;while(acc>=1&&e<els.length){acc--;n++;put(els[e],txt[e],n);if(n%3===0&&on())try{tick(.025,{rate:1.8+Math.random()*.3})}catch(_){}if(n>=txt[e].length){e++;n=0;acc-=6}}
       if(e<els.length)typing=requestAnimationFrame(step);else{typing=null;card.classList.add('stDone')}};
@@ -2608,7 +2643,7 @@ function openPreview(i,noCh){if(!isUn(i))return;const w0=Math.floor(i/10);if(!sa
     const pages=(w0===0?[['Prologue',PROLOGUE[0],PROLOGUE[1],PROLOGUE[2],1]]:[]).concat([['Chapter '+(w0+1),c[0],c[1],c[2],0]]);
     const go=()=>storyPages(pages,()=>{save.seenCh[w0]=1;store();openPreview(i,1);preFrom='menu'});if(w0===0&&!save.hero){heroPick(go);return}go();return}
   preL=i;const lv=getLevel(i);preFrom=$('menu').classList.contains('on')?'menu':$('res').classList.contains('on')?'res':null;paused=true;
-  $('preW').textContent=`World ${lv.w+1} · ${WORLDS[lv.w].name} · ${CHAP[lv.w]?CHAP[lv.w][0]:''}`;typeInto($('preStory'),LSTORY[i]||'');$('preStory').style.display=LSTORY[i]?'':'none';$('preT').textContent=`${i+1} · ${lv.name}`;drawMini(lv);preUI();show('pre')}
+  $('preW').textContent=`World ${lv.w+1} · ${WORLDS[lv.w].name} · ${CHAP[lv.w]?CHAP[lv.w][0]:''}`;typeInto($('preStory'),nm(LSTORY[i]||''));$('preStory').style.display=LSTORY[i]?'':'none';$('preT').textContent=`${i+1} · ${lv.name}`;drawMini(lv);preUI();show('pre')}
 $('preModes').onclick=e=>{const b=e.target.closest('button');if(!b)return;sfx.ui();save.mode=+b.dataset.m;store();preUI();modeUI()};
 $('preGo').onclick=()=>{audio();sfx.ui();tryStart(preL)};
 $('preX').onclick=()=>{sfx.ui();if(preFrom==='res')show('res');else openMenu()};
@@ -2744,16 +2779,22 @@ const dbgAllowed=!(window.LANTERNFALL_ADS&&window.LANTERNFALL_ADS.allowDebug===f
 #dbg button,#dbg input{height:38px;padding:0 11px;border-radius:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);font-weight:700;font-size:14px;color:#fff}
 #dbg input{width:64px;font:inherit;font-weight:700;text-align:center}
 #dbg button.t[aria-pressed=true]{background:#9fffb0;color:#1a1030}
-#dbg .w{min-width:44px}
+#dbg .w{min-width:0;padding:0}#dbg .w10{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#dbg .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}#dbg .g2 button{width:100%}#dbg .sec{font:700 10.5px/1 'Chakra Petch',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#9fffb0;opacity:.75;margin-top:4px}#dbg h3 small{font-size:11px;font-weight:600;color:#c8b8ff;opacity:.7;margin-left:6px}#dbg .pri{background:#9fffb0;color:#1a1030}#dbg .warn{border-color:#ff6a7a;color:#ffb0b8}
 #fps{position:absolute;z-index:8;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 14px);font:700 12px monospace;color:#9fffb0;display:none;pointer-events:none}`;document.head.appendChild(st)}
 app.insertAdjacentHTML('beforeend',`<button id="dbgBtn" aria-label="Debug panel">DEBUG</button><div id="fps"></div>
-<div id="dbg" role="dialog" aria-label="Debug panel"><h3>Debug</h3>
-<div class="r"><span>Level</span><button data-d="prev">◀</button><input id="dbgLv" type="number" min="1" max="100" value="1"><button data-d="next">▶</button><button data-d="go">Play</button></div>
-<div class="r">${WORLDS.map((w,i)=>`<button class="w" data-d="world" data-w="${i}" style="border-color:${w.aur[0]}">W${i+1}</button>`).join('')}</div>
-<div class="r"><button class="t" data-d="inf" aria-pressed="false">Infinite packets</button><button class="t" data-d="slow" aria-pressed="false">Slow ×0.35</button><button class="t" data-d="aim" aria-pressed="false">Long aim always</button><button class="t" data-d="fps" aria-pressed="false">FPS</button></div>
-<div class="r"><button data-d="power">Trigger power</button><button data-d="pearls">+5 packets</button><button data-d="one">Leave 1 threat</button><button data-d="burst">Unlock Burst</button></div>
-<div class="r"><button data-d="win">Win now</button><button data-d="lose">Lose now</button><button data-d="unlock">Unlock all</button><button data-d="lives0">0 lives</button><button data-d="cards">All cards</button><button data-d="lives5">Full lives</button><button data-d="reset">Reset progress</button></div>
-<div class="r"><button data-d="off">Turn debug off</button><button data-d="close">Close</button></div></div>`);
+<div id="dbg" role="dialog" aria-label="Debug panel"><h3>Debug <small>tap outside to close</small></h3>
+<small class="sec">Jump to a level</small>
+<div class="r"><button data-d="prev">◀</button><input id="dbgLv" type="number" min="1" max="100" value="1"><button data-d="next">▶</button><button data-d="go" class="pri">Play</button></div>
+<div class="r w10">${WORLDS.map((w,i)=>`<button class="w" data-d="world" data-w="${i}" style="border-color:${w.aur[0]}">W${i+1}</button>`).join('')}</div>
+<small class="sec">Cheats (on / off)</small>
+<div class="g2"><button class="t" data-d="inf" aria-pressed="false">Infinite packets</button><button class="t" data-d="slow" aria-pressed="false">Slow motion ×0.35</button><button class="t" data-d="aim" aria-pressed="false">Long aim line</button><button class="t" data-d="fps" aria-pressed="false">Show FPS</button></div>
+<small class="sec">This level</small>
+<div class="g2"><button data-d="power">Trigger power</button><button data-d="pearls">+5 packets</button><button data-d="one">Leave 1 threat</button><button data-d="burst">Unlock Burst</button><button data-d="win">Win now</button><button data-d="lose">Lose now</button></div>
+<small class="sec">Progress</small>
+<div class="g2"><button data-d="unlock">Unlock all levels</button><button data-d="cards">All cards</button><button data-d="lives5">Full lives</button><button data-d="lives0">0 lives</button><button data-d="reset" class="warn">Reset progress</button><button data-d="off">Turn debug off</button></div>
+<div class="r" style="display:none"><button data-d="close">Close</button></div></div>`);
+// tap anywhere outside the panel closes it, without firing a shot (user 2026-12-18)
+document.addEventListener('pointerdown',e=>{const d=$('dbg');if(!d||!d.classList.contains('on'))return;if(d.contains(e.target)||$('dbgBtn').contains(e.target))return;d.classList.remove('on');e.stopPropagation();e.preventDefault();const swallow=ev=>{ev.stopPropagation();ev.preventDefault()};document.addEventListener('pointerup',swallow,{capture:true,once:true});document.addEventListener('click',swallow,{capture:true,once:true})},true);
 function dbgUI(){$('dbgBtn').classList.toggle('on',DBG.on);if(!DBG.on){$('dbg').classList.remove('on');$('fps').style.display='none'}
   for(const b of document.querySelectorAll('#dbg .t'))b.setAttribute('aria-pressed',String(b.dataset.d==='slow'?DBG.slow<1:!!DBG[b.dataset.d]))}
 function dbgPower(){if(state!=='fly'&&state!=='aim')return;power({t:WD.peg,x:W/2,y:320},orbs[0]);hud()}
