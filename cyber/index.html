@@ -396,7 +396,7 @@ p,.chap,.ty,#preStory{text-wrap:pretty}
     <div class="vols"><label>Volume<input type="range" id="volAll" min="0" max="100" step="5"></label><label>Effects<input type="range" id="volSfx" min="0" max="100" step="5"></label><label>Music<input type="range" id="musVol" min="0" max="100" step="5"></label></div>
     <div id="modeBox"><small>Mode</small><div class="row" id="modeRow"><button class="sm" data-m="0">Normal</button><button class="sm" data-m="1">Pro</button><button class="sm" data-m="2">Elite</button></div>
       <p id="modeInfo"></p><div id="modeWarn"><span>Changing mode restarts this level.</span><button class="sm" id="modeYes">Restart</button><button class="sm" id="modeNo">Cancel</button></div></div>
-    <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="aimBtn">Aim: trackpad</button><button class="sm" id="recBtn">Replays on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
+    <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="aimBtn">Aim: trackpad</button><button class="sm" id="endMusBtn">Endless music: Heaven</button><button class="sm" id="recBtn">Replays on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
     </div>
   </div></div>
   <button class="fab" id="helpBtn" aria-label="Threat guide">?</button><button class="fab" id="shopBtn" aria-label="Shop">+</button>
@@ -809,6 +809,13 @@ function alarmStep(t,step,e){const s=step%8,bar=Math.floor(step/8),c=bar%4;
   mNoise(t,.02,{v:.012,f:8000,type:'highpass',q:.7});mNoise(t+e/2,.015,{v:.008,f:8000,type:'highpass',q:.7});
   if(s===0&&bar%2===0){const o=AC.createOscillator(),g=AC.createGain(),d=e*16;o.type='triangle';o.frequency.setValueAtTime(660,t);o.frequency.linearRampToValueAtTime(990,t+d*.5);o.frequency.linearRampToValueAtTime(660,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.012,t+d*.5);g.gain.linearRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(MUS.pb);o.start(t);o.stop(t+d+.05)}}
 // calm wash after a win: no beat, no tempo; slow overlapping chords of the menu progression, a soft sub and rare glassy chimes
+/* Endless default music (user 2026-12-19): a slow, beatless 'ascending into heaven' ambient: wide major pads that keep rising, soft high bells, no drums */
+const HVN=[[261.63,329.63,392,493.88],[293.66,369.99,440,523.25],[329.63,392,493.88,587.33],[349.23,440,523.25,659.25],[392,493.88,587.33,739.99],[440,523.25,659.25,783.99]];
+function heavenStep(t,step){if(step%8===0){const c=Math.floor(step/8)%HVN.length,ch=HVN[c],lp=AC.createBiquadFilter(),g=AC.createGain(),d=13;lp.type='lowpass';lp.frequency.setValueAtTime(900,t);lp.frequency.linearRampToValueAtTime(2600,t+6);lp.frequency.linearRampToValueAtTime(1200,t+d);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.011,t+4.5);g.gain.setValueAtTime(.011,t+8);g.gain.linearRampToValueAtTime(.0001,t+d);lp.connect(g);g.connect(MUS.pb);
+    ch.forEach(f=>[-7,0,7].forEach(dt=>{const o=AC.createOscillator();o.type=dt?'sawtooth':'sine';o.frequency.value=f*(dt?1:.5);o.detune.value=dt;o.connect(lp);o.start(t);o.stop(t+d+.1)}));
+    mTone(ch[0]/4,t,12,{v:.035,att:4})}
+  if(step%2===0&&Math.random()<.55){const c=Math.floor(step/8)%HVN.length,ch=HVN[c],k=(step/2)%4;mTone(ch[k]*2*(k===3&&Math.random()<.5?2:1),t+Math.random()*.4,5,{v:.01,att:.03,pan:Math.random()*1.2-.6})}}
 function calmStep(t,step){if(step%6===0){const c=Math.floor(step/6)%4,ch=SONG.ch[c],lp=AC.createBiquadFilter(),g=AC.createGain(),d=9;lp.type='lowpass';lp.frequency.setValueAtTime(700,t);lp.frequency.linearRampToValueAtTime(1500,t+4);lp.frequency.linearRampToValueAtTime(800,t+d);
     g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.012,t+3);g.gain.setValueAtTime(.012,t+5.5);g.gain.linearRampToValueAtTime(.0001,t+d);lp.connect(g);g.connect(MUS.pb);
     ch.forEach(f=>[-5,5].forEach(dt=>{const o=AC.createOscillator();o.type='triangle';o.frequency.value=f;o.detune.value=dt;o.connect(lp);o.start(t);o.stop(t+d+.1)}));
@@ -830,16 +837,17 @@ function musicTick(){if(!AC||!MUS||musVol()<=0.001||document.hidden){if(MUS)MUS.
   const playing=(state==='aim'||state==='fly'||state==='clear'||state==='won')&&!app.classList.contains('menuopen');let mode=playing?'lvl':'menu';
   // after the last threat falls: the level music fades fast and a beatless, pure ambient wash fades in and carries through the win screen, cards and preview (user 2026-12-18 23:11)
   if(typeof won!=='undefined'&&won&&!duel&&state!=='menu'&&state!=='aim')mode='calm';
+  if(mode==='lvl'&&ENDLESS&&!save.endRand)mode='heaven';
   // crossfade (user 2026-12-18 21:52): the old music fades out first, then the new one fades in slowly; a quick flip back cancels the switch so the menu music never restarts
   {const t0=AC.currentTime,full=musVol()*.55;
    if(MUS.mode===undefined){MUS.mode=mode;MUS.step=0;MUS.next=t0+.12;MUS.g.gain.cancelScheduledValues(t0);MUS.g.gain.setValueAtTime(.0001,t0);if(!FOCUS)MUS.g.gain.linearRampToValueAtTime(full,t0+2.5)}
-   else if(mode!==MUS.mode&&MUS.pend!==mode){MUS.pend=mode;const out=mode==='lvl'?.5:mode==='calm'?.7:2.4;MUS.swAt=t0+out;MUS.g.gain.cancelScheduledValues(t0);MUS.g.gain.setValueAtTime(Math.max(.0001,MUS.g.gain.value),t0);MUS.g.gain.linearRampToValueAtTime(.0001,t0+out)}
+   else if(mode!==MUS.mode&&MUS.pend!==mode){MUS.pend=mode;const out=mode==='lvl'?.5:mode==='calm'||mode==='heaven'?.7:2.4;MUS.swAt=t0+out;MUS.g.gain.cancelScheduledValues(t0);MUS.g.gain.setValueAtTime(Math.max(.0001,MUS.g.gain.value),t0);MUS.g.gain.linearRampToValueAtTime(.0001,t0+out)}
    else if(mode===MUS.mode&&MUS.pend){MUS.pend=null;MUS.g.gain.cancelScheduledValues(t0);MUS.g.gain.setValueAtTime(Math.max(.0001,MUS.g.gain.value),t0);if(!FOCUS)MUS.g.gain.linearRampToValueAtTime(full,t0+.6)}
-   if(MUS.pend&&t0>=MUS.swAt){const m=MUS.pend;MUS.pend=null;MUS.mode=m;MUS.step=0;MUS.next=t0+.15;MUS.g.gain.cancelScheduledValues(t0);MUS.g.gain.setValueAtTime(.0001,t0);if(!FOCUS)MUS.g.gain.linearRampToValueAtTime(full,t0+(m==='menu'?3:m==='calm'?3.5:.8));
-     MUS.vg.gain.setTargetAtTime(m==='menu'?.05:0,t0,.2);MUS.lp.frequency.setTargetAtTime(m==='menu'?3800:m==='calm'?2600:9000,t0,.2)}}
+   if(MUS.pend&&t0>=MUS.swAt){const m=MUS.pend;MUS.pend=null;MUS.mode=m;MUS.step=0;MUS.next=t0+.15;MUS.g.gain.cancelScheduledValues(t0);MUS.g.gain.setValueAtTime(.0001,t0);if(!FOCUS)MUS.g.gain.linearRampToValueAtTime(full,t0+(m==='menu'?3:m==='calm'||m==='heaven'?3.5:.8));
+     MUS.vg.gain.setTargetAtTime(m==='menu'?.05:0,t0,.2);MUS.lp.frequency.setTargetAtTime(m==='menu'?3800:m==='calm'?2600:m==='heaven'?6000:9000,t0,.2)}}
   mode=MUS.mode;
-  const BPM=mode==='lvl'?TRACK.bpm:SONG.bpm,tn=mode==='lvl'?musTense():0,e=Math.max(.06,60/[BPM,BPM*1.15,BPM*1.25,BPM*1.35,BPM*1.5,BPM*1.65][tn]/2); // eighth notes
-  while(MUS.next<AC.currentTime+.4){if(mode==='calm'){calmStep(MUS.next,MUS.step);MUS.step++;MUS.next+=1;continue}if(tn===5){trackStep(MUS.next,MUS.step,e);if(MUS.step%2===0)clockTick(MUS.step%4===0,MUS.next); // last malware: fast song + a ticking clock, no siren (user 2026-12-18 23:33)
+  const BPM=mode==='lvl'?TRACK.bpm:SONG.bpm,/* heaven: steady, never speeds up */tn=mode==='lvl'?musTense():0,e=Math.max(.06,60/[BPM,BPM*1.15,BPM*1.25,BPM*1.35,BPM*1.5,BPM*1.65][tn]/2); // eighth notes
+  while(MUS.next<AC.currentTime+.4){if(mode==='heaven'){heavenStep(MUS.next,MUS.step);MUS.step++;MUS.next+=1;continue}if(mode==='calm'){calmStep(MUS.next,MUS.step);MUS.step++;MUS.next+=1;continue}if(tn===5){trackStep(MUS.next,MUS.step,e);if(MUS.step%2===0)clockTick(MUS.step%4===0,MUS.next); // last malware: fast song + a ticking clock, no siren (user 2026-12-18 23:33)
   MUS.step++;MUS.next+=e;continue}if(mode==='lvl'){trackStep(MUS.next,MUS.step,e);MUS.step++;MUS.next+=e;continue}
     const t=MUS.next,s=MUS.step%16,bar=Math.floor(MUS.step/16),c=bar%4,ch=SONG.ch[c],rt=SONG.rt[c],intro=bar===0,brk=bar%8===7,sw=s%2?e*SONG.sw:0;
     if(s===0){ // the chord: eight saws behind a low-pass that opens a little and closes again, all on the same slow tape wobble
@@ -1331,7 +1339,7 @@ function endlessOpen(){audio();sfx.ui();state='menu';paused=true;const d=save.en
   const info=()=>{$('endInfo').textContent=['No armored or replicating malware. Relax.','A few armored threats and a worm.','Armored, worms, cloaked threats, and the hacker strikes back.'][save.endD||0]};info();
   document.querySelectorAll('#endDiff button').forEach(b=>b.onclick=()=>{sfx.ui();save.endD=+b.dataset.d;store();document.querySelectorAll('#endDiff button').forEach(x=>x.classList.toggle('alt',x!==b));info()});
   $('endGo').onclick=()=>endlessPlay(newSeed());$('endBack').onclick=()=>{sfx.ui();openMenu();mview('vWorlds')};show('res')}
-function endlessPlay(n,d){if(d==null)d=save.endD||0;const e=endlessLevel(n,d);ENDLESS={n,d,lv:Object.assign({},e.lv,{name:'Board '+seedCode(n)}),src:e.src};sfx.ui();tryStart(e.src)}
+function endlessPlay(n,d){setTimeout(()=>{if(ENDLESS&&save.endRand)TRACK=makeTrack(Math.floor(Math.random()*100))},50);if(d==null)d=save.endD||0;const e=endlessLevel(n,d);ENDLESS={n,d,lv:Object.assign({},e.lv,{name:'Board '+seedCode(n)}),src:e.src};sfx.ui();tryStart(e.src)}
 async function endlessShare(){const url=location.origin+location.pathname+'?seed='+seedCode(ENDLESS.n)+'&d='+ENDLESS.d,text=`Cyber Drop endless board ${seedCode(ENDLESS.n)} (${END_D[ENDLESS.d]}). Can you clear it?`;
   try{if(navigator.share){await navigator.share({title:'Cyber Drop',text,url});return}}catch(_){return}
   try{await navigator.clipboard.writeText(text+' '+url);toast('Link copied')}catch(_){toast('Seed: '+seedCode(ENDLESS.n))}}
@@ -3186,6 +3194,7 @@ $('modeNo').onclick=()=>{modePick=null;modeUI();sfx.ui()};
 if(save.pro&&save.mode===undefined){save.mode=1;delete save.pro}modeUI();
 const recTxt=()=>{const on=save.recOn!==false;$('recBtn').textContent='Replays '+(on?'on':'off');$('shareBtn').style.display=on?'':'none';$('camBtn').style.display=on?'':'none'};recTxt();
 // aim style (user 2026-12-18): trackpad = relative drag (default), touch = the line points at your finger; a tap still fires, holding still still gives precision
+const emTxt=()=>$('endMusBtn').textContent=save.endRand?'Endless music: random songs':'Endless music: Heaven';emTxt();$('endMusBtn').onclick=()=>{save.endRand=!save.endRand;store();emTxt();sfx.ui();if(ENDLESS)TRACK=makeTrack(Math.floor(Math.random()*100))};
 const aimTxt=()=>$('aimBtn').textContent=save.aimMode==='touch'?'Aim: follow finger':'Aim: trackpad';aimTxt();$('aimBtn').onclick=()=>{save.aimMode=save.aimMode==='touch'?'pad':'touch';store();aimTxt();sfx.ui()};
 $('recBtn').onclick=()=>{save.recOn=save.recOn===false;store();recTxt();sfx.ui();if(!save.recOn&&REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui();
