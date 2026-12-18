@@ -2346,6 +2346,15 @@ function drawFx(g,t){for(const f of CFX){g.globalAlpha=f.lock?.5:1;
   g.globalAlpha=1}
 // slow life on a second canvas: cars and motorbikes driving the road, the plane crossing the sky, blinking beacons
 let cityRAF=0;
+// police-style helicopter sweeping a searchlight over the upper districts (user 2026-12-18)
+function heli(g,x,y,sx,sy,t,lit){g.save();g.globalAlpha=lit?1:.6;
+  const gr=g.createLinearGradient(x,y,sx,sy);gr.addColorStop(0,'rgba(255,250,210,.42)');gr.addColorStop(1,'rgba(255,250,210,.06)');g.fillStyle=gr;g.beginPath();g.moveTo(x-2,y+4);g.lineTo(sx-26,sy);g.lineTo(sx+26,sy);g.lineTo(x+2,y+4);g.closePath();g.fill();
+  g.fillStyle='rgba(255,250,215,.25)';g.beginPath();g.ellipse(sx,sy,28,11,0,0,7);g.fill();g.fillStyle='rgba(255,255,235,.25)';g.beginPath();g.ellipse(sx,sy,14,5.5,0,0,7);g.fill();
+  g.fillStyle='#1b2433';g.beginPath();g.ellipse(x,y,11,5.5,0,0,7);g.fill();g.fillRect(x+6,y-1.5,16,3);g.fillRect(x+20,y-5,2.5,7);g.fillStyle='rgba(140,200,255,.7)';g.beginPath();g.ellipse(x-5,y-.5,4,3,0,0,7);g.fill();
+  g.strokeStyle='#0d121b';g.lineWidth=1.4;g.beginPath();g.moveTo(x-7,y+7);g.lineTo(x+7,y+7);g.stroke();
+  g.strokeStyle='rgba(200,215,235,.55)';g.lineWidth=1.6;const r=Math.cos(t*40)*17;g.beginPath();g.moveTo(x-r,y-7);g.lineTo(x+r,y-7);g.stroke();g.fillStyle='#0d121b';g.fillRect(x-1,y-7,2,2);
+  if(Math.sin(t*6)>.3){g.fillStyle='#ff3a4a';g.beginPath();g.arc(x+21,y-5,1.8,0,7);g.fill()}if(Math.sin(t*6+3)>.3){g.fillStyle='#4aa8ff';g.beginPath();g.arc(x-3,y+5,1.6,0,7);g.fill()}
+  g.restore()}
 function cityLive(cv,W){cancelAnimationFrame(cityRAF);const H=CTOP+SLOT*10+60,dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';const g=cv.getContext('2d');
   const walk=[...Array(16)].map((_,k)=>({seg:k%9,t:(k*.41)%1,sp:.004+(k%4)*.0012,s:k%2?1:-1,c:['#ff6a8a','#ffd35a','#6ad0ff','#9aff8a','#c89aff','#ff9a5a','#dfe6f0'][k%7]}));
   const veh=[...Array(22)].map((_,k)=>({seg:k%9,t:(k*.37)%1,sp:.018+(k%5)*.006,dir:k%2?1:-1,moto:k%4===3,c:['#e84a5a','#f2c14a','#4ab0f2','#e8e8f0','#6ae08a','#a070f0'][k%6]}));
@@ -2353,9 +2362,10 @@ function cityLive(cv,W){cancelAnimationFrame(cityRAF);const H=CTOP+SLOT*10+60,dp
     drawFx(g,t);
     for(const p of walk){p.t+=p.sp/60;if(p.t>1){p.t=0;p.seg=(p.seg+1)%9}const [x,y]=roadPt(p.seg,p.t,W),[x2,y2]=roadPt(p.seg,Math.min(1,p.t+.01),W),ang=Math.atan2(y2-y,x2-x),o=p.s*15;g.globalAlpha=isUn((p.seg+1)*10)?1:.5;person(g,x-Math.sin(ang)*o,y+Math.cos(ang)*o+(Math.sin(t*9+p.t*40)>0?-.6:0),p.c)}g.globalAlpha=1;
     for(const v of veh){g.globalAlpha=isUn((v.seg+1)*10)?1:.55;v.t+=v.sp/60*v.dir;if(v.t>1){v.t=0;v.seg=(v.seg+1)%9}if(v.t<0){v.t=1;v.seg=(v.seg+8)%9}
-      const [x,y]=roadPt(v.seg,v.t,W),[x2,y2]=roadPt(v.seg,Math.min(1,v.t+.01),W);let ang=Math.atan2(y2-y,x2-x);if(v.dir<0)ang+=Math.PI;const off=v.dir*4.5,nx=-Math.sin(ang)*off,ny=Math.cos(ang)*off;
+      const [x,y]=roadPt(v.seg,v.t,W),[x2,y2]=roadPt(v.seg,Math.min(1,v.t+.01),W),a0=Math.atan2(y2-y,x2-x);let ang=a0;if(v.dir<0)ang+=Math.PI;const off=v.dir*4.5,nx=-Math.sin(a0)*off,ny=Math.cos(a0)*off; // each direction keeps its own lane (user 2026-12-18)
       v.moto?moto(g,x+nx,y+ny,ang):car(g,x+nx,y+ny,ang,v.c,true)}g.globalAlpha=1;
     const px=((t*18)%(W+160))-80,py=70+Math.sin(t*.4)*6;plane(g,px,py,t);
+    for(const [wi,ph] of [[5,0],[8,2.1]]){const c=cityPos(wi,W),hx=c.x+Math.sin(t*.35+ph)*W*.22,hy=c.y-230+Math.sin(t*.9+ph)*8,sx=hx+Math.sin(t*.8+ph)*70,sy=c.y-40+Math.cos(t*.6+ph)*30;heli(g,hx,hy,sx,sy,t,isUn(wi*10))}
     cityRAF=requestAnimationFrame(loop)};cityRAF=requestAnimationFrame(loop)}
 function grid(){
   const tot=w=>{let s=0;for(let i=w*10;i<w*10+10;i++)s+=save.stars[i]||0;return s};
