@@ -667,8 +667,16 @@ const sfx={
   boom(){const pan=rnd(-.7,.7);thump(rnd(70,100),35,.5,{v:.2,pan});hiss(.7,{v:.05,type:'lowpass',f0:2500,f1:400,att:.01,when:.03,pan,rv:.5});
     for(let i=0;i<4;i++)click(.04,{when:rnd(.1,.6),rate:rnd(1.3,2),pan:pan+rnd(-.3,.3),rv:.2})},
   // out of packets: the machine powers down. A minor chord on a stopping tape, the last of the signal, one soft final thump
-  lose(){duck(.4,2);stab([110,164.81,261.63],1.7,{v:.05,bright:.7,rv:.3,drop:-1500,att:.03});crush(.3,{v:.05,f0:1200,f1:200,r0:.8,r1:.2,rv:.2});
-    thump(90,38,.5,{v:.3,when:1.45});tick(.1,{when:1.45,rate:.5,lp:1200})},
+  // game over (user 2026-12-18 23:03): a heavy body-slam on the floor, a sinking boom, then the classic sad "wah wah wah waaah" muted horn
+  lose(){if(!on())return;duck(.02,4.2);
+    thump(78,26,.9,{v:.95});osc(46,1.1,{v:.7,slide:.55,rv:.45,att:.002});hiss(.22,{v:.5,type:'lowpass',f0:900,q:.6,att:.001,rv:.5});hiss(.08,{v:.25,type:'bandpass',f0:2600,q:.8,att:.001,rv:.3});
+    osc(220,1.6,{type:'sawtooth',v:.05,slide:.35,when:.05,rv:.6});
+    const t0=AC.currentTime+.75;[[233.08,.34],[220,.34],[207.65,.34],[196,1.3]].forEach(([f,d],k)=>{const t=t0+k*.38,o=AC.createOscillator(),o2=AC.createOscillator(),lp=AC.createBiquadFilter(),g=AC.createGain();
+      o.type='sawtooth';o2.type='square';o.frequency.value=f;o2.frequency.value=f*.998;lp.type='lowpass';lp.Q.value=6;
+      lp.frequency.setValueAtTime(380,t);lp.frequency.linearRampToValueAtTime(1300,t+d*.35);lp.frequency.linearRampToValueAtTime(420,t+d); // the "wah" of a plunger mute
+      if(k===3){const lf=AC.createOscillator(),lg=AC.createGain();lf.frequency.value=5.5;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(7,t+.4);lf.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);lf.start(t);lf.stop(t+d+.1);o.frequency.setValueAtTime(f,t+.5);o.frequency.linearRampToValueAtTime(f*.94,t+d)}
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.03);g.gain.setValueAtTime(.14,t+d*.75);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(lp);o2.connect(lp);lp.connect(g);out(g,t,0,.3);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05)})},
   // bonus banner: a short riser into a latch and a wire fifth
   combo(){hiss(.26,{v:.07,f0:600,f1:4500,q:1.2,att:.22,rv:.25});click(.2,{when:.25});thump(150,60,.14,{v:.2,when:.25});
     wire(659.25,{v:.15,when:.25,pan:-.3,ec:.3,fat:1});wire(987.77,{v:.13,when:.33,pan:.3,ec:.35,fat:1})},
@@ -2946,7 +2954,7 @@ $('dbg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     case 'burst':save.burstAt=0;burstUsed=false;save.lost[L]=1;store();burstLast='';burstUI();break;
     case 'one':pegs.filter(p=>p.t==='o'&&!p.lit&&!p.gone).slice(1).forEach(p=>{p.lit=true;oLeft--});hud();break;
     case 'win':if(['aim','fly','clear'].includes(state)){for(const p of pegs)if(p.t==='o'&&!p.lit){p.lit=true}oLeft=0;orbs=[];fx=[];won=true;finale=true;state='won';hud();$('dbg').classList.remove('on');setTimeout(showWin,250)}break;
-    case 'lose':if(['aim','fly','clear'].includes(state)){pearls=0;orbs=[];fx=[];state='lost';hud();$('dbg').classList.remove('on');showLose()}break;
+    case 'lose':if(['aim','fly','clear'].includes(state)){pearls=0;orbs=[];fx=[];state='lost';sfx.lose();hud();$('dbg').classList.remove('on');setTimeout(showLose,700)}break;
     case 'cards':save.cards={};CARDS.forEach(c=>save.cards[c.id]=1);store();toast('All cards unlocked');break;
     case 'lives0':save.lives=0;save.lifeQ=[300000,300000,300000,300000,300000];save.lifeAt=Date.now()+300000;store();livesUI();break;
     case 'lives5':save.lives=5;save.lifeQ=[];save.lifeAt=0;store();livesUI();break;
@@ -3056,7 +3064,7 @@ const recTxt=()=>{const on=save.recOn!==false;$('recBtn').textContent='Replays '
 $('recBtn').onclick=()=>{save.recOn=save.recOn===false;store();recTxt();sfx.ui();if(!save.recOn&&REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui();
   if(save.cam){REC.asked=false;camEnsure()}else if(REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
-window.__game={trackTest:()=>{audio();const keep=TRACK;for(let i=0;i<100;i++){TRACK=makeTrack(i);for(let st=0;st<48;st++)trackStep(AC.currentTime+5+st*.05,st,.05)}TRACK=keep;return 'ok'},reveal:w=>worldReveal(w),alarmTest:()=>{audio();if(!MUS)return 'nomus';for(let i=0;i<64;i++)alarmStep(AC.currentTime+.1+i*.1,i,.1);return !!MUS.pb},bonusTest:()=>{for(const q of pegs)if(q.t==='o')q.lit=true;oLeft=0;orbs=[];won=true;finale=true;state='won';fwT=0;packetBonus(showWin)},get st(){return state},song:i=>makeSong(i),prev:()=>preview(),setPearls:n=>{pearls=n},get tense(){return musTense()},setMode:m=>{MODE=m},getLevel,get rec(){return REC},openReplay,openPreview,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
+window.__game={loseTest:()=>{audio();sfx.lose();return 'ok'},trackTest:()=>{audio();const keep=TRACK;for(let i=0;i<100;i++){TRACK=makeTrack(i);for(let st=0;st<48;st++)trackStep(AC.currentTime+5+st*.05,st,.05)}TRACK=keep;return 'ok'},reveal:w=>worldReveal(w),alarmTest:()=>{audio();if(!MUS)return 'nomus';for(let i=0;i<64;i++)alarmStep(AC.currentTime+.1+i*.1,i,.1);return !!MUS.pb},bonusTest:()=>{for(const q of pegs)if(q.t==='o')q.lit=true;oLeft=0;orbs=[];won=true;finale=true;state='won';fwT=0;packetBonus(showWin)},get st(){return state},song:i=>makeSong(i),prev:()=>preview(),setPearls:n=>{pearls=n},get tense(){return musTense()},setMode:m=>{MODE=m},getLevel,get rec(){return REC},openReplay,openPreview,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
   get orbs(){return orbs},get energy(){return energy},get floor(){return floor},get level(){return LV},setSuck:(x,y)=>{suck=x==null?null:{x,y}},
   forceOne:()=>{pegs.filter(p=>p.t==='o'&&!p.lit).slice(1).forEach(p=>p.gone=true);oLeft=1;hud()},
   lightPower:()=>{power({t:WD.peg,x:W/2,y:320},orbs[0]);hud()},get armed(){return armed},get duel(){return duel},winNow:()=>{for(const p of pegs)if(p.t==='o'&&!p.lit)p.lit=true;oLeft=0;orbs=[];fx=[];won=true;finale=true;state='won';hud();showWin()},get BOOST(){return BOOST},get WD(){return WD},preview:()=>preview(),loseNow:()=>{pearls=0;orbs=[];fx=[];state='lost';hud();showLose()},get T(){return T},armorHit:p=>armorHit(p),get hms(){return hms}};
