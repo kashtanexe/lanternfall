@@ -1093,7 +1093,7 @@ const TUT=[
 function tutCard(){if(DBG.noIntro||duel||LV.w!==0)return false;if(!save.tutL)save.tutL={};if(save.tutL[LV.k])return false;save.tutL[LV.k]=1;store();
   const t=TUT[LV.k];paused=true;$('resCard').innerHTML=`<div class="tut"><small>Level ${LV.k+1} · tutorial</small><h2>${t[0]}</h2>${t[1].map(x=>`<p>${x}</p>`).join('')}</div><button class="big" id="tutOk">Got it</button>`;
   show('res');$('tutOk').onclick=()=>{sfx.ui();show(null);paused=false;introThreats()};return true}
-function threatCount(w,k){if(w===9)return k===9?30:20+k;if(k===9)return 25;if(w===0)return [5,7,8,9,10,14,16,18,20][k];return Math.min(20,[15,16,18,20][k]||20)}
+function threatCount(w,k){if(w===9)return k===9?30:20+k;if(k===9)return 25;if(w===0)return [5,6,8,9,10,14,16,18,20][k];return Math.min(20,[15,16,18,20][k]||20)}
 function genLevel(i){
   const w=Math.floor(i/10),k=i%10,mv=k>=6;let pegs=[];
   if(k===9){ // boss: armored core in the middle, a rotating guard ring, a static outer ring
@@ -1129,10 +1129,10 @@ function genLevel(i){
   // levels 1-5: threats only on nodes the launcher can hit directly (no other node in the straight line from the launcher)
   const seeLine=p=>st.every(q=>{if(q===p)return true;const dx=p.x-LX,dy=p.y-LY,L2=dx*dx+dy*dy,t=((q.x-LX)*dx+(q.y-LY)*dy)/L2;if(t<=0||t>=1)return true;return Math.hypot(LX+dx*t-q.x,LY+dy*t-q.y)>2*PR+3});
   {const ys=st.map(p=>p.y),y0=Math.min(...ys),y1=Math.max(...ys),top=st.filter(p=>p.y<=y0+(y1-y0)*.5&&p.y<520),easy=(w===0&&k<5)?top.filter(seeLine):[],
-   pool=(w===0&&k<5)?(easy.length>=nR?easy:top.length>=nR?top:st.filter(p=>p.y<520)):st; // levels 1-5: reds in the top half of the drawing, directly reachable when possible
-   if(w===0&&k===0){ // level 1 (user layout): 2 reds on top, 2 in the middle, 1 bottom middle of the drawing
+   pool=(w===0&&k===1)?(()=>{const ys=st.map(p=>p.y),y0=Math.min(...ys),y1=Math.max(...ys),t=easy.filter(p=>p.y<y0+(y1-y0)*.3),t2=st.filter(p=>p.y<y0+(y1-y0)*.3);return t.length>=nR?t:t2.length>=nR?t2:easy.length>=nR?easy:top})():(w===0&&k<5)?(easy.length>=nR?easy:top.length>=nR?top:st.filter(p=>p.y<520)):st; // levels 1-5: reds in the top half of the drawing, directly reachable when possible
+   if(w===0&&k===0){ // level 1 (user layout 2026-12-18): 4 reds along the top, 1 in the middle, none at the bottom
     const xs=st.map(p=>p.x),ys=st.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),xm=(x0+x1)/2,ym=(y0+y1)/2,dw=x1-x0;
-    for(const [tx,ty] of [[xm-dw*.28,y0],[xm+dw*.28,y0],[xm-dw*.22,ym],[xm+dw*.22,ym],[xm,y0+(y1-y0)*.76]]){let b=null,bd=1e9;for(const p of st){if(p.role==='o')continue;const d=Math.hypot(p.x-tx,p.y-ty);if(d<bd){bd=d;b=p}}if(b)b.role='o'}
+    for(const [tx,ty] of [[xm-dw*.38,y0],[xm-dw*.13,y0],[xm+dw*.13,y0],[xm+dw*.38,y0],[xm,ym]]){let b=null,bd=1e9;for(const p of st){if(p.role==='o')continue;const d=Math.hypot(p.x-tx,p.y-ty);if(d<bd){bd=d;b=p}}if(b)b.role='o'}
    }else{
    const ch=[];let first=pool.reduce((b,p)=>Math.hypot(p.x-220,p.y-300)<Math.hypot(b.x-220,b.y-300)?p:b,pool[0]);ch.push(first);first.role='o';
    while(ch.length<nR){let best=null,bv=-1;for(const p of pool){if(p.role==='o')continue;let m=1e9;for(const c of ch){const d=Math.hypot(p.x-c.x,p.y-c.y);if(d<m)m=d}const v=m+(p.h?6:0);if(v>bv){bv=v;best=p}}if(!best)break;best.role='o';ch.push(best)}}}
@@ -1151,7 +1151,7 @@ function genLevel(i){
   // from level 6 on, older threats come back: one ransomware in later worlds
   if(w>=2&&k>=5){const r=reds.find(p=>!p.hp&&!p.worm&&!p.cloak);if(r){r.hp=2;r.val=250}}
   if(w===8&&k>=1)spread(pegs.filter(p=>p.role==='b'&&!p.m),1+(k>=4)+(k>=8),.6).forEach(p=>p.role='f');
-  return{w,k,name:NAMES[i],pegs,bs:Math.min(1.1,.7+k*.03),pearls:k<=2?12:k<=5?11:10,art:w?[main,deco]:null,sq:mv};
+  return{w,k,name:NAMES[i],pegs,bs:Math.min(1.1,.7+k*.03),pearls:w===0&&k<2?14:k<=2?12:k<=5?11:10,art:w?[main,deco]:null,sq:mv};
 }
 // each world's signature threat, applied to fixed red nodes
 const ARM=(p,k)=>{p.hp=k>=6?3:2;p.val=250},WORM=p=>{p.worm=1;p.val=150},CLOAK=p=>{p.cloak=1;p.val=150};
