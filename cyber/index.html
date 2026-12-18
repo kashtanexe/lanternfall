@@ -452,6 +452,16 @@ function osc(f,d,{type='sine',v=.2,when=0,slide=0,att=.004,pan=0,rv=.2,det=0}={}
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+d);
   o.connect(g);out(g,t,pan,rv);o.start(t);o.stop(t+d+.05);
 }
+// slow-motion suspense (user ask): a held, high string cluster, thriller style. Detuned saws through a soft low-pass,
+// violin vibrato, a fast tremolo and a slow upward creep while the packet closes in; fades out as soon as slow-mo ends
+let SUSP=null;
+function suspStart(){if(SUSP||!on())return;const t=AC.currentTime,g=AC.createGain(),lp=AC.createBiquadFilter();
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.6);lp.type='lowpass';lp.frequency.setValueAtTime(2200,t);lp.frequency.linearRampToValueAtTime(3600,t+3);lp.Q.value=.6;lp.connect(g);
+  const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=5.5;lg.gain.value=8;lfo.connect(lg);
+  const os=[[1318.5,-7,.5],[1318.5,6,.5],[1975.5,3,.28]].map(([f,d,v])=>{const o=AC.createOscillator(),og=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*1.06,t+4);o.detune.value=d;lg.connect(o.detune);og.gain.value=v;o.connect(og);og.connect(lp);o.start(t);return o});
+  const tr=AC.createOscillator(),tg=AC.createGain();tr.frequency.value=12;tg.gain.value=.01;tr.connect(tg);tg.connect(g.gain);lfo.start(t);tr.start(t);
+  out(g,t,0,.4);SUSP={g,n:[...os,lfo,tr]}}
+function suspStop(){if(!SUSP)return;const t=AC.currentTime,{g,n}=SUSP;SUSP=null;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(Math.max(.0002,g.gain.value),t);g.gain.exponentialRampToValueAtTime(.0001,t+.4);n.forEach(o=>o.stop(t+.45))}
 // filtered noise with a moving filter (air, risers, tails)
 function hiss(d,{v=.15,when=0,type='bandpass',f0=1200,f1=0,q=.8,att=.005,pan=0,rv=.15}={}){
   if(!on())return;const t=AC.currentTime+when,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
@@ -1829,7 +1839,7 @@ function update(dt){
   ts+=((slow?.18:1)-ts)*Math.min(1,dt*(slow?10:4));zoom+=((slow?1.9:1)-zoom)*Math.min(1,dt*5);
   const fo=slowOrb&&orbs.includes(slowOrb)?slowOrb:orbs[0];
   if(slow&&fo){const tgt=pegs.find(p=>p.t==='o'&&!p.lit)||fo;camX+=((fo.x+tgt.x)/2-camX)*Math.min(1,dt*6);camY+=((fo.y+tgt.y)/2-camY)*Math.min(1,dt*6)}
-  if(slow&&!won){drumT-=dt;if(drumT<=0){drumT=.055;sfx.drum(Math.min(1,zoom-1))}}
+  if(slow&&!won&&!paused)suspStart();else suspStop();
   app.classList.toggle('slow',slow&&!won);
   let gdt=dt*ts*DBG.slow*(EXP?0:1);if(hitStop>0){hitStop-=dt;gdt*=.15}
   // pull power drains in real seconds
