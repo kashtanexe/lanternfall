@@ -312,6 +312,9 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 #resCard.stIn .chap.story{animation:stIn .35s ease-out}@keyframes stIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .tapNext{margin-top:14px;text-align:center;font-size:13px;letter-spacing:.08em;opacity:0;color:#9fe8ff;transition:opacity .3s}#resCard.stDone .tapNext{opacity:.9;animation:tapB 1.2s ease-in-out infinite}@keyframes tapB{50%{opacity:.35}}
 .chap.story.pro{border-bottom:0!important;padding-bottom:0!important;margin-bottom:0!important}
+#preStats span{display:inline-flex;align-items:center;gap:6px;font-size:16px!important;font-weight:700;padding:4px 12px!important}
+.dot{display:inline-block;width:13px;height:13px;border-radius:50%}.dot.r{background:radial-gradient(circle at 35% 30%,#ff9a9a,#e8243a 60%,#8a0c1c)}.dot.b{background:radial-gradient(circle at 35% 30%,#bfe4ff,#2a8cff 60%,#0c3a8a)}.dot.g{background:radial-gradient(circle at 35% 30%,#c8ffcf,#22c55e 60%,#0a6a2a)}
+#preObj{font-size:17px!important;font-weight:600}#preObj b{font-size:24px;font-family:var(--tech)}#preStory{cursor:pointer}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -382,8 +385,8 @@ const cv=$('cv'),ctx=cv.getContext('2d');
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 // budget: internal score units x100 = dollars ($1k per asset, $10k per malware)
-// level pay scale (user 2026-12-17): world 1 pays tens of thousands, climbing to millions only in the last world
-const WPAY=[40e3,105e3,170e3,260e3,380e3,500e3,620e3,750e3,880e3,1.5e6],KC={};
+// level pay scale (user 2026-12-18): start in the hundreds of dollars, thousands, then 10k, 100k, a million only in the last world
+const WPAY=[400,1.2e3,3e3,7e3,15e3,35e3,80e3,180e3,400e3,1.2e6],KC={};
 function lvTarget(i){const w=Math.floor(i/10),k=i%10,j=1+((i*7919)%13)/13*.3-.15;return WPAY[w]*(.8+k*.05)*j}
 function lvK(i){if(KC[i]==null){const p=parBudget(getLevel(i))||1;KC[i]=lvTarget(i)/(p*100)}return KC[i]}
 let MK=1;
@@ -2352,7 +2355,7 @@ function preUI(){const m=modeOk(preL,save.mode||0)?(save.mode||0):0,lv=getLevel(
   document.querySelectorAll('#preModes button').forEach(b=>{const k=+b.dataset.m,ok=modeOk(preL,k);b.classList.toggle('on',k===m);b.disabled=!ok;b.innerHTML=(ok?'':'🔒 ')+MODES[k][0]});$('preMI').textContent=!modeOk(preL,1)?'Clear this level in Normal to unlock Pro.':(!modeOk(preL,2)&&m!==2?modeTxt(m,lv)+' · Clear it in Pro to unlock Elite.':modeTxt(m,lv));
   const tool=lv.w<5?th.label:th.label,par=parBudget(lv)*(m===2?1.5:m===1?1.2:1),best=save.best[preL]||0,st=save.stars[preL]||0;
   $('preObj').innerHTML=`Target <b>${money(par,lvK(preL))}</b>${best?` · Best ${money(best,lvK(preL))} <b>${'★'.repeat(st)}</b>`:''}`;
-  $('preStats').innerHTML=`<span>🔴 ${reds} threats</span><span>🔵 ${lv.pearls+(m===1?3:0)} packets</span>`+(gr?`<span>🟢 ${gr} × ${tool}</span>`:'')+(lv.k>=6&&lv.k<9?'<span>↔ moving rows</span>':'')+(lv.k===9?'<span>👑 boss</span>':'');
+  $('preStats').innerHTML=`<span title="threats"><i class="dot r"></i>${reds}</span><span title="packets"><i class="dot b"></i>${lv.pearls+(m===1?3:0)}</span>`+(gr?`<span title="${tool}"><i class="dot g"></i>${gr}</span>`:'')+(lv.k>=6&&lv.k<9?'<span>↔ moving rows</span>':'')+(lv.k===9?'<span>👑 boss</span>':'');
   const sp=[],cnt=f=>lv.pegs.filter(f).length,a=cnt(p=>p.hp>1&&!p.boss),wo=cnt(p=>p.worm),cl=cnt(p=>p.cloak),fk=cnt(p=>p.role==='f');
   if(lv.k===9)sp.push('Boss: an armored core behind a rotating guard ring. Hit it several times.');
   if(a)sp.push(`${a} ransomware: needs several hits, the number shows hits left.`);if(wo)sp.push(`${wo} worm${wo>1?'s':''}: copies itself onto nearby assets.`);
@@ -2513,6 +2516,10 @@ function socLine(w,kind){const pool=kind==='r'?['EDR blocked an encryption attem
 let socLast='',SOCQ=[];function socPush(t){socLast=t;const el=$('soc');if(!el)return;const d=document.createElement('div'),tm=new Date(),hh=String(3+Math.floor(shotN/20)).padStart(2,'0'),mm=String((12+shotN*2+el.childElementCount)%60).padStart(2,'0');
   d.textContent=`[${hh}:${mm}] ✓ ${t}`;SOCQ.push({t:d.textContent,b:performance.now()});return;el.appendChild(d);requestAnimationFrame(()=>d.classList.add('in'));while(el.childElementCount>2)el.firstChild.remove();setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),400)},7000)}
 // story cards one page at a time, text typed like an RPG dialog; a tap finishes the text, the next tap moves on (user 2026-12-18)
+// RPG-style typing: text types at a normal pace, a tap shows it all (user 2026-12-18)
+function typeInto(el,t){cancelAnimationFrame(el._ty);const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;'),put=n=>el.innerHTML=esc(t.slice(0,n))+'<span style="visibility:hidden">'+esc(t.slice(n))+'</span>';let n=0,acc=0,last=performance.now();put(0);
+  const step=now=>{acc+=(now-last)/1000*48;last=now;while(acc>=1&&n<t.length){acc--;n++;if(n%3===0&&on())try{tick(.025,{rate:1.8+Math.random()*.3})}catch(_){}}put(n);if(n<t.length)el._ty=requestAnimationFrame(step)};el._ty=requestAnimationFrame(step);
+  el.onclick=()=>{cancelAnimationFrame(el._ty);n=t.length;put(n)}}
 function storyPages(pages,done){let k=0,typing=null;const card=$('resCard');
   const page=()=>{const [sm,h,p,kick,pro]=pages[k];card.innerHTML=`<div class="chap story${pro?' pro':''}"><small>${sm}</small><h2>${h}</h2><p class="ty"></p><p class="kick ty"></p></div><div class="tapNext">Tap to continue ▸</div>`;card.classList.remove('stIn');void card.offsetWidth;card.classList.add('stIn');
     const els=[...card.querySelectorAll('.ty')],txt=[p,kick],esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;'),put=(el,t,n)=>el.innerHTML=esc(t.slice(0,n))+'<span style="visibility:hidden">'+esc(t.slice(n))+'</span>';els.forEach((el,j)=>put(el,txt[j],0));let e=0,n=0,acc=0,last=performance.now();
@@ -2527,7 +2534,7 @@ function openPreview(i,noCh){if(!isUn(i))return;const w0=Math.floor(i/10);if(!sa
     const pages=(w0===0?[['Prologue',PROLOGUE[0],PROLOGUE[1],PROLOGUE[2],1]]:[]).concat([['Chapter '+(w0+1),c[0],c[1],c[2],0]]);
     storyPages(pages,()=>{save.seenCh[w0]=1;store();openPreview(i,1);preFrom='menu'});return}
   preL=i;const lv=getLevel(i);preFrom=$('menu').classList.contains('on')?'menu':$('res').classList.contains('on')?'res':null;paused=true;
-  $('preW').textContent=`World ${lv.w+1} · ${WORLDS[lv.w].name} · ${CHAP[lv.w]?CHAP[lv.w][0]:''}`;$('preStory').textContent=LSTORY[i]||'';$('preStory').style.display=LSTORY[i]?'':'none';$('preT').textContent=`${i+1} · ${lv.name}`;drawMini(lv);preUI();show('pre')}
+  $('preW').textContent=`World ${lv.w+1} · ${WORLDS[lv.w].name} · ${CHAP[lv.w]?CHAP[lv.w][0]:''}`;typeInto($('preStory'),LSTORY[i]||'');$('preStory').style.display=LSTORY[i]?'':'none';$('preT').textContent=`${i+1} · ${lv.name}`;drawMini(lv);preUI();show('pre')}
 $('preModes').onclick=e=>{const b=e.target.closest('button');if(!b)return;sfx.ui();save.mode=+b.dataset.m;store();preUI();modeUI()};
 $('preGo').onclick=()=>{audio();sfx.ui();tryStart(preL)};
 $('preX').onclick=()=>{sfx.ui();if(preFrom==='res')show('res');else openMenu()};
