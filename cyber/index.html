@@ -1411,8 +1411,8 @@ function draw(){
   drawWires(X);
   X.fillStyle='rgba(0,6,24,.28)';for(const p of pegs){if(p.gone)continue;X.beginPath();X.arc(p.x+1.5,p.y+3,(p.r||PR)+3,0,7);X.fill()}
   // malware: living blood-red glow instead of a dotted ring (user 2026-12-18)
-  for(const p of pegs){if(p.gone||p.lit||p.t!=='o'||p.cloak)continue;const r=(p.r||PR),ph=AT*3.2+p.x*.07+p.y*.05,k=.5+.5*Math.sin(ph),R2=r*(2.3+.6*k);
-    const gl=X.createRadialGradient(p.x,p.y,r*.6,p.x,p.y,R2);gl.addColorStop(0,`rgba(150,0,14,${.75+.2*k})`);gl.addColorStop(.5,`rgba(95,0,8,${.45+.25*k})`);gl.addColorStop(1,'rgba(50,0,4,0)');X.fillStyle=gl;X.beginPath();X.arc(p.x,p.y,R2,0,7);X.fill()}
+  for(const p of pegs){if(p.gone||p.lit||p.t!=='o'||p.cloak)continue;const r=(p.r||PR),ph=AT*3.2+p.x*.07+p.y*.05,k=.5+.5*Math.sin(ph),R2=r*(1.55+.3*k);
+    const gl=X.createRadialGradient(p.x,p.y,r*.85,p.x,p.y,R2);gl.addColorStop(0,`rgba(255,30,45,${.6+.3*k})`);gl.addColorStop(.5,`rgba(210,0,25,${.25+.2*k})`);gl.addColorStop(1,'rgba(160,0,15,0)');X.fillStyle=gl;X.beginPath();X.arc(p.x,p.y,R2,0,7);X.fill()}
   for(const p of pegs){if(p.gone)continue;const s=64*(1+p.pulse*.18)*((p.r||PR)/PR);let t=p.t,x=p.x;
     if(t==='o'&&!p.boss)t=p.hp>1?'r':p.worm?'w':'o';
     if(p.cloak&&!p.lit&&(AT*.9+p.x*.013)%3>.45)t='b';
