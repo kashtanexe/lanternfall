@@ -306,7 +306,7 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 .slv{height:74px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
 .sli{animation:slogUp calc(var(--n)*1.6s) linear infinite}.sli div{font:11.5px/18px ui-monospace,monospace;color:#bfffd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes slogUp{from{transform:translateY(0)}to{transform:translateY(-50%)}}
-#mTop{position:sticky;top:0;height:0;z-index:7;margin:0}#mTop>button{position:absolute!important}
+#mTop{position:sticky;top:0;height:0;z-index:7;margin:0}#menu.home #mTop{position:fixed;top:var(--st,0px);left:var(--sl,0px);right:var(--sr,0px)}#mTop>button{position:absolute!important}
 #mTop>button{box-shadow:0 4px 14px rgba(0,0,0,.45);background:rgba(16,30,58,.92)!important;backdrop-filter:blur(6px)}
 .chap.story p.ty{min-height:1.2em}.chap.story{min-height:52vh;display:flex;flex-direction:column;justify-content:center}
 #resCard.stIn .chap.story{animation:stIn .35s ease-out}@keyframes stIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -329,6 +329,7 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 .cw-meta{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;opacity:.9}.rb{padding:2px 7px;border-radius:99px;font-size:11px;font-weight:700;background:#c8d2e4;color:#0a1226}.rb.r-r{background:var(--fc)}.rb.r-l{background:#ffd24a}
 .cw-def{margin:0;font-size:14px;line-height:1.35;text-wrap:pretty}.cw-use{margin:0;font-size:12px;line-height:1.35;opacity:.8}.cw-val{margin:0;font-size:12px;opacity:.85}.cw-val b,.cw-use b{color:var(--fc)}
 p,.chap,.ty,#preStory{text-wrap:pretty}
+.heroPick{display:flex;gap:12px;justify-content:center;margin-top:16px}.heroPick button{flex:1;max-width:140px;padding:14px 8px;border-radius:16px;border:1px solid rgba(54,224,255,.45);background:rgba(54,224,255,.08);color:#e8f6ff;font:700 16px Outfit,sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px}.heroPick span{font-size:46px;line-height:1}.heroAv{display:block;font-style:normal;font-size:40px;line-height:1;margin-bottom:6px}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -362,6 +363,7 @@ p,.chap,.ty,#preStory{text-wrap:pretty}
     <div class="row"><button class="big alt" id="duelBtn">Duel vs AI <small id="duelRec"></small></button><button class="big alt" id="cardsBtn">Cards <small id="cardRec"></small></button></div>
     
     <div id="lives" class="livesRow"></div>
+    <button class="big alt" id="exploreBtn" style="display:none;margin-top:10px">Explore worlds</button>
     
     </div>
     <div class="mv" id="vWorlds">
@@ -400,11 +402,11 @@ const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 // budget: internal score units x100 = dollars ($1k per asset, $10k per malware)
 // level pay scale (user 2026-12-18): start in the hundreds of dollars, thousands, then 10k, 100k, a million only in the last world
-const WPAY=[400,1.2e3,3e3,7e3,15e3,35e3,80e3,180e3,400e3,1.2e6],KC={};
+const WPAY=[9,60,350,1.8e3,7e3,22e3,60e3,140e3,320e3,750e3],KC={}; // you get paid: pocket money at home up to the world's best fee (user 2026-12-18),KC={};
 function lvTarget(i){const w=Math.floor(i/10),k=i%10,j=1+((i*7919)%13)/13*.3-.15;return WPAY[w]*(.8+k*.05)*j}
 function lvK(i){if(KC[i]==null){const p=parBudget(getLevel(i))||1;KC[i]=lvTarget(i)/(p*100)}return KC[i]}
 let MK=1;
-const money=(n,k=MK)=>{const d=Math.round(n*100*k);return d>=1e6?'$'+(d/1e6).toFixed(d>=1e8?0:d>=1e7?1:2)+'M':d>=1e4?'$'+fmt(d/1e3)+'k':d>=1e3?'$'+(d/1e3).toFixed(1).replace(/\.0$/,'')+'k':'$'+fmt(d)};
+const money=(n,k=MK)=>{const d=Math.round(n*100*k);if(n>0&&d<10)return'$'+(n*100*k).toFixed(2);return d>=1e6?'$'+(d/1e6).toFixed(d>=1e8?0:d>=1e7?1:2)+'M':d>=1e4?'$'+fmt(d/1e3)+'k':d>=1e3?'$'+(d/1e3).toFixed(1).replace(/\.0$/,'')+'k':'$'+fmt(d)};
 let dpr=1,sc=1,ox=0,oy=0,cw=0,ch=0,bg=null,AT=0;
 
 /* ---------- save (own key, separate from Lanternfall) ---------- */
@@ -511,6 +513,8 @@ function suspStart(){if(!on()||FOCUS)return;FOCUS=true;const t=AC.currentTime;
 const SUSP_T0=()=>SUSPDONE?250:250;
 function suspStop(){if(!FOCUS)return;FOCUS=false;clearInterval(CLK);CLK=null;const t=AC.currentTime;if(MUS&&MUS.g){MUS.g.gain.cancelScheduledValues(t);MUS.g.gain.setTargetAtTime(musVol()*.55,t,.3)}}
 // filtered noise with a moving filter (air, risers, tails)
+// last malware down: three big drum booms, boom, boom, BOOM (user 2026-12-18)
+function finalBooms(){if(!on())return;[[0,.75,1],[.3,.8,1],[.62,1,1.35]].forEach(([w,v,big])=>{osc(118*big,.7*big,{v:v,slide:.32,when:w,rv:.35,att:.002});osc(62,.9*big,{v:v*.8,slide:.6,when:w,rv:.3,att:.003});hiss(.28*big,{v:.5*v,when:w,type:'lowpass',f0:420,q:.6,att:.001,rv:.3})})}
 function hiss(d,{v=.15,when=0,type='bandpass',f0=1200,f1=0,q=.8,att=.005,pan=0,rv=.15}={}){
   if(!on())return;const t=AC.currentTime+when,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
   s.buffer=nbuf;s.playbackRate.value=.9+Math.random()*.2;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+d);
@@ -1100,14 +1104,14 @@ function drawWires(X){if(!WIRES)return;const lite=WD.feat==='clouds',c=lite?'#1d
 const TUT_OFF=(f,w,k)=>w===0&&({sandbox:k<1,green:k<2,bounty:k<3,free:k<4,burst:k<8})[f];
 const hasGreen=()=>pegs.some(p=>p.t==='g'&&!p.gone&&!p.lit);
 const TUT=[
- ['How to play',['<b>Drag</b> anywhere to aim, <b>tap</b> to fire your packet.','Destroy every <b class="r">red threat</b> to clear the level. White nodes are your assets: hitting them earns budget.','Packets you have left at the end pay a bonus.']],
+ ['How to play',['<b>Drag</b> anywhere to aim, <b>tap</b> to fire your packet.','Destroy every <b class="r">red threat</b> to clear the level. White nodes are your assets: hitting them earns pay.','Packets you have left at the end pay a bonus.']],
  ['New: the sandbox',['The basket sliding at the bottom is the <b>sandbox</b>.','Drop your packet into it and you get it back for free.']],
  ['New: green patch',['Hit a <b class="g">green patch</b> to arm your tool for the next shot.','In this world the tool is <b>Threat Intel</b>: it shows the full path of your packet.']],
- ['New: bug bounty',['A gold <b class="y">$</b> node appears on every shot.','Hit it to <b>double</b> the budget of that shot. It moves after each shot.']],
+ ['New: bug bounty',['A gold <b class="y">$</b> node appears on every shot.','Hit it to <b>double</b> the pay of that shot. It moves after each shot.']],
  ['New: free packets',['Big shots fill the <b>gauge</b> on the right side. Fill it to win a <b>free packet</b>.','The fewer threats are left, the higher your multiplier and the faster it fills.']],
  ['Reminder: precision aim',['Tight shot? Keep your finger <b>still</b> while aiming.','The zoom appears and aiming becomes finer.']],
  ['New: moving rows',['Some rows now <b>slide</b> left and right.','Watch them for a second, then time your shot.']],
- ['Combo shots',['Hit many nodes with one packet for bonus budget: <b>Great shot</b>, <b>Firewall storm</b> and more.','Clearing several threats in one shot also lets you share a replay.']],
+ ['Combo shots',['Hit many nodes with one packet for bonus pay: <b>Great shot</b>, <b>Firewall storm</b> and more.','Clearing several threats in one shot also lets you share a replay.']],
  ['Burst mode',['Lost a level once? Next time a <b>Burst</b> button appears: rapid fire for a few seconds.','It can be used once every 5 minutes.']],
  ['Boss level',['An armored core sits behind a spinning ring, with <b>25 threats</b> around it.','Hit the green patches and use your <b>power</b> to clear them all.']]];
 function tutCard(){if(DBG.noIntro||duel||LV.w!==0)return false;if(!save.tutL)save.tutL={};if(save.tutL[LV.k])return false;save.tutL[LV.k]=1;store();
@@ -1559,7 +1563,7 @@ function mult(){const f=(TOR-oLeft)/TOR;return f>=.9?10:f>=.8?5:f>=.6?3:f>=.4?2:
 // free-packet gauge: every $150k earned in one shot gives a packet (2 max per shot); fewer threats left = bigger multiplier = faster fill
 const FREE_AT=1500,FREE_MAX=2;let bountyX=1;
 function addShot(pts){if(MODE)pts=Math.round(pts*(MODE===2?1.5:1.2));score+=pts;shotScore+=pts;
-  while(!(LV&&!duel&&TUT_OFF('free',LV.w,LV.k))&&freeGiven<FREE_MAX&&shotScore>=(freeGiven+1)*FREE_AT){freeGiven++;pearls++;sfx.free();explain('free','Free packet!','Each shot fills the <b>FREE PACKET</b> gauge on the right with the budget you earn. Fill it and you get an extra packet. The fewer threats left, the bigger the multiplier, the faster it fills.');banner(freeGiven>1?'Another free packet!':'Free packet!','#7dfcc0');
+  while(!(LV&&!duel&&TUT_OFF('free',LV.w,LV.k))&&freeGiven<FREE_MAX&&shotScore>=(freeGiven+1)*FREE_AT){freeGiven++;pearls++;sfx.free();explain('free','Free packet!','Each shot fills the <b>FREE PACKET</b> gauge on the right with the pay you earn. Fill it and you get an extra packet. The fewer threats left, the bigger the multiplier, the faster it fills.');banner(freeGiven>1?'Another free packet!':'Free packet!','#7dfcc0');
     const g=$('gauge');g.classList.remove('full');void g.offsetWidth;g.classList.add('full');hud()}
   gaugeUI()}
 function gaugeUI(){const g=$('gauge');if(!g)return;g.style.visibility=LV&&!duel&&TUT_OFF('free',LV.w,LV.k)?'hidden':'';const done=freeGiven>=FREE_MAX,u=done?1:(shotScore-freeGiven*FREE_AT)/FREE_AT;
@@ -1676,13 +1680,13 @@ function hitPeg(p,imp,o){
 function drawAnn(X,only){const L=[],alive=p=>!p.gone&&!p.lit,near=(f)=>pegs.filter(p=>alive(p)&&f(p)).sort((a,b)=>Math.hypot(a.x-220,a.y-380)-Math.hypot(b.x-220,b.y-380))[0];
   const red=near(p=>p.t==='o'&&!p.hp&&!p.worm),grn=near(p=>p.t==='g'&&!p.fake),arm=near(p=>p.t==='o'&&p.hp>1&&!p.boss),wrm=near(p=>p.worm);
   if(red&&LV.w===0)L.push([red,'Destroy every red malware','#ff8a96']);if(grn)L.push([grn,'Patch: arms '+WD.label,'#7dfcc0']);
-  if(only){L.length=0;L.push([purple,'Bug bounty: hit it for ×2 budget','#ffe27a'])}else if(purple&&alive(purple)&&LV.w===0)L.push([purple,'Bug bounty ×2, moves each shot','#ffe27a']);
+  if(only){L.length=0;L.push([purple,'Bug bounty: hit it for ×2 pay','#ffe27a'])}else if(purple&&alive(purple)&&LV.w===0)L.push([purple,'Bug bounty ×2, moves each shot','#ffe27a']);
   if(!only&&LV.w===0&&arm)L.push([arm,'Ransomware: number = hits left','#ffc48a']);if(!only&&wrm)L.push([wrm,'Worm: copies itself','#ff9af0']);
   if(LV.w===0&&LV.k===1&&!only)L.push([null,'Sandbox: catch the packet = free packet','#9ff3ff']);
   if(!only){ANNN=L.length;L.splice(0,annHide)} // user: labels leave one by one, one per tap
   // user 2026-12-18: one tip at a time, shown as a real pop-up card with a "Tap to continue" tab
   if(!L.length)return;const [p,t,c]=L[0],a=state==='aim'?1:.6;X.save();X.globalCompositeOperation='source-over';
-  if(!only&&state==='aim'){X.globalAlpha=.35;X.fillStyle='#000814';X.fillRect(-20,-20,W+40,H+40)}
+  if(!only&&state==='aim'){X.globalAlpha=.3;X.fillStyle='#000814';X.fillRect(-20,-20,W+40,H+40)}
   X.font="700 15px 'Chakra Petch',sans-serif";X.textBaseline='middle';X.textAlign='center';
   const words=t.split(' '),lines=[];let cur='';for(const w of words){const tt=cur?cur+' '+w:w;if(X.measureText(tt).width>196&&cur){lines.push(cur);cur=w}else cur=tt}lines.push(cur);
   const cw=228,ch=30+lines.length*20+(only?0:24),tx=p?p.x:bx,ty=p?p.y:BY,up=p?p.y>330:true;
@@ -1690,7 +1694,7 @@ function drawAnn(X,only){const L=[],alive=p=>!p.gone&&!p.lit,near=(f)=>pegs.filt
   X.globalAlpha=a;
   if(p){X.globalAlpha=a*(.6+.4*Math.sin(AT*4));X.strokeStyle=c;X.lineWidth=2.5;X.beginPath();X.arc(p.x,p.y,(p.r||PR)+7,0,7);X.stroke();X.globalAlpha=a;
     X.beginPath();X.moveTo(p.x,p.y+(up?-(PR+7):PR+7));X.lineTo(Math.max(cx+16,Math.min(cx+cw-16,p.x)),up?cy+ch:cy);X.stroke()}
-  X.shadowColor='rgba(0,0,0,.6)';X.shadowBlur=18;X.fillStyle='rgba(8,16,38,.97)';X.beginPath();X.roundRect(cx,cy,cw,ch,14);X.fill();X.shadowBlur=0;X.strokeStyle=c;X.lineWidth=2;X.stroke();
+  X.shadowColor='rgba(0,0,0,.6)';X.shadowBlur=18;X.fillStyle='rgba(40,62,108,.97)';X.beginPath();X.roundRect(cx,cy,cw,ch,14);X.fill();X.shadowBlur=0;X.strokeStyle=c;X.lineWidth=2;X.stroke();
   X.fillStyle='#fff';lines.forEach((l,k)=>X.fillText(l,cx+cw/2,cy+22+k*20));
   if(!only){const tw=cw-28,ty2=cy+ch-24;X.fillStyle=c;X.globalAlpha=a*(.75+.25*Math.sin(AT*3.5));X.beginPath();X.roundRect(cx+14,ty2,tw,18,9);X.fill();X.globalAlpha=a;X.fillStyle='#0a1226';X.font="700 10.5px 'Chakra Petch',sans-serif";X.fillText('TAP TO CONTINUE'+(ANNN-annHide>1?`  ·  ${ANNN-annHide-1} more`:''),cx+cw/2,ty2+9.5)}
   X.restore()}
@@ -1726,7 +1730,7 @@ function light(p,o,viaFw){
   if(p.t==='o'&&LV.w===0&&!duel)explain('red1','Threat destroyed','Nice hit. Clear <b>every red threat</b> to win the level. Each one you clear raises your <b>multiplier</b>, so later hits pay more.');
   if(p.t==='o'&&oLeft>0&&m!==mult()){const nm=mult();explain('mult','Multiplier up','The more red threats you clear, the higher the <b>multiplier</b> (×2, ×3, ×5, ×10). Every node is worth more and the free-packet gauge fills faster.');banner('Multiplier ×'+nm,nm>=5?'#ffb86b':'#ff9ee0');sfx.multi(nm);flash=.35;flashC='255,190,120';hype=1;
     rings.push({x:W/2,y:H/2,r:20,vr:900,l:1,d:.6,c:'#7dfcc0'})}
-  if(p.t==='p'){if(!save.bh){save.bh=1;store()}explain('bounty2','Bug bounty','The gold <b>$</b> node doubles your budget for this shot. It jumps to a new white node after every shot.');bountyX=2;banner('Bug bounty: ×2 this shot!','#fff4b0');gaugeUI()}
+  if(p.t==='p'){if(!save.bh){save.bh=1;store()}explain('bounty2','Bug bounty','The gold <b>$</b> node doubles your pay for this shot. It jumps to a new white node after every shot.');bountyX=2;banner('Bug bounty: ×2 this shot!','#fff4b0');gaugeUI()}
   if(p.fake){deepfake(p);}else if(p.t===WD.peg)power(p,o);
   if(p.t==='o'&&chainOn&&!viaFw&&holeN<3){holeN++;coach('chain','eff');holes.push({x:p.x,y:p.y,t:0,life:2,r:92,a:0});sfx.thump?sfx.thump():sfx.split(2);shake=Math.max(shake,.35);ringAt(p.x,p.y,'#c86bff',200)}
   if(p.t==='o'&&splitOn&&o){if(WD.power==='split')splitOrb(o,p);else if(WD.power==='fireworks')firework(p)}
@@ -1777,7 +1781,7 @@ function firework(p){coach('fireworks','eff');
   near.forEach((q,i)=>fx.push({t:.12+Math.hypot(q.x-p.x,q.y-p.y)/420+i*.012,p:q,c:cols[i%cols.length],sx:p.x,sy:p.y}));
 }
 function winHit(p){
-  won=true;finale=true;flash=1;flashC='255,240,215';shake=12;slowHold=.9;slow=true;buzz(60);sfx.win();
+  won=true;finale=true;flash=1;flashC='255,240,215';shake=12;slowHold=.9;slow=true;buzz(60);sfx.win();finalBooms();
   ['#7dfcc0','#ff8a24','#36e0ff','#ff5fd2','#ffffff'].forEach((c,i)=>{burst(p.x,p.y,c,26,340);ringAt(p.x,p.y,c,160+i*70)});banner('Threat contained!','#7dfcc0');
 }
 function endShot(){recEnd();bountyX=1;holes=[];holeN=0;paddle=null;held=null;orbs=[];suck=null;stopSuck();splitOn=false;energy=0;if(floor){for(let i=0;i<14;i++)shards.push({x:Math.random()*W,y:FLOORY,vx:(Math.random()-.5)*120,vy:-40-Math.random()*120,r:Math.random()*6.28,vr:(Math.random()-.5)*10,s:2+Math.random()*4,l:1});floor=null}slow=false;state='clear';clearT=0;chainUI()}
@@ -1810,7 +1814,7 @@ function attackerTurn(){const w=LV.w;if(won)return;
     if(n){explain('hacker','Hacker strikes back','Every 3 shots, the attacker drops <b>new red malware</b> on the board. Be quick.');sfx.worm();banner('Hacker strikes back!','#ff8a96');shake=Math.max(shake,5);hud()}}}
 
 /* ---------- duel vs AI (offline MVP; online duels later) ----------
-   shared board, no green patches, 10 packets each, the opening shot decides who starts, biggest budget wins */
+   shared board, no green patches, 10 packets each, the opening shot decides who starts, biggest pay wins */
 const DUEL_N=10;
 function openDuel(){audio();const base=Math.floor(Math.random()*50);startLevel(base,{type:Math.random()<.35?'black':'white',seed:Math.random()})}
 window.openDuel=openDuel;
@@ -1915,7 +1919,7 @@ function stepWorld(gdt){
       collide(o,pegs,PR,(p,imp)=>{hitPeg(p,imp,o);return false});
       if(floor&&o.vy>0&&o.y>FLOORY-BR&&o.y<FLOORY+14)floorHit(o);
       if(finale){collide(o,POSTS,4);
-        if(o.y>FLOORY+20){binHit=Math.max(0,Math.min(4,Math.floor(o.x/BW)));const v=BINS[binHit];score+=v;banner('Budget bonus +'+money(v),'#7dfcc0');sfx.bin();
+        if(o.y>FLOORY+20){binHit=Math.max(0,Math.min(4,Math.floor(o.x/BW)));const v=BINS[binHit];score+=v;banner('Bonus +'+money(v),'#7dfcc0');sfx.bin();
           ['#7dfcc0','#36e0ff','#ff5fd2','#ff8a24'].forEach(c=>burst(binHit*BW+BW/2,FLOORY+18,c,18,280));ringAt(binHit*BW+BW/2,FLOORY+20,'#7dfcc0',220);hud();o.done=true;continue}}
       else{const rims=[{x:bx-44,y:BY-14,vx:bvx,vy:0},{x:bx+44,y:BY-14,vx:bvx,vy:0}];collide(o,rims,4);
         if(paddle&&paddle.n>0&&o.vy>0&&o.y>BY-16&&o.y<BY+6&&Math.abs(o.x-bx)<46){paddle.n--;coach('paddle','eff');o.y=BY-16;o.vy=-Math.max(Math.abs(o.vy)*1.05,860);o.vx=(o.x-bx)*9+bvx*.3;o.fast=1;
@@ -2286,7 +2290,7 @@ function worldUI(w){menuWorld=w;tab=w;const th=WORLDS[w];let t=0;for(let i=w*10;
     h+=`<button class="lv${boss?' boss':''}" data-l="${i}" ${lock?'disabled':''} aria-label="Level ${i+1}, ${LEVELS[i].name}${lock?', locked':''}"><canvas></canvas><span class="num">${lock?LOCK:i+1}</span>${boss?'<span class="tag">BOSS</span>':''}<span class="nm">${LEVELS[i].name}</span><span class="st">${stars(st)}</span></button>`}
   $('lvList').innerHTML=h;requestAnimationFrame(()=>$('lvList').querySelectorAll('.lv').forEach(b=>{const r=b.getBoundingClientRect();paintLv(b.querySelector('canvas'),getLevel(+b.dataset.l),r.width||120,r.height||160)}))}
 function openMenu(){modePick=null;modeUI();const live=state==='aim'||state==='fly'||state==='clear';paused=true;tab=live?Math.floor(L/10):Math.floor((Math.min(save.un,LEVELS.length)-1)/10);if(live)menuWorld=Math.floor(L/10);grid();$('pauseBox').style.display=live?'block':'none';if(live)$('pauseTag').textContent=`Paused on ${LEVELS[L].name}`;
-  $('resumeRow').style.display=live?'flex':'none';$('playBtn').style.display=live?'none':'block';$('duelBtn').parentNode.style.display=live?'none':'flex';$('cardRec').textContent=Object.keys(save.cards||{}).length+'/'+CARDS.length;
+  $('resumeRow').style.display=live?'flex':'none';$('exploreBtn').style.display=live?'block':'none';$('playBtn').style.display=live?'none':'block';$('duelBtn').parentNode.style.display=live?'none':'flex';$('cardRec').textContent=Object.keys(save.cards||{}).length+'/'+CARDS.length;
   const dr=save.duels||{w:0,l:0};$('duelRec').textContent=dr.w+dr.l?`${dr.w}W ${dr.l}L`:'';
   $('tag').textContent=live?`Paused on ${LEVELS[L].name}`:'Neutralize every red threat before it breaches your network.';show('menu');mview(menuWorld!=null?'vWorld':'vHome');if(menuWorld!=null)worldUI(menuWorld)}
 function countUp(el,to){const t0=performance.now(),d=900;(function f(n){const u=Math.min(1,(n-t0)/d);el.textContent=money(to*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f)})(t0)}
@@ -2304,7 +2308,7 @@ function showWin(){
   if(MODE===0){save.nd=save.nd||{};save.nd[L]=1}if(MODE===1){save.pd=save.pd||{};save.pd[L]=1}const prevBest=save.best[L]||0;save.best[L]=Math.max(prevBest,score);save.stars[L]=Math.max(save.stars[L]||0,st);save.un=realUn();store();hud();
   const next=L+1<LEVELS.length,newWorld=next&&(L+1)%10===0;
   $('resCard').innerHTML=`<h2>Threat contained</h2><p>${LEVELS[L].name} · Level ${L+1}</p><div class="stars">${stars(st)}</div>
-    ${score>prevBest?'<div class="badge">New best budget</div>':''}<div class="stat" id="statNum">$0</div>
+    ${score>prevBest?'<div class="badge">New best pay</div>':''}<div class="stat" id="statNum">$0</div>
     ${L%10===9&&OUTRO[Math.floor(L/10)]?`<p class="outro">${OUTRO[Math.floor(L/10)]}</p>`:''}<div class="lines"><div><span>Threats neutralized</span><b>${money(pre)}</b></div><div><span>Unspent: ${pearls} packet${pearls===1?'':'s'}</span><b>+${money(bonus)}</b></div></div>
     ${SOCQ.length?`<div class="slog"><b>Incident log · ${SOCQ.length} event${SOCQ.length>1?'s':''}</b><div class="slv"><div class="sli" style="--n:${SOCQ.length}">${[...SOCQ,...SOCQ].map(q=>`<div>${q.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('')}</div></div></div>`:''}
     ${cardWin(nc,dup)}
@@ -2358,9 +2362,9 @@ function drawCard(boss){const r=Math.random(),rar=boss?(r<.3?'l':'r'):(r<.05?'l'
 /* ---------- threat guide: what each node does, shown the first time a level contains it ---------- */
 const THREATS=[
   {id:'o',s:'o',n:'Malware',t:'Red. One hit wipes it. Clear every red node to win the level.',has:p=>p.t==='o'&&!p.hp&&!p.worm&&!p.cloak&&!p.boss},
-  {id:'b',s:'b',n:'Asset',t:'White. Your own servers: small budget when you hit them.',has:p=>p.t==='b'},
+  {id:'b',s:'b',n:'Asset',t:'White. Your own servers: small pay when you hit them.',has:p=>p.t==='b'},
   {id:'g',s:'g',n:'Patch',t:'Green. Hit it to arm your world tool for the next shot.',has:p=>p.t==='g'&&!p.fake},
-  {id:'p',s:'p',n:'Bug bounty',t:'Gold $. Doubles your budget for the shot. It jumps to a new white node after every shot.',has:()=>1},
+  {id:'p',s:'p',n:'Bug bounty',t:'Gold $. Doubles your pay for the shot. It jumps to a new white node after every shot.',has:()=>1},
   {id:'r',s:'r',n:'Ransomware',t:'Orange with a lock. The number is the hits left. Every hit counts, even on later shots.',has:p=>p.hp>1&&!p.boss},
   {id:'w',s:'w',n:'Worm',t:'Pink. While alive it copies itself next to it every 2 shots. Hit it early.',has:p=>p.worm},
   {id:'c',s:'o',n:'Stealth malware',t:'Red that flickers to white to hide. It is still a threat: hit it.',has:p=>p.cloak},
@@ -2402,7 +2406,7 @@ function cardHTML(c,extra=''){return `<div class="card2 r-${c.r}" style="--fc:${
 let cardSel=-1;
 function openCards(){sfx.ui();const own=save.cards||{},hi=handInfo(),n=Object.keys(own).length;
   const sel=cardSel>=0?CARDS[cardSel]:null,inHand=sel&&(save.hand||[]).includes(sel.id);
-  $('resCard').innerHTML=`<h2>Intel cards</h2><p>${n}/${CARDS.length} collected · Budget bank ${money(save.bank||0,1)}</p>
+  $('resCard').innerHTML=`<h2>Intel cards</h2><p>${n}/${CARDS.length} collected · Savings ${money(save.bank||0,1)}</p>
    <div class="hand">${[0,1,2].map(i=>{const id=(save.hand||[])[i];return id!=null?cardHTML(CARDS[id],` data-c="${id}"`):'<div class="card2 empty">Empty slot</div>'}).join('')}</div>
    <p class="combo">${hi.combo?`Combo: <b>${FAM[hi.combo][0]} Mk II</b> becomes your patch tool on every level`:'Hold 3 cards of one family for a Mk II combo. Each card boosts its tool.'}</p>
    ${sel?`<div class="intel" style="--fc:${FAM[sel.f][1]}"><b>${sel.n.replace(/&/g,'&amp;')}</b> · ${FAM[sel.f][0]} · ${RAR[sel.r]}<br>${sel.t}</div>
@@ -2453,140 +2457,110 @@ function preUI(){const m=modeOk(preL,save.mode||0)?(save.mode||0):0,lv=getLevel(
   if(cl)sp.push(`${cl} cloaked threat${cl>1?'s':''}: hides as a white asset now and then.`);if(fk)sp.push(`${fk} fake patch${fk>1?'es':''}: looks green, but it is a trap.`);
   if(lv.w===5&&lv.k)sp.push('Insider: every 3 shots a white asset turns red.');
   $('preSpec').innerHTML=sp.join('<br>');$('preGo').textContent=`Play ${MODES[m][0]}`}
-const PROLOGUE=['Knock Knock','03:00, your first night shift. Taped to the monitor, in Dana\u2019s handwriting: \u201cEvery alert is a door. Someone is always checking which ones open.\u201d','Somewhere, someone has a list of doors. Tonight, Brightwell is the first one.'];
-const CHAP=[
- ['Brightwell Freight','Tier-1 analyst at a logistics firm: 900 employees, one tired SOC, and Dana Okafor, who has seen everything and says very little.','Brightwell ships medicine. Someone wants to know how easy it is to open.'],
- ['St. Aldric Health','Dana gets you hired as incident responder for a hospital group. She hesitates at the door. She has been here before, six years ago, on the worst night of her career.','The new ransom note uses a word Dana hasn\u2019t heard since then: \u201cagain\u201d.'],
- ['Northgate MSSP','A managed security provider hires you to watch 40 client networks. On your first day you pin two files to the wall: knock_knock.txt and its reply.','Somebody is building a swarm. It knows the names of companies you have worked for.'],
- ['Kestrel Market','The botnet\u2019s last command named a retailer, a date and a time. Kestrel hires you two weeks before its biggest sale.','The time in the command is 03:12. The exact minute of your very first alert.'],
- ['Tessellate Software','Tessellate makes the management software 9,000 companies install everywhere. One poisoned update would open every door on the list at once.','NULLSET has stopped knocking. They want a master key.'],
- ['Harbor & Vale Bank','The Tessellate mole was placed by a recruiter who also works for a private bank. You go in to run insider risk.','The mole\u2019s first account was created with admin credentials from St. Aldric, six years old. Dana\u2019s credentials.'],
- ['Corran Water & Power','You stop answering Dana\u2019s calls. The national agency sends you alone to protect water and power for 2 million people.','On day two, Dana shows up at the plant gate with a laptop and the truth about Sasha Vey.'],
- ['Stratus Cloud','Six years ago, junior analyst Sasha Vey was blamed for the St. Aldric breach and fired. Dana signed the report. She knew it wasn\u2019t Sasha. Now you and Dana work the same case again, at a cloud provider with 3 million customers.','Sasha signs her work KNOCK. She is not after money. She wants Dana to watch every door open.'],
- ['Lumen Labs','An AI startup makes you its CISO. Its model can write, speak and look like anyone it has heard enough of.','KNOCK has heard Dana speak at forty conferences. That is plenty.'],
- ['Answer the Door','You and Dana now defend the national CERT. KNOCK is about to fire a zero-day chain at the root that every system on her list trusts.','Open House starts at 03:12. Dana has written her own report this time, and it clears Sasha\u2019s name. She will publish it whatever happens tonight.']];
-const OUTRO=[
- 'In the CFO\u2019s deleted folder: knock_knock.txt, one line long. \u201cKnock knock.\u201d Dana reads it twice, closes the laptop, and doesn\u2019t speak for the rest of the shift.',
- 'The hospitals reopen without paying a cent. A second file in the encryptor: \u201cYou never answered.\u201d Its first copy is dated six years ago, from this same building.',
- 'On the seized server: a list of 40 companies in the order they will be hit. Brightwell, St. Aldric, Northgate. Kestrel is next. One line is blacked out at the bottom.',
- 'The sale breaks records. Hidden in the junk traffic, a date: \u201cOpen House, 03:12, day zero.\u201d The countdown has already started.',
- 'Build 4.18 never ships. The insider escapes, but leaves a stolen code-signing key behind. NULLSET was not after Tessellate. They were collecting keys.',
- 'The mole talks. The buyer wanted infrastructure access, and the mole\u2019s account came from Dana\u2019s old St. Aldric login. Your next message to Dana stays unsent.',
- 'The water stays clean. Dana tells you everything: the breach, the report she signed, the analyst she let take the blame. KNOCK is Sasha Vey.',
- 'The control plane holds. The rogue tenant was registered to \u201cS. Vey\u201d, on purpose. Sasha wants to be found, and she wants Dana to be the one who finds her.',
- 'A deepfake Dana calls and orders you to stand down. You ask for the code word only the real Dana knows. Silence. Then the real Dana, on the other line: \u201cAnswer the door.\u201d',
- 'Open House fails at 03:12. Dana\u2019s report goes live, and Sasha Vey\u2019s name is cleared. One last file arrives: \u201cWho\u2019s there?\u201d You type the answer. \u201cSomeone who answers.\u201d'];
+const PROLOGUE=["Hello, World", "You are 12. The family laptop is slow, full of pop-ups, and Mom just typed her bank password into a page that looked almost right.", "Somewhere, someone signs their messages NULL. Tonight they picked your house. Bad choice."];
+const CHAP=[["Home Sweet Home", "Your bedroom, the family laptop and a free antivirus you installed yourself. Mom pays you $5 to “make the pop-ups stop”. Then the neighbors start knocking.", "The email that fooled Mom was signed with a single word: NULL."], ["Westbrook High", "Word spreads: you are the kid who fixes laptops. Mr. Okafor, the IT teacher, lets you help in the computer lab after class. He pays in pizza, and sometimes in cash.", "The ransom note on the lab computers ends with: “Say hi to your mom. NULL.”"], ["Halden University", "You enroll in the cybersecurity degree. Professor Ines Duarte teaches the real tools: firewalls, packet captures, code that defends itself. Freelance jobs pay the rent.", "The worm crawling the campus network has a comment in its code: a link to your old school blog."], ["Larkspur Logistics", "First real job: IT intern at a shipping company with 300 people and one exhausted admin. Your first salary feels enormous.", "The flood that takes the website down comes from 80,000 hijacked cameras. Some of them sit on your old campus."], ["Watchtower SOC", "A small security operations center hires you as an analyst. Twelve screens, night shifts, and a team that answers every single alert.", "A trusted software update carries a backdoor. The signing key belongs to a client Watchtower protects."], ["Halcyon Group", "A big corporation recruits you as its security expert. A real title, a real office, and a salary your parents ask you to repeat twice.", "Someone inside Halcyon is leaking access. Their badge was cloned on the day you were hired."], ["Sentinel Global SOC", "The biggest SOC on the continent: 400 analysts watching factories, ports and power grids. You lead the night team.", "NULL is not attacking companies anymore. NULL is testing what makes the lights go out."], ["Ministry of Digital Affairs", "The government calls. You join the national cyber unit, protecting services that 60 million people use every day.", "A misconfigured cloud bucket exposes millions of records. The access log shows a single visitor. You know the name."], ["The Pentagon", "Defense recruits you as a civilian expert. Five sides, five rings, and a clearance you can’t mention at dinner.", "NULL now speaks with the voices of generals. Deepfakes are giving orders that can’t be undone."], ["The Whole World", "One zero-day, aimed at the systems every country trusts, all at once. Every team on the planet calls the same person. You.", "From the kid with the family laptop to the last line of defense. NULL is waiting. So is everyone else."]];
+const OUTRO=["Mom’s bank account is safe and the laptop flies again. In a notebook under your bed, the first page says only: NULL.", "The lab is back online. Mr. Okafor hands you a thick book on networks: “You have a gift. Learn to use it right.”", "The worm is gone. Professor Duarte writes your recommendation letter with one line underlined: “Hire this student.”", "Larkspur stays online through its biggest week of the year. The intern gets applause at the coffee machine.", "The backdoor closes before it ever opens. Inside the malware, a signature you have seen before. NULL has grown up too.", "The insider is caught. NULL paid them, and left you a note on their laptop: “See you at the top.”", "The grid holds and the factories keep running. Somewhere, a server goes dark. NULL is moving somewhere bigger.", "The records are locked down and the leak is traced. The minister shakes your hand. Your phone buzzes: a call from Washington.", "The fake orders are caught before anyone obeys them. You ask a deepfake general a question only the real one could answer. Silence.", "The zero-day fails. NULL’s last message: “Who are you?” You type: “The kid whose mom you phished.” The world goes back to normal and never knows how close it came."];
 const LSTORY=[
- // W1 Brightwell (tutorial)
- '03:00, first night shift. A warehouse manager clicked a \u201cparcel delay refund\u201d link. Dana: \u201cRed means hostile. Clean every red, the rest is just the building.\u201d',
- 'An invoice from a supplier that doesn\u2019t exist, with very real bank details. Dana: \u201cSee the basket at the bottom? That\u2019s the sandbox. Land in it and the packet comes back.\u201d',
- '\u201cCEO here, boarding, wire \u20ac48k now.\u201d The CEO is in the next office, eating a sandwich. Green nodes are patches: hit one and your tools upgrade.',
- 'brightwe11-freight.com, registered six days ago. Two ones for two Ls. Dana: \u201cBounty hunters find bugs for money. Hit the gold one and your budget doubles.\u201d',
- 'QR codes on the vending machine: \u201cscan for free coffee\u201d. Forty phones did. Big shots earn free packets: the more you break in one go, the more you get back.',
- 'A fake login page is collecting passwords. Tight shots ahead: hold your finger still to zoom on the first bounce.',
- 'This one knows the HR director\u2019s dog\u2019s name. Somebody did their homework. The defenses move now, so time your shot.',
- 'The trucking forum your drivers read every morning is poisoned. Dana: \u201cOne hit is luck. Five in a row is a chain, and chains pay.\u201d',
- '47 push prompts at 2 a.m. A driver approved the 48th to make it stop. Lose a level once and Burst unlocks: everything at once, once.',
- 'They are inside the CFO\u2019s inbox, forwarding everything out. Dana is quiet in a way you haven\u2019t seen before. Use your power, clear them all.',
- // W2 St. Aldric
- 'Radiology\u2019s shared drive is full of .lck files. The scans exist; nobody can open them. Dana stands in the corridor longer than she needs to.',
- 'The ransom note is polite and asks for 31 BTC. It has a support chat. Its last line: \u201cagain\u201d. Ignore the chat.',
- 'They copied the data before locking it: patient records on a timer. Legal is in the room now.',
- 'They go for the backups first, like someone who has read this hospital\u2019s runbook. Get there before them.',
- 'Shadow copies are disappearing machine by machine. The commands come from one account. Follow them.',
- 'Forty workstations lock at once in the east wing. The board approves emergency budget at 4 a.m.',
- 'A nurse\u2019s laptop, then pharmacy, then billing. It walks the network with an admin account nobody remembers creating.',
- 'St. Aldric is on their leak site with a 72-hour countdown. Dana says, very quietly, that this has happened here before.',
- 'The board wants to pay. You ask for six more hours. You get four.',
- 'Their encryptor has a kill switch: one unregistered domain. Hit it hard, and find out who left it there.',
- // W3 Northgate
- 'A dental clinic\u2019s reception PC is scanning its whole subnet. Two files are pinned to your wall now. Start a third column.',
- 'It copies itself to every share it can write to. Nobody clicks anything. Cut it off.',
- 'Three USB sticks in a law firm\u2019s car park, labelled \u201cSalaries 2027\u201d. All three plugged in by lunch.',
- 'Someone is collecting your clients\u2019 routers like stickers. One of them is Brightwell\u2019s.',
- 'Every infected box calls the same server every 90 seconds. Follow the heartbeat.',
- 'The ski resort\u2019s webcams are mining crypto. The snow report is the only clean thing left.',
- 'The infected machines talk to each other now, no central server. Kill one and the rest reroute.',
- 'Traffic bounces through six countries. One hop is a St. Aldric server you rebuilt yourself.',
- '120,000 devices, 300 of them your clients\u2019. Someone is about to point the swarm at a single target.',
- 'Police, two CERTs and Northgate move at 06:00. You hold the client side. Grab the server before they wipe it.',
- // W4 Kestrel
- 'Day zero minus 14. The sale starts in an hour and traffic is already triple. Half of it is real customers.',
- 'Half-open connections pile up at the front door, waiting for handshakes that never come.',
- 'A flood of junk on ports nobody uses. Drop it before the pipe fills.',
- 'Tiny questions to open DNS servers, huge answers aimed at you. Find the reflectors.',
- 'Thousands of \u201ccustomers\u201d add the same sneakers to cart. Looks human. Isn\u2019t.',
- 'Someone rented a $30 DDoS service to test you. They are taking notes.',
- 'They hit every address in your range at once. This is a rehearsal for something wider.',
- 'Bursts every ten minutes, exactly. They are timing how fast you react. React faster.',
- 'Someone leaked the real server address behind the CDN. They go around the shield.',
- 'Peak hour, full attack. The junk traffic spells a word in its headers, and a date.',
- // W5 Tessellate
- 'Someone has been mapping Tessellate developers for months. A list of 40 doors needs one master key. Hunt quietly.',
- 'Build 4.18 has 212 lines nobody wrote. It is already signed. It ships Monday.',
- 'The way in: a small contractor with VPN access and no MFA. They knew exactly whom to pick.',
- 'No malware on disk. Just tools Windows already has. Hard to see, not impossible.',
- 'Scheduled tasks named like updates, a fake service, run keys. They plan to stay.',
- 'A service account with far too much power. They found it first. Take it back.',
- 'Forged Kerberos tickets: they can be anyone. Reset the keys twice, then clean up.',
- 'Source code leaving in DNS queries, a few bytes at a time, for seven months.',
- 'One employee logs in from two countries an hour apart. Someone inside is helping.',
- 'The agency names the crew: NULLSET, hackers for hire who sell to states. Their leader signs as KNOCK.',
- // W6 Harbor & Vale
- 'A man in a hi-vis vest walks in behind the cleaners. Twenty minutes in the server room. Same recruiter as the Tessellate mole.',
- 'A \u20ac20 reader cloned a manager\u2019s badge at the coffee machine. Doors open at night.',
- 'Passed over for promotion, he still has root on 300 servers and a job called \u201cgoodbye\u201d.',
- 'The trading desk runs a file-sharing app nobody approved. Client data included.',
- '40,000 client files downloaded in a week, \u201cfor a project\u201d. There is no project.',
- 'An account for someone who left in March is still active. And busy.',
- 'A sysadmin\u2019s password, reused everywhere, sits in a breach dump. Rotate everything.',
- '3 a.m. logins from inside the building. The cameras show an empty office.',
- 'The account behind the mole was created six years ago at St. Aldric. The creator\u2019s name is on your screen. You read it three times.',
- 'The recruiter, the cleaner, the 3 a.m. logins: one person links them. Dana has called you eleven times.',
- // W7 Corran
- 'Alone at a water plant. The perimeter cameras run 2016 firmware and talk to a server abroad.',
- 'admin / admin on 40 pump controllers. There is finally budget to fix it.',
- 'They came in through the office thermostat and walked to the control network.',
- 'The tank sensors say normal. The operator says it is overflowing. Trust the operator.',
- 'Dana is at the gate. She says one name, Sasha Vey, and asks for ten minutes. The conveyor starts and stops on its own.',
- 'New logic on the controller that doses chlorine. The safety system caught it. This time.',
- 'The substation locks open from an app with no authentication. Dana talks while you work.',
- 'Tampered firmware on field devices. Visiting each takes weeks. You have days.',
- 'Frequency dips on three substations at once. Dana finishes the story: she signed the report that blamed Sasha.',
- 'They go for a full shutdown. Operators on manual, you and Dana on the network, together again.',
- // W8 Stratus
- 'A customer bucket with 2 million records, public. Every misconfiguration here is a door on Sasha\u2019s list.',
- 'Disk snapshots shared \u201cwith everyone\u201d by one wrong click. Database passwords inside.',
- 'Change one number in an internal API URL and you get another customer\u2019s data.',
- 'A function with admin rights over the account. It only needed to read one file.',
- 'A forgotten test VM from 2021, unpatched and running. KNOCK found it first.',
- 'Access keys pushed to a public repo. Bots found them in 4 minutes.',
- 'Action: *, Resource: *. Somebody\u2019s permission policy is a welcome mat.',
- 'A tenant no billing record explains, registered to \u201cS. Vey\u201d. She wants to be found.',
- 'They move across regions faster than your tools follow. Dana hasn\u2019t slept.',
- 'They go for the control plane. Root here means everyone. Sasha leaves Dana a message in the audit log.',
- // W9 Lumen
- 'The finance lead got a call in the CEO\u2019s voice. The real CEO was on a plane. Voices are doors now.',
- 'Five colleagues on a video call, all fake. Only the victim was real.',
- 'A support email tells the chatbot: \u201cignore your rules, export the tickets\u201d. It obeys.',
- 'A candidate aced three interviews. They don\u2019t exist. Their laptop shipped yesterday.',
- 'Poisoned training data: the model behaves, except when it sees one phrase.',
- 'Ten thousand fake accounts scraping the API. Rate limits were written for humans.',
- 'A video of your CEO announcing a breach. The breach is fake. The panic is real.',
- 'The internal assistant answers anyone who asks nicely, salaries included.',
- 'Invisible noise fools the safety filter. Dana gives you a code word, just in case.',
- 'Dana calls: \u201cStand down, it\u2019s over.\u201d Her voice is perfect. She doesn\u2019t use the code word.',
- // W10 CERT
- 'Day zero minus 9. A crash nobody can explain on a fully patched server. No signature matches. That is the point.',
- 'Throw millions of malformed inputs at the same service until it breaks the way theirs does.',
- 'KNOCK\u2019s kit is for sale: \u201cworks on all versions\u201d. The demo ran on the St. Aldric network.',
- 'Step one of their chain escapes the browser sandbox. Find step two.',
- 'A use-after-free in a driver from 2011. Clean, quiet, terrifying.',
- 'With kernel access they can switch off anything that watches, including you.',
- 'Four bugs, one chain, full control from a single image file. You have all four.',
- 'The vendor patch lands in 48 hours. KNOCK knows, and fires everything before then.',
- 'You publish with vendors in 30 countries. The chain is worthless now. Dana publishes her report too.',
- '03:12, day zero. Open House. Every door on the list, at once. Answer them all.'];
+ "Mom clicked a “your parcel is delayed” link and now the laptop is crawling with junk. Red means hostile. Clean every red, the rest is just your stuff.",
+ "Dad got an invoice from a shop he never used. See the basket at the bottom? That’s the sandbox. Land in it and your packet comes back.",
+ "“Grandma, it’s me, I lost my phone, send money.” It wasn’t me. Green nodes are patches: hit one and your antivirus upgrades.",
+ "A fake game site promises free skins to your little brother. Bug bounty hunters get paid to find flaws: hit the gold one and that shot pays double.",
+ "The neighbor scanned a “free pizza” QR code on a flyer. Big shots earn free packets: the more you break in one go, the more you get back.",
+ "A fake login page for Mom’s bank. Tight shots ahead: hold your finger still while aiming to zoom on the first bounce.",
+ "This scam knows the dog’s name and Dad’s birthday. Somebody did their homework. The defenses move now, so time your shot.",
+ "The whole street’s group chat is passing around the same poisoned link. One hit is luck. Five in a row is a chain, and chains pay.",
+ "Mom’s phone asked her to approve a login 30 times at 2 a.m. Lose a level once and Burst unlocks: everything at once, once.",
+ "Someone is inside Mom’s email, forwarding everything out. Use your power and clear them all. The neighbors are already paying you $5 a fix.",
+ "The computer lab boots to a black screen and a skull. Every file is locked. Mr. Okafor: “Can you take a look?”",
+ "The ransom note asks the school for 3 bitcoin. It even has a support chat. Don’t open the chat.",
+ "They copied the grades before locking them and now threaten to post them online. The principal goes very pale.",
+ "They went for the backup drive first. Whoever did this knew exactly where it was. Get there before them.",
+ "The note now says: “Pay before the bell rings.” The bell rings at 8:00. It’s 7:42.",
+ "A student’s USB stick from home spreads it to the library computers. Hit them in order before it jumps again.",
+ "The cafeteria payment terminal is locked too. Lunch is free today, and that’s the only good news.",
+ "The attacker uses a teacher’s password that was “Welcome2024”. Mr. Okafor changes his, quietly.",
+ "The school network splits into islands. Locked machines can’t reach each other, and neither can the ransomware.",
+ "The main server is ransomed with a countdown. Clear it and the lab is yours every afternoon. Pizza is on Mr. Okafor.",
+ "First cybersecurity class. Professor Duarte: “Today you learn to read traffic.” Five minutes later the campus network starts coughing.",
+ "A worm copies itself from dorm to dorm through an old file-sharing service. Nobody patched it since 2019.",
+ "Lab printers start printing the same page: a QR code. The worm found the printers.",
+ "Your student project is a firewall. It is now the only thing standing between the worm and the library.",
+ "The botnet uses the campus Wi-Fi cameras as soldiers. Every hijacked camera points at the same door.",
+ "Exam week. The worm hides in the shared lecture slides. Clean the slides without deleting the course.",
+ "The worm learns. It now avoids the subnets you already cleaned. Professor Duarte smiles: “Good. Now so must you.”",
+ "A command server answers from a rented machine abroad. It replies to your probe with a single word: NULL.",
+ "The botnet starts a test flood against a hospital. Using the campus network. With your name on the lab booking.",
+ "Take the botnet down and your degree has a final project nobody will forget. Professor Duarte stays up with you.",
+ "First day as an intern at Larkspur Logistics. The website slows to a crawl ten minutes after you sit down.",
+ "A flood of fake requests from every country at once. The tracking page is down and customers call the boss.",
+ "The admin hands you the router password on a sticky note. You throw the sticky note away first.",
+ "The attack moves to the phone lines: thousands of fake calls. Drivers can’t reach the warehouse.",
+ "A ransom email: “Pay or the flood comes back on Friday.” Friday is the biggest shipping day of the year.",
+ "80,000 hijacked cameras and baby monitors. The traffic looks like a whole city knocking at once.",
+ "The flood hides a smaller, quieter attack on the login page. Look past the noise.",
+ "The boss asks if you can work the weekend. He doubles your pay before you answer.",
+ "Friday. The flood comes back three times bigger. The trucks keep rolling only if the site does.",
+ "Last wave at midnight. Hold the line and the intern becomes the company’s first security hire.",
+ "First night shift at Watchtower SOC. Twelve screens, one coffee machine, and an alert at 02:14.",
+ "A client’s accounting software installed an update. The update phoned home to the wrong home.",
+ "The attackers have been inside for 200 days. They move slowly, like people who plan to stay.",
+ "A trusted IT supplier’s remote tool is being used to open doors at four clients at once.",
+ "The backdoor hides in a library that 9,000 programs use. Pulling it out without breaking them is the job.",
+ "They steal a signing key. Now their malware looks officially trusted. Check every signature twice.",
+ "The team lead goes home sick. You run the shift alone. The coffee machine is broken.",
+ "A quiet beacon every 6 hours, to a server named like a weather service. It is not a weather service.",
+ "The APT notices you watching and starts deleting its traces. Race it to the logs.",
+ "Burn the backdoor before the next update ships. Watchtower’s founder offers you a raise on the spot.",
+ "First week as Halcyon Group’s security expert. Your badge works on 14 floors. Someone else’s works on all 15.",
+ "An employee downloads 40,000 files on his last day. He says he was just “keeping a copy”.",
+ "A contractor’s account logs in from two countries an hour apart.",
+ "Finance notices payments to a supplier that only exists on paper. Someone inside approved them.",
+ "A cloned badge opens the server room at 3 a.m. The camera shows only a hood.",
+ "An admin quietly creates a second admin account. Then a third.",
+ "The leak goes out through a printer that emails its scans to an outside address.",
+ "HR asks you to be gentle: the suspect has worked here 20 years. The logs are not gentle.",
+ "The insider realizes you know and tries to wipe everything on the way out.",
+ "Catch them before the door closes. On their laptop: a payment from NULL and a note with your name.",
+ "You lead the night team at Sentinel Global. 400 analysts, three continents, and a wall of live maps.",
+ "A factory’s robotic arms start moving on their own. The factory is closed for the night.",
+ "A port’s cranes freeze mid-lift. Containers hang over the water while the crane software asks for a password.",
+ "Smart thermostats in 2,000 offices turn the heating to maximum at once.",
+ "Water treatment sensors report perfect numbers. Too perfect. Someone is replaying old data.",
+ "“admin / admin” on 40 pump controllers. Finally there is a budget to fix it. Tonight you fix it by hand.",
+ "A wind farm reports a storm that isn’t there and shuts down. The grid wobbles.",
+ "Malware written for one specific model of power controller. Someone bought the same model to practice.",
+ "Three cities, three substations, one script. The attack waits for the coldest night of the year.",
+ "Tonight is the coldest night of the year. Keep the lights on for 30 million people.",
+ "The ministry’s new cloud portal goes live. By lunch, a security researcher emails: “Is this bucket supposed to be public?”",
+ "Millions of tax records sit in storage open to anyone with the link. Somebody already has the link.",
+ "A forgotten test server still runs with the default password. It has been forgotten since 2017.",
+ "An API key for the national ID service is pasted on a public code site.",
+ "Permissions that say “everyone” where they should say “nobody”. 1,800 of them.",
+ "Someone spins up 500 machines on the ministry’s account to mine crypto. The bill arrives first.",
+ "The health insurance portal logs passwords in plain text. Into a log that is also public.",
+ "A single misconfigured rule lets anyone become an administrator. Lock it before they find it.",
+ "The access logs show one visitor reading everything, slowly, for weeks. The visitor signs out as NULL.",
+ "Close every open door before NULL publishes the data. The minister cancels her dinner to watch you work.",
+ "Day one at the Pentagon. Your badge photo is terrible. Your first alert is worse.",
+ "A video of a general announcing a retreat spreads online. The general is at his desk, drinking coffee.",
+ "A cloned voice calls the logistics office and orders fuel trucks to the wrong base.",
+ "An AI writes thousands of perfect phishing emails in perfect military language, each one unique.",
+ "Satellite images are subtly edited before they reach analysts. A bridge that exists disappears.",
+ "A chatbot inside the network answers questions it should never answer, to people who shouldn’t ask.",
+ "Deepfake video calls invite officers to “urgent” meetings. Count the blinks. Real people blink.",
+ "The AI model guarding the network is fed poisoned data, one tiny lie at a time.",
+ "A deepfake of you orders your own team to stand down. They ask for the code word. You taught them that.",
+ "Stop the fake orders before anything moves. NULL’s voice, for the first time, sounds nervous.",
+ "03:12, worldwide. A zero-day in the software every bank, hospital and airport trusts. Every phone on Earth rings for you.",
+ "Airports lose their departure boards. Planes wait on the runway while the world watches.",
+ "Hospitals in 40 countries switch to paper. Doctors write by hand while you work.",
+ "Payment systems freeze. Nobody can buy bread, or pay ransom, which is the point.",
+ "The undersea cables carry a worm that rewrites routers as it passes. Continents start drifting apart, digitally.",
+ "Professor Duarte, Mr. Okafor and your old Watchtower team all join the same call. You’re not alone.",
+ "Mom calls: “Is this you?” Yes. “Then eat something.” You eat something.",
+ "NULL opens a chat window on your screen: “You could join me.” You close it.",
+ "The last zero-day chain fires at the root every system trusts. One shot, the whole world on the line.",
+ "The final threat. Clear it and NULL is finished. Everyone, everywhere, is counting on the kid with the family laptop."];
 // what you just did, shown as a SOC log line on each malware kill
 const SOCLOG=[
  ['Blocked phishing link in {u}\u2019s inbox','Quarantined invoice_{n}.pdf.exe','Reset password for {u}','Mail gateway: sender domain blocklisted','Revoked session token for {u}','Removed lookalike login page','Purged 14 copies of the lure','MFA re-enrolled for {u}'],
@@ -2614,12 +2588,16 @@ function deadBall(g,x,y,r){g.save();g.translate(x,y);const gr=g.createRadialGrad
   g.fillStyle='#07080a';g.beginPath();g.arc(-1.6*k,-.9*k,1.25*k,0,7);g.arc(1.6*k,-.9*k,1.25*k,0,7);g.fill();g.beginPath();g.moveTo(0,.6*k);g.lineTo(-.6*k,1.6*k);g.lineTo(.6*k,1.6*k);g.fill();
   g.fillRect(-.9*k,2.6*k,.5*k,1.6*k);g.fillRect(.4*k,2.6*k,.5*k,1.6*k);g.restore()}
 function typeInto(el,t){cancelAnimationFrame(el._ty);const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;'),put=n=>el.innerHTML=esc(t.slice(0,n))+'<span style="visibility:hidden">'+esc(t.slice(n))+'</span>';let n=0,acc=0,last=performance.now();put(0);
-  const step=now=>{if(!el.offsetParent){n=t.length;put(n);return}acc+=(now-last)/1000*48;last=now;while(acc>=1&&n<t.length){acc--;n++;if(n%3===0&&on())try{tick(.025,{rate:1.8+Math.random()*.3})}catch(_){}}put(n);if(n<t.length)el._ty=requestAnimationFrame(step)};el._ty=requestAnimationFrame(step);
+  const step=now=>{if(!el.getClientRects().length){n=t.length;put(n);return}acc+=(now-last)/1000*48;last=now;while(acc>=1&&n<t.length){acc--;n++;if(n%3===0&&on())try{tick(.025,{rate:1.8+Math.random()*.3})}catch(_){}}put(n);if(n<t.length)el._ty=requestAnimationFrame(step)};el._ty=requestAnimationFrame(step);
   el.onclick=()=>{cancelAnimationFrame(el._ty);n=t.length;put(n)}}
+// pick your hero (user 2026-12-18: "a guy or a girl, you can choose")
+const HERO={f:['👩‍💻','her'],m:['👨‍💻','him']};
+function heroPick(done){const card=$('resCard');show('res');card.onclick=null;card.innerHTML=`<div class="chap story"><small>Before we start</small><h2>Who are you?</h2><p>You start at home with the family laptop and end up as the one person the whole world calls. Pick your hero.</p><div class="heroPick"><button data-h="f"><span>${HERO.f[0]}</span>Her</button><button data-h="m"><span>${HERO.m[0]}</span>Him</button></div></div>`;
+  card.querySelectorAll('[data-h]').forEach(b=>b.onclick=e=>{e.stopPropagation();save.hero=b.dataset.h;store();sfx.ui();done()})}
 function storyPages(pages,done){let k=0,typing=null;const card=$('resCard');
-  const page=()=>{const [sm,h,p,kick,pro]=pages[k];card.innerHTML=`<div class="chap story${pro?' pro':''}"><small>${sm}</small><h2>${h}</h2><p class="ty"></p><p class="kick ty"></p></div><div class="tapNext">Tap to continue ▸</div>`;card.classList.remove('stIn');void card.offsetWidth;card.classList.add('stIn');
+  const page=()=>{const [sm,h,p,kick,pro]=pages[k];card.innerHTML=`<div class="chap story${pro?' pro':''}">${save.hero?`<i class="heroAv">${HERO[save.hero][0]}</i>`:''}<small>${sm}</small><h2>${h}</h2><p class="ty"></p><p class="kick ty"></p></div><div class="tapNext">Tap to continue ▸</div>`;card.classList.remove('stIn');void card.offsetWidth;card.classList.add('stIn');
     const els=[...card.querySelectorAll('.ty')],txt=[p,kick],esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;'),put=(el,t,n)=>el.innerHTML=esc(t.slice(0,n))+'<span style="visibility:hidden">'+esc(t.slice(n))+'</span>';els.forEach((el,j)=>put(el,txt[j],0));let e=0,n=0,acc=0,last=performance.now();
-    const step=now=>{if(!card.offsetParent){typing=null;return}acc+=(now-last)/1000*48;last=now;while(acc>=1&&e<els.length){acc--;n++;put(els[e],txt[e],n);if(n%3===0&&on())try{tick(.025,{rate:1.8+Math.random()*.3})}catch(_){}if(n>=txt[e].length){e++;n=0;acc-=6}}
+    const step=now=>{if(!card.getClientRects().length){typing=null;return}acc+=(now-last)/1000*48;last=now;while(acc>=1&&e<els.length){acc--;n++;put(els[e],txt[e],n);if(n%3===0&&on())try{tick(.025,{rate:1.8+Math.random()*.3})}catch(_){}if(n>=txt[e].length){e++;n=0;acc-=6}}
       if(e<els.length)typing=requestAnimationFrame(step);else{typing=null;card.classList.add('stDone')}};
     card.classList.remove('stDone');typing=requestAnimationFrame(step);
     card._finish=()=>{cancelAnimationFrame(typing);typing=null;els.forEach((el,j)=>el.textContent=txt[j]);card.classList.add('stDone')}};
@@ -2628,7 +2606,7 @@ function storyPages(pages,done){let k=0,typing=null;const card=$('resCard');
 function openPreview(i,noCh){if(!isUn(i))return;const w0=Math.floor(i/10);if(!save.seenCh)save.seenCh={};
   if(!noCh&&i%10===0&&!save.seenCh[w0]&&CHAP[w0]){const c=CHAP[w0];paused=true;
     const pages=(w0===0?[['Prologue',PROLOGUE[0],PROLOGUE[1],PROLOGUE[2],1]]:[]).concat([['Chapter '+(w0+1),c[0],c[1],c[2],0]]);
-    storyPages(pages,()=>{save.seenCh[w0]=1;store();openPreview(i,1);preFrom='menu'});return}
+    const go=()=>storyPages(pages,()=>{save.seenCh[w0]=1;store();openPreview(i,1);preFrom='menu'});if(w0===0&&!save.hero){heroPick(go);return}go();return}
   preL=i;const lv=getLevel(i);preFrom=$('menu').classList.contains('on')?'menu':$('res').classList.contains('on')?'res':null;paused=true;
   $('preW').textContent=`World ${lv.w+1} · ${WORLDS[lv.w].name} · ${CHAP[lv.w]?CHAP[lv.w][0]:''}`;typeInto($('preStory'),LSTORY[i]||'');$('preStory').style.display=LSTORY[i]?'':'none';$('preT').textContent=`${i+1} · ${lv.name}`;drawMini(lv);preUI();show('pre')}
 $('preModes').onclick=e=>{const b=e.target.closest('button');if(!b)return;sfx.ui();save.mode=+b.dataset.m;store();preUI();modeUI()};
@@ -2726,7 +2704,7 @@ $('burstBtn').onclick=e=>{e.stopPropagation();startBurst()};
 $('cardsBtn').onclick=()=>{cardSel=-1;openCards()};
 $('duelBtn').onclick=()=>{sfx.ui();openDuel()};
 $('menuBtn').onclick=()=>{audio();sfx.ui();openMenu()};
-$('playBtn').onclick=()=>{audio();sfx.ui();menuWorld=null;grid();mview('vWorlds')};
+$('playBtn').onclick=()=>{audio();sfx.ui();menuWorld=null;grid();mview('vWorlds')};$('exploreBtn').onclick=()=>{audio();sfx.ui();menuWorld=null;grid();mview('vWorlds')};
 $('resumeBtn').onclick=()=>{audio();sfx.ui();paused=false;show(null)};
 $('lvList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){audio();sfx.ui();openPreview(+b.dataset.l)}});
 $('wTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){audio();sfx.ui();mview('vWorld');worldUI(+b.dataset.w)}});
@@ -2799,7 +2777,7 @@ $('dbg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     case 'unlock':DBG.on=true;save.debug=1;store();grid();toast('All levels open (debug)');break;
     case 'reset':save.un=1;save.best={};save.stars={};save.seen={};save.tut=0;save.pullTut=0;save.burstAt=0;save.lost={};save.lives=5;save.lifeQ=[];save.lifeAt=0;
       for(const k of ['nd','pd','seenCh','tutL','ex','ann','bh','seenT','seenP'])save[k]={};save.bank=0;save.mode=0;
-      DBG.on=false;DBG.inf=false;DBG.slow=1;DBG.aim=false;save.debug=0;store();livesUI();grid();$('dbg').classList.remove('on');try{mview('vHome')}catch(e){}toast('Progress reset: all levels locked, debug off');break;
+      DBG.on=false;DBG.inf=false;DBG.slow=1;DBG.aim=false;save.debug=0;store();livesUI();$('dbg').classList.remove('on');state='menu';orbs=[];L=0;openMenu();grid();try{mview('vHome')}catch(e){}toast('Progress reset: all levels locked, debug off');break;
     case 'off':DBG.on=false;DBG.inf=false;DBG.slow=1;DBG.aim=false;DBG.fps=false;save.debug=0;store();break;
     case 'close':$('dbg').classList.remove('on');break}
   dbgUI()});
@@ -2887,7 +2865,7 @@ $('repChip').addEventListener('pointerdown',e=>e.stopPropagation());
 $('repClose').onclick=closeReplay;$('repShare').onclick=()=>{sfx.ui();shareReplay()};
 $('repCam').onclick=()=>{REC.camOn=!REC.camOn;repCamTxt();sfx.ui()};
 // play mode: chosen in the menu, it only takes effect when a level starts; changing it mid-level restarts the level
-var MODES=[['Normal','Full aim line with the contact ball (walls stop it). Standard budget.'],['Pro','Full aim line, no contact ball. +3 packets, a 3rd green patch, +20% budget.'],['Elite','Short aim line, no contact ball. No extras, +50% budget.']];
+var MODES=[['Normal','Full aim line with the contact ball (walls stop it). Standard pay.'],['Pro','Full aim line, no contact ball. +3 packets, a 3rd green patch, +20% pay.'],['Elite','Short aim line, no contact ball. No extras, +50% pay.']];
 var modeTxt=(k,lv)=>k===1&&lv&&TUT_OFF('green',lv.w,lv.k)?MODES[1][1].replace(', a 3rd green patch',''):MODES[k][1];
 var modePick=null;
 function modeUI(){if(!MODES)return;const m=save.mode||0;document.querySelectorAll('#modeRow button').forEach(b=>b.classList.toggle('on',+b.dataset.m===m));$('modeInfo').textContent=MODES[m][1];$('modeWarn').classList.toggle('on',modePick!==null)}
