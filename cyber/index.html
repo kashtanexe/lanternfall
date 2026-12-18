@@ -529,7 +529,7 @@ function bell(f,{v=.15,when=0,pan=0,d=1,rv=.16,bright=1,parts=4,tick=1}={}){
   if(!on())return;v/=SOFT;const now=AC.currentTime,t=now+when;
   BV=BV.filter(e=>e>now);const n=BV.length;if(n>30)return;if(n>18){parts=Math.min(parts,2);d*=.6}else if(n>10){parts=Math.min(parts,3);d*=.8}
   const dn=Math.max(.08,.32*d);BV.push(t+dn);
-  v*=.55*Math.min(1.1,Math.pow(700/f,.2));
+  v*=.32*Math.min(1.1,Math.pow(700/f,.2)); // kept low so the hitmarker and virus sounds stay on top (user)
   const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+dn);out(g,t,pan,rv*.7);
   const lp=AC.createBiquadFilter();lp.type='lowpass';lp.Q.value=7;lp.frequency.setValueAtTime(Math.min(16000,f*(6+2*bright)),t);lp.frequency.exponentialRampToValueAtTime(Math.max(300,f*1.2),t+dn*.7);lp.connect(g);
   [['square',-7],['sawtooth',7]].forEach(([ty,dt])=>{const o=AC.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=dt;const og=AC.createGain();og.gain.value=.5;o.connect(og);og.connect(lp);o.start(t);o.stop(t+dn+.03)});
@@ -1579,7 +1579,7 @@ function light(p,o,viaFw){
   if(p.t==='o'&&!duel){socPush(socLine(LV.w,p.val===250?'r':p.worm?'w':''));if(LV.w===0)pops.push({x:p.x,y:p.y+24,t:socLast,l:1.1,c:'#9fffd0',s:10})}
   if(p.t==='o'&&!(p.val===250||p.boss)){hms.push({x:p.x,y:p.y,l:1,kill:1,small:1});sfx.hitS()}
   if(p.val===250||p.boss){hms.push({x:p.x,y:p.y,l:1.3,kill:1});sfx.kill();shake=Math.max(shake,7);buzz(30);flash=.18;flashC='255,60,80';pops.push({x:p.x,y:p.y-30,t:'DECRYPTED',l:1.2,c:'#ff8a96',s:15})}
-  if(p.t==='o'){redShot++;
+  if(p.t==='o'){redShot++;setTimeout(()=>sfx.virus(),70);
     const SN={3:'Threat streak ×3',5:'Kill chain ×5!',8:'Network purge ×8!!',12:'Total wipeout ×12!!!',16:'Zero survivors ×16!!!'};
     if(SN[redShot]){sfx.streak(redShot);banner(SN[redShot],redShot>=8?'#ffb86b':'#ff9ee0');flash=Math.max(flash,.2+redShot*.015);flashC='255,120,160';shake=Math.max(shake,3+redShot*.4);hype=1}}
   if(p.worm)pops.push({x:p.x,y:p.y-30,t:'WORM KILLED',l:1.2,c:'#ff8a96',s:15});
