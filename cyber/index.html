@@ -1506,8 +1506,8 @@ function draw(){
 
   // aim guide: dots that flow along the predicted path
   if((state==='aim'||burstT>0&&state==='fly')&&!paused){const{pts,marks,tail}=preview();PVM=marks;PVP=pts;
-    if(tail&&tail.length>=4){X.setLineDash([3,3]);X.lineWidth=1.6;X.strokeStyle='#9fe8ff';X.globalAlpha=.75;X.beginPath();X.moveTo(tail[0],tail[1]);for(let i=2;i<tail.length;i+=2)X.lineTo(tail[i],tail[i+1]);X.stroke();X.setLineDash([]);const n2=tail.length,ax=tail[n2-2],ay=tail[n2-1],dx=ax-tail[n2-4],dy=ay-tail[n2-3],a=Math.atan2(dy,dx);X.fillStyle='#9fe8ff';X.beginPath();X.moveTo(ax+Math.cos(a)*5,ay+Math.sin(a)*5);X.lineTo(ax+Math.cos(a+2.4)*5,ay+Math.sin(a+2.4)*5);X.lineTo(ax+Math.cos(a-2.4)*5,ay+Math.sin(a-2.4)*5);X.fill();X.globalAlpha=1} // easy: where it goes after the first bounce
     const n=pts.length/2,gap=3.2,off=(AT*5.5)%gap,col=sight?'#b8ffd0':'#ffffff';
+    if(tail&&tail.length>=4){const sp=Math.hypot(pts[2]-pts[0],pts[3]-pts[1])*gap||11,tn=tail.length/2;let tot=0;const cum=[0];for(let i=1;i<tn;i++){tot+=Math.hypot(tail[i*2]-tail[i*2-2],tail[i*2+1]-tail[i*2-1]);cum.push(tot)}X.fillStyle=col;let i=0;for(let d=(off/gap)*sp;d<tot;d+=sp){while(i<tn-2&&cum[i+1]<d)i++;const seg=cum[i+1]-cum[i]||1,t=(d-cum[i])/seg,x=tail[i*2]+(tail[i*2+2]-tail[i*2])*t,y=tail[i*2+1]+(tail[i*2+3]-tail[i*2+1])*t,u=d/tot;X.globalAlpha=.75*(1-u*.7);X.beginPath();X.arc(x,y,2.2-u*.8,0,7);X.fill()}X.globalAlpha=1} // easy: where it goes after the first bounce
     X.fillStyle=col;
     for(let f=off;f<n-1;f+=gap){const i=Math.floor(f),t=f-i,x=pts[i*2]+(pts[i*2+2]-pts[i*2])*t,y=pts[i*2+1]+(pts[i*2+3]-pts[i*2+1])*t,u=f/n;
       X.globalAlpha=(dragging?1:.82)*(1-u*(sight?.55:.72));X.beginPath();X.arc(x,y,2.5-u*1.1,0,7);X.fill()}
