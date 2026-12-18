@@ -290,6 +290,9 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translate(-50%,-10px);z-index:99;padding:11px 18px;border-radius:14px;background:rgba(10,40,30,.95);border:1px solid #3dffa0;color:#c8ffe4;font:600 14px Outfit,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:86vw;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}
 #dbg button:active{background:#3dffa0!important;color:#04140c!important;transform:scale(.96)}
 #hint{white-space:normal!important;width:max-content;max-width:min(90vw,400px);text-align:center;border-radius:16px!important;font-size:13.5px!important;line-height:1.35;bottom:calc(var(--sb) + 56px)!important}
+#coach{position:absolute;z-index:6;top:34%;width:min(44%,190px);padding:9px 11px;border-radius:13px;background:rgba(6,18,38,.82);border:1px solid rgba(61,255,160,.45);box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:none;opacity:0;transition:opacity .35s,transform .35s;font-size:12.5px;line-height:1.35;color:#dff6ff}
+#coach.l{left:calc(var(--sl,0px) + 8px);transform:translateX(-12px)}#coach.r{right:calc(var(--sr,0px) + 8px);transform:translateX(12px)}#coach.on{opacity:1;transform:none}
+#coach b{display:block;color:#3dffa0;font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:2px}.menuopen #coach{display:none}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -349,7 +352,7 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
   <div class="ov" id="pre"><div class="card" id="preCard"><canvas id="preMap"></canvas><small id="preW"></small><h2 id="preT"></h2><p id="preStory"></p><div class="preStats" id="preStats"></div><div id="preObj"></div><div id="preSpec"></div>
     <div class="row" id="preModes"><button class="sm" data-m="0">Normal</button><button class="sm" data-m="1">Pro</button><button class="sm" data-m="2">Elite</button></div><p id="preMI"></p>
     <button class="big" id="preGo">Play</button><button class="sm" id="preX">Back</button></div></div>
-  <div id="sab"></div><div id="soc"></div>
+  <div id="sab"></div><div id="coach"></div><div id="soc"></div>
 </div>
 <script>
 {
@@ -1532,7 +1535,7 @@ function fire(){
   if(duel)duel.s0=score;
   if(!duel)recStart();shotN++;if(!DBG.inf&&!(duel&&duel.phase==='qual'))pearls--;orbsN++;orbs=[newOrb(launch(aim))];shotScore=0;redShot=0;if(ANN){ANN=false;save.ann=save.ann||{};save.ann[LV.w===0?'0_'+LV.k:LV.w]=1;store()}hits=0;order=[];freeGiven=0;bountyX=1;gaugeUI();boatGiven=0;shotT=0;lastLight=0;lastMult=mult();
   // a power earned with a green lantern applies to this shot only
-  const act=armed;armed=false;sight=0;splitOn=act&&(WD.power==='split'||WD.power==='fireworks');
+  const act=armed;armed=false;sight=0;if(act)coach(WD.power,'fire');splitOn=act&&(WD.power==='split'||WD.power==='fireworks');
   if(act&&WD.power==='floor'){floor={hp:5+2*BOOST,hit:0,flash:1,cracks:[]};ringAt(W/2,FLOORY,'#e8f6ff',300)}
   if(act&&WD.power==='vacuum')energy=1;
   {const o=orbs[0];if(act&&WD.power==='pierce')o.pierce=1;if(act&&WD.power==='big')o.r=BR*2;if(act&&WD.power==='failover')o.fail=1;if(act&&WD.power==='homing')o.home=1;o.aim=aim}
@@ -1568,12 +1571,12 @@ function drawAnn(X,only){const L=[],alive=p=>!p.gone&&!p.lit,near=(f)=>pegs.filt
   if(LV.w===0&&LV.k>=4&&state==='aim'){X.globalAlpha=a;X.fillStyle='rgba(6,12,30,.88)';const t='Sandbox: catch the packet = free packet',w=X.measureText(t).width+16,x=Math.max(8,Math.min(W-w-8,bx-w/2));
     X.beginPath();X.roundRect(x,BY-58,w,20,10);X.fill();X.strokeStyle='#9ff3ff';X.stroke();X.fillStyle='#fff';X.fillText(t,x+8,BY-47.5)}
   X.restore()}
-function stickTo(o,p){o.stick--;const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy)||1,r=(p.r||PR)+(o.r||BR)+1;o.x=p.x+dx/d*r;o.y=p.y+dy/d*r;o.vx=o.vy=0;o.held=1;
+function stickTo(o,p){coach('stick','eff');o.stick--;const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy)||1,r=(p.r||PR)+(o.r||BR)+1;o.x=p.x+dx/d*r;o.y=p.y+dy/d*r;o.vx=o.vy=0;o.held=1;
   held={o,p,t:3,ang:Math.atan2(dx,dy)};sfx.power();ringAt(o.x,o.y,'#ffd6dc',120);banner(`Locked on! Drag to aim, tap to relaunch (${o.stick} left)`,'#ffd6dc');hud();explain('lockon','Locked on','Your packet is stuck on the threat. <b>Drag</b> anywhere to turn the dashed line, then <b>tap</b> to relaunch it. No time limit: take your time.')}
 function releaseHeld(){if(!held)return;const o=held.o,sp=SPD*1.05;o.vx=Math.sin(held.ang)*sp;o.vy=Math.cos(held.ang)*sp;o.held=0;o.x+=Math.sin(held.ang)*3;o.y+=Math.cos(held.ang)*3;
   held=null;sfx.fire();burst(o.x,o.y,'#ffd6dc',10,160);ringAt(o.x,o.y,'#ffd6dc',90);hud()}
 // Shockwave (world 7): a white hit wipes every node around it, 2 nodes wide the first time, then 1 node wide
-function shockwave(o,p){const R=o.blast===1?62:36;o.blast=2;ringAt(p.x,p.y,'#e8f6ff',R*5);rings.push({x:p.x,y:p.y,r:PR,vr:R*4,l:1,d:.35,c:'#9ff3ff'});sfx.split(3);
+function shockwave(o,p){coach('blast','eff');const R=o.blast===1?62:36;o.blast=2;ringAt(p.x,p.y,'#e8f6ff',R*5);rings.push({x:p.x,y:p.y,r:PR,vr:R*4,l:1,d:.35,c:'#9ff3ff'});sfx.split(3);
   for(const q of pegs){if(q===p||q.gone||q.lit)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<R)fx.push({t:d/500,p:q,c:'#9ff3ff',sx:p.x,sy:p.y})}}
 // a hit on armored ransomware: shell cracks, hitmarker, small budget
 function armorHit(p){
@@ -1602,7 +1605,7 @@ function light(p,o,viaFw){
     rings.push({x:W/2,y:H/2,r:20,vr:900,l:1,d:.6,c:'#7dfcc0'})}
   if(p.t==='p'){if(!save.bh){save.bh=1;store()}explain('bounty2','Bug bounty','The gold <b>$</b> node doubles your budget for this shot. It jumps to a new white node after every shot.');bountyX=2;banner('Bug bounty: ×2 this shot!','#fff4b0');gaugeUI()}
   if(p.fake){deepfake(p);}else if(p.t===WD.peg)power(p,o);
-  if(p.t==='o'&&chainOn&&!viaFw&&holeN<3){holeN++;holes.push({x:p.x,y:p.y,t:0,life:2,r:92,a:0});sfx.thump?sfx.thump():sfx.split(2);shake=Math.max(shake,.35);ringAt(p.x,p.y,'#c86bff',200)}
+  if(p.t==='o'&&chainOn&&!viaFw&&holeN<3){holeN++;coach('chain','eff');holes.push({x:p.x,y:p.y,t:0,life:2,r:92,a:0});sfx.thump?sfx.thump():sfx.split(2);shake=Math.max(shake,.35);ringAt(p.x,p.y,'#c86bff',200)}
   if(p.t==='o'&&splitOn&&o){if(WD.power==='split')splitOrb(o,p);else if(WD.power==='fireworks')firework(p)}
   if(p.t==='o'&&oLeft===0)winHit(p);
   if([10,20,30,40,50,75,100].includes(hits)){sfx.milestone(hits);ringAt(p.x,p.y,'#ffffff',260);hype=1;if(hits>=20){flash=.25;flashC='200,230,255'}}
@@ -1615,16 +1618,34 @@ function power(p,o){
   if(!save.seen[LV.w]){save.seen[LV.w]=1;store();hint(null)}
   const c=COL[p.t];
   if(!armed){armed=true;if(WD.power==='aim')sight=1;banner(WD.label+' next shot!',c[1]);sfx.power();
-    explain('pw_'+WD.power,WD.label+' unlocked',(WD.pdesc||WD.intro.replace(/^Green patch: /,'')).replace(/^./,m=>m.toUpperCase())+'<br><br>It works on your <b>next shot</b>.');
-    if(WD.power==='vacuum'&&!save.pullTut)hint('Next shot: <b>hold</b> the screen to lure the packet',7000)}
+    coach(WD.power,'arm');if(state==='aim')coach(WD.power,'aim')}
 }
 // split: the pearl that lit an orange lantern becomes two
-function splitOrb(o,p){const src=o||orbs[0];if(!src||orbs.length>=MAXORBS)return;const sp=Math.max(260,Math.hypot(src.vx,src.vy)),a=Math.atan2(src.vy,src.vx);
+// power coach (user 2026-12-18): small tips on the side, away from the packet, never pausing the game.
+// Each power teaches itself in steps: armed -> aiming -> firing -> the effect happening. Each tip shows once.
+const COACH={
+ aim:{arm:['Threat Intel armed','Your next shot gets the full aim line.'],aim:['Aim anywhere','The long line is the exact path your packet will take, every bounce included.'],fire:['Read the line','Use it to line up several reds in one shot.']},
+ split:{arm:['Load Balancer armed','Your next shot can split.'],fire:['Hit a red','Every red you hit now splits the packet in two.'],eff:['Split!','More packets, more hits. Each red splits again.']},
+ floor:{arm:['Firewall armed','Your next shot raises a wall at the bottom.'],fire:['Firewall up','The packet bounces off the bottom instead of falling.'],eff:['Bounce','The wall takes 5 hits, then breaks.']},
+ fireworks:{arm:['EDR Sweep armed','Your next shot sweeps around reds.'],fire:['Hit a red','Each red you hit blasts the nodes around it.'],eff:['EDR sweep','Everything near that red just got cleared.']},
+ vacuum:{arm:['Honeypot armed','Your next shot can be lured.'],fire:['Hold the screen','While the packet flies, hold your finger to pull it there.'],eff:['Luring','The bar shows the energy left. Let go to save it.']},
+ stick:{arm:['Lockdown armed','Your next shot sticks to reds.'],fire:['Hit a red','The packet will lock on to it.'],eff:['Locked on','Drag to aim again, tap to relaunch. Up to 3 times.']},
+ blast:{arm:['Shockwave armed','Your next shot sends a shockwave.'],fire:['Hit a white node','It wipes the nodes around it.'],eff:['Shockwave','Neighbours cleared. The next wave is smaller.']},
+ paddle:{arm:['Ping-Pong armed','You control the sandbox on the next shot.'],fire:['Drag to move','Slide your finger to move the sandbox under the packet.'],eff:['Bounce back','5 bounces, then it goes back to catching.']},
+ homing:{arm:['AI Copilot armed','Your next shot steers itself.'],fire:['Copilot on','For 4 seconds the packet bends toward the nearest red.']},
+ chain:{arm:['Black Hole armed','Your next shot opens black holes.'],fire:['Hit a red','Each red hit (up to 3) opens a hole.'],eff:['Black hole','It pulls in and wipes everything nearby for 2 seconds.']}};
+let coachQ=[],coachOn=0;
+function coach(pw,stage){if(DBG.noIntro||duel)return;const t=COACH[pw]&&COACH[pw][stage];if(!t)return;if(!save.coach)save.coach={};const id=pw+'_'+stage;if(save.coach[id])return;save.coach[id]=1;store();coachQ.push(t);if(!coachOn)coachNext()}
+function coachNext(){const el=$('coach');const t=coachQ.shift();if(!t||!el){coachOn=0;return}coachOn=1;
+  const o=orbs[0],x=o&&state==='fly'?o.x:(state==='aim'?LX+Math.sin(aim)*120:W/2),left=x>W/2;
+  el.className=left?'l':'r';el.innerHTML=`<b>${t[0]}</b><span>${t[1]}</span>`;requestAnimationFrame(()=>el.classList.add('on'));
+  setTimeout(()=>{el.classList.remove('on');setTimeout(coachNext,450)},4800)}
+function splitOrb(o,p){coach('split','eff');const src=o||orbs[0];if(!src||orbs.length>=MAXORBS)return;const sp=Math.max(260,Math.hypot(src.vx,src.vy)),a=Math.atan2(src.vy,src.vx);
   src.vx=Math.cos(a-.42)*sp;src.vy=Math.sin(a-.42)*sp;orbs.push(newOrb({x:src.x,y:src.y,vx:Math.cos(a+.42)*sp,vy:Math.sin(a+.42)*sp}));
   if(BOOST>=4&&orbs.length<MAXORBS)orbs.push(newOrb({x:src.x,y:src.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp}));
   burst(p.x,p.y,'#fff3c4',14,240);ringAt(p.x,p.y,'#3fe07f',180);sfx.split(orbs.length);if(orbs.length===2||orbs.length%4===0)banner(`Split ×${orbs.length}!`,'#d4ffd0');hud()}
 // fireworks: a big burst, then lanterns light up in a wave from the center
-function firework(p){
+function firework(p){coach('fireworks','eff');
   const R=105+15*BOOST,cols=['#7dfcc0','#ff5fd2','#36e0ff','#ff8a24','#5dffa0','#ffffff'];
   for(let i=0;i<6;i++)burst(p.x,p.y,cols[i],26,300+i*30);for(let i=0;i<3;i++)rings.push({x:p.x,y:p.y,r:PR,vr:520+i*220,l:1,d:.7,c:cols[i]});
   flash=.4;flashC='255,210,170';shake=Math.max(shake,10);buzz(40);sfx.firework();pops.push({x:p.x,y:p.y-26,t:'SWEEP!',l:1.2,c:'#ffd0d8',s:22});
@@ -1648,7 +1669,7 @@ function finishShot(){
   setTimeout(()=>{if(state!=='fly'){shotScore=0;freeGiven=0;gaugeUI()}},600); // the gauge is per throw: it empties once the packet is done
   wormsSpread();attackerTurn();
   if(pearls<=0){state='lost';sfx.lose();setTimeout(showLose,700);hud();return}
-  pickPurple();state='aim';hud();
+  pickPurple();state='aim';hud();if(armed)coach(WD.power,'aim');
   if(LV&&!duel&&LV.w===0&&LV.k===0&&shotN>=2&&pearls>0)setTimeout(()=>{if(state==='aim')explain('prec','Precision aim','While aiming, keep your finger <b>still</b> on the screen for a moment. A zoom appears and aiming becomes <b>finer</b>, so you can hit exactly the threat you want.')},500);
 }
 // the tool a green patch arms in worlds 6-10 (the card hand will choose it later)
@@ -1745,7 +1766,7 @@ function splash(x){PANX=(x-W/2)/(W/2);sfx.splash();for(let i=0;i<12;i++){const a
 function floorHit(o){
   o.y=FLOORY-BR;const sp=Math.min(1060,Math.max(Math.abs(o.vy)*1.3,930));o.vy=-sp; // firewall: a hard kick back up and across to the other side
   {const side=Math.abs(o.x-W/2)<30?(Math.random()<.5?-1:1):Math.sign(W/2-o.x);o.vx=side*(330+Math.random()*170)}o.fast=1;
-  floor.hp--;floor.flash=1;shake=Math.max(shake,6);buzz(15);PANX=(o.x-W/2)/(W/2);sfx.floor(floor.hp);
+  floor.hp--;floor.flash=1;coach('floor','eff');shake=Math.max(shake,6);buzz(15);PANX=(o.x-W/2)/(W/2);sfx.floor(floor.hp);
   // a crack spreads from the impact
   const cr=[];let x=o.x,y=FLOORY;for(let i=0;i<5;i++){x+=(Math.random()-.5)*36;y+=(Math.random()-.4)*4;cr.push(x,Math.max(FLOORY-4,Math.min(FLOORY+5,y)))}
   floor.cracks.push({x:o.x,pts:cr});
@@ -1773,7 +1794,7 @@ function stepWorld(gdt){
         if(o.y>FLOORY+20){binHit=Math.max(0,Math.min(4,Math.floor(o.x/BW)));const v=BINS[binHit];score+=v;banner('Budget bonus +'+money(v),'#7dfcc0');sfx.bin();
           ['#7dfcc0','#36e0ff','#ff5fd2','#ff8a24'].forEach(c=>burst(binHit*BW+BW/2,FLOORY+18,c,18,280));ringAt(binHit*BW+BW/2,FLOORY+20,'#7dfcc0',220);hud();o.done=true;continue}}
       else{const rims=[{x:bx-44,y:BY-14,vx:bvx,vy:0},{x:bx+44,y:BY-14,vx:bvx,vy:0}];collide(o,rims,4);
-        if(paddle&&paddle.n>0&&o.vy>0&&o.y>BY-16&&o.y<BY+6&&Math.abs(o.x-bx)<46){paddle.n--;o.y=BY-16;o.vy=-Math.max(Math.abs(o.vy)*1.05,860);o.vx=(o.x-bx)*9+bvx*.3;o.fast=1;
+        if(paddle&&paddle.n>0&&o.vy>0&&o.y>BY-16&&o.y<BY+6&&Math.abs(o.x-bx)<46){paddle.n--;coach('paddle','eff');o.y=BY-16;o.vy=-Math.max(Math.abs(o.vy)*1.05,860);o.vx=(o.x-bx)*9+bvx*.3;o.fast=1;
           catchGlow=1;buzz(20);shake=Math.max(shake,4);burst(o.x,BY-12,'#9ff3ff',16,240);ringAt(o.x,BY-12,'#9ff3ff',160);sfx.floor(paddle.n);if(!paddle.n)banner('Sandbox back to catching','#9ff3ff');hud();continue}
         if(o.vy>0&&o.y>BY-10&&Math.abs(o.x-bx)<38){catchGlow=1;buzz(25);burst(bx,BY-8,'#9ff3ff',22,220);ringAt(bx,BY-8,'#9ff3ff',170);
           if(!boatGiven){boatGiven=1;pearls++;sfx.free();banner('Sandboxed! Packet saved, +1 free packet','#7dfcc0');explain('sandbox','Sandboxed!','The <b>sandbox</b> moving at the bottom catches falling packets. A catch gives you the packet back for free.');banner('Sandboxed: free packet!','#9ff3ff')}else{score+=1000;pops.push({x:bx,y:BY-30,t:'+'+money(1000),l:1,c:'#9ff3ff',s:16});sfx.ping()}
@@ -2259,7 +2280,7 @@ cv.addEventListener('pointerdown',e=>{
   if(EXP){closeExplain();return}
   if(ptr||(e.pointerType==='mouse'&&e.button!==0))return;audio();
   ptr={ax:e.clientX,ay:e.clientY,at:performance.now(),id:e.pointerId,x0:e.clientX,y0:e.clientY,lx:e.clientX,t0:performance.now(),lt:performance.now(),max:0,drag:false,spd:0,pull:canPull()};
-  if(ptr.pull){suck=toWorld(e.clientX,e.clientY);if(!save.pullTut){save.pullTut=1;store();hint(null)}}
+  if(ptr.pull){suck=toWorld(e.clientX,e.clientY);coach('vacuum','eff');if(!save.pullTut){save.pullTut=1;store();hint(null)}}
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
 });
 cv.addEventListener('pointermove',e=>{
