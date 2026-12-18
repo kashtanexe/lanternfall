@@ -1009,7 +1009,8 @@ function drawWires(X){if(!WIRES)return;const lite=WD.feat==='clouds',c=lite?'#1d
 // threats per level (user 2026-12-17): world 1 climbs 10 -> 20, worlds 2-9 start at 15 and reach 20 by level 4,
 // world 10 climbs 20 -> 30; every boss has 25 (30 in world 10)
 // world 1 is the tutorial (user 2026-12-17): one new idea per level
-const TUT_OFF=(f,w,k)=>w===0&&({bounty:k<1,green:k<2,free:k<3})[f];
+const TUT_OFF=(f,w,k)=>w===0&&({bounty:k<1,green:k<2,free:k<3,sandbox:k<4,burst:k<8})[f];
+const hasGreen=()=>pegs.some(p=>p.t==='g'&&!p.gone&&!p.lit);
 const TUT=[
  ['How to play',['<b>Drag</b> anywhere to aim, <b>tap</b> to fire your packet.','Destroy every <b class="r">red threat</b> to clear the level. White nodes are your assets: hitting them earns budget.','Packets you have left at the end pay a bonus.']],
  ['New: bug bounty',['A gold <b class="y">$</b> node appears on every shot.','Hit it to <b>double</b> the budget of that shot. It moves after each shot.']],
@@ -1429,7 +1430,7 @@ function startLevel(i,dl){MK=lvK(i);if(!save.bank2){save.bank=(save.bank||0)*.01
   bq.length=0;pickPurple();gaugeUI();state='aim';if(window.LFAds)LFAds.newLevel();WEBAD.newLevel();paused=false;show(null);duelUI();
   if(save.tokens>0){save.tokens--;store();armed=true;if(WD.power==='aim')sight=1;setTimeout(()=>banner('Power token: '+WD.label+' armed!','#d4ffe8'),900)}
   banner(LV.k===0?WD.name:LV.name,'#7dfcc0');if(LV.k===0)banner('New tool: '+WD.label,COL[WD.peg][1]);if(LV.k===9)banner('Boss: break the core','#ff8a96');hud();
-  if(!save.tut)hint('<b>Drag</b> anywhere to aim · <b>Tap</b> to fire');else if(!save.seen[LV.w])hint(WD.intro,9000);else hint(null);
+  if(!save.tut)hint('<b>Drag</b> anywhere to aim · <b>Tap</b> to fire');else if(!save.seen[LV.w]&&hasGreen()&&(LV.w!==0||LV.k===2))hint(WD.intro,9000);else hint(null);
   const annK=LV.w===0?'0_'+LV.k:LV.w;ANN=!DBG.noIntro&&!dl&&(LV.w===0?(LV.k<=2||LV.k===4):LV.k===0)&&!(save.ann||{})[annK];annShots=0;
   if(!tutCard())introThreats();if(LV.k===9&&!duel)setTimeout(()=>{if(state==='aim')hint(`<b>Boss:</b> ${LV.pegs.filter(p=>p.role==='o').length} threats. Use your power to destroy them all!`,4500)},EXP?2500:900);
 }
@@ -1537,7 +1538,7 @@ function fire(){
   paddle=act&&WD.power==='paddle'?{n:5,x:bx,on:true}:null;held=null;
   if(act){banner(WD.label+'!',COL.g[1]);sfx.power()}
   state='fly';sfx.fire();shake=3;recoil=1;const o=orbs[0];burst(o.x,o.y,'#7dfcc0',12,150);ringAt(o.x,o.y,'#7dfcc0',70);hud();buzz(10);
-  if(!save.tut){save.tut=1;store();if(!save.seen[LV.w])setTimeout(()=>{if(state==='fly'||state==='aim')hint(WD.intro,9000)},1400);else hint(null)}
+  if(!save.tut){save.tut=1;store();if(!save.seen[LV.w]&&hasGreen()&&(LV.w!==0||LV.k===2))setTimeout(()=>{if(state==='fly'||state==='aim')hint(WD.intro,9000)},1400);else hint(null)}
   return true;
 }
 function hitPeg(p,imp,o){
@@ -1729,7 +1730,7 @@ function startBurst(){if(burstT>0)return;
   if(!burstReady())return;audio();burstUsed=true;burstT=BURST_S;save.burstAt=Date.now()+BURST_CD;store();sfx.burst();banner('Burst mode!','#ffd000');flash=.25;flashC='255,220,80';hype=1;burstUI();
   if(state==='aim')fire()}
 let burstLast='';
-function burstUI(){const b=$('burstBtn');if(!b)return;let t,live=burstT>0;
+function burstUI(){const b=$('burstBtn');if(!b)return;b.style.display=LV&&!duel&&TUT_OFF('burst',LV.w,LV.k)?'none':'';let t,live=burstT>0;
   if(live)t=Math.ceil(burstT)+'s';else if(!burstOpen())t='LOCKED';else if(burstUsed)t='USED';else{const ms=(save.burstAt||0)-Date.now();t=ms>0?`${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}`:'BURST'}
   const k=t+live+burstReady();if(k===burstLast)return;burstLast=k;$('burstTxt').textContent=t;b.classList.toggle('live',live);b.classList.toggle('off',!live&&!burstReady())}
 function popPeg(p,i){p.gone=true;burst(p.x,p.y,COL[p.t][1],7,100);ringAt(p.x,p.y,COL[p.t][0],60);PANX=(p.x-W/2)/(W/2);sfx.pop(i);
@@ -1756,7 +1757,7 @@ function stepWorld(gdt){
   // fixed physics step so the aim guide and the real shot follow exactly the same maths
   acc+=gdt;let n=Math.floor(acc/HS);acc-=n*HS;if(n>48){n=48;acc=0}const h=HS,amp=W/2-60;
   for(let s=0;s<n;s++){
-    T+=h;movePegs(h);const nb=paddle?bx+Math.max(-2.6,Math.min(2.6,(paddle.x-bx)*.12)):W/2+amp*Math.sin(T*LV.bs);bvx=(nb-bx)/h;bx=Math.max(50,Math.min(W-50,nb));
+    T+=h;movePegs(h);const nb=paddle?bx+Math.max(-2.6,Math.min(2.6,(paddle.x-bx)*.12)):W/2+amp*Math.sin(T*LV.bs);bvx=(nb-bx)/h;bx=Math.max(50,Math.min(W-50,nb));if(LV&&!duel&&TUT_OFF('sandbox',LV.w,LV.k)){bx=-600;bvx=0}
     for(const o of orbs){if(o.done||o.held)continue;
       if(suck&&energy>0){const dx=suck.x-o.x,dy=suck.y-o.y,d=Math.max(30,Math.hypot(dx,dy)),f=2300;o.vx+=dx/d*f*h;o.vy+=(dy/d*f-G*.7)*h;o.vx*=1-1.2*h;o.vy*=1-1.2*h}
       if(o.home&&o.age<4){let t=null,bd=1e9;for(const p of pegs)if(p.t==='o'&&!p.lit&&!p.gone){const d=Math.hypot(p.x-o.x,p.y-o.y);if(d<bd){bd=d;t=p}}
