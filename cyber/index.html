@@ -390,7 +390,7 @@ p,.chap,.ty,#preStory{text-wrap:pretty}
     <div class="vols"><label>Volume<input type="range" id="volAll" min="0" max="100" step="5"></label><label>Effects<input type="range" id="volSfx" min="0" max="100" step="5"></label><label>Music<input type="range" id="musVol" min="0" max="100" step="5"></label></div>
     <div id="modeBox"><small>Mode</small><div class="row" id="modeRow"><button class="sm" data-m="0">Normal</button><button class="sm" data-m="1">Pro</button><button class="sm" data-m="2">Elite</button></div>
       <p id="modeInfo"></p><div id="modeWarn"><span>Changing mode restarts this level.</span><button class="sm" id="modeYes">Restart</button><button class="sm" id="modeNo">Cancel</button></div></div>
-    <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="recBtn">Replays on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
+    <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="aimBtn">Aim: trackpad</button><button class="sm" id="recBtn">Replays on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
     </div>
   </div></div>
   <button class="fab" id="helpBtn" aria-label="Threat guide">?</button><button class="fab" id="shopBtn" aria-label="Shop">+</button>
@@ -2854,7 +2854,7 @@ function back(){const menuOn=$('menu').classList.contains('on'),resOn=$('res').c
 
 /* ---------- input: drag turns the aim from where it is, a quick tap fires, holding pulls (pull power) ---------- */
 const clampAim=a=>Math.max(-AMAX,Math.min(AMAX,a));
-function sens(speed){const base=1.75/Math.min(Math.max(cw,320),560);return base*(.28+.92*Math.min(1,speed/650))}
+function sens(speed){const base=1.75/Math.min(Math.max(cw,320),560);return base*(.28+.92*Math.min(1,speed/650)+Math.min(1,Math.max(0,speed-650)/900)*1.1)} // fast flicks now swing the aim much further (user's friend 2026-12-18)
 function toWorld(cx,cy){let x=(cx-ox)/sc,y=(cy-oy)/sc;if(zoom>1.001){const k=(zoom-1)/.9,ccx=W/2+(camX-W/2)*k,ccy=H/2+(camY-H/2)*k;x=(x-W/2)/zoom+ccx;y=(y-H/2)/zoom+ccy}return{x,y}}
 const canPull=()=>WD.power==='vacuum'&&energy>0&&state==='fly'&&!paused;
 let ptr=null;
@@ -2878,7 +2878,7 @@ cv.addEventListener('pointermove',e=>{
   const dx=e.clientX-ptr.lx,dtm=Math.max(4,now-ptr.lt);ptr.spd+=(Math.abs(dx)/dtm*1000-ptr.spd)*.35;ptr.lx=e.clientX;ptr.lt=now;
   if(held&&!paused){held.ang-=dx*sens(ptr.spd)*1.6;return}
   if(paddle&&state==='fly'&&!paused){paddle.x=Math.max(40,Math.min(W-40,paddle.x+dx/sc*1.4));return}
-  if(!paused&&!(duel&&duel.side===1)&&(state==='aim'||state==='fly'||state==='clear'))aim=clampAim(aim+dx*sens(ptr.spd)*(PREC?.16:1));
+  if(!paused&&!(duel&&duel.side===1)&&(state==='aim'||state==='fly'||state==='clear')){if(save.aimMode==='touch'&&!PREC){const w=toWorld(e.clientX,e.clientY);if(w.y>LY+8)aim=clampAim(Math.atan2(w.x-LX,w.y-LY))}else aim=clampAim(aim+dx*sens(ptr.spd)*(PREC?.16:1))}
 });
 function lift(e,cancel){
   if(!ptr||e.pointerId!==ptr.id)return;if(ptr.pull){ptr=null;suck=null;return}
@@ -3078,6 +3078,8 @@ $('modeYes').onclick=()=>{if(modePick===null)return;save.mode=modePick;modePick=
 $('modeNo').onclick=()=>{modePick=null;modeUI();sfx.ui()};
 if(save.pro&&save.mode===undefined){save.mode=1;delete save.pro}modeUI();
 const recTxt=()=>{const on=save.recOn!==false;$('recBtn').textContent='Replays '+(on?'on':'off');$('shareBtn').style.display=on?'':'none';$('camBtn').style.display=on?'':'none'};recTxt();
+// aim style (user 2026-12-18): trackpad = relative drag (default), touch = the line points at your finger; a tap still fires, holding still still gives precision
+const aimTxt=()=>$('aimBtn').textContent=save.aimMode==='touch'?'Aim: follow finger':'Aim: trackpad';aimTxt();$('aimBtn').onclick=()=>{save.aimMode=save.aimMode==='touch'?'pad':'touch';store();aimTxt();sfx.ui()};
 $('recBtn').onclick=()=>{save.recOn=save.recOn===false;store();recTxt();sfx.ui();if(!save.recOn&&REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui();
   if(save.cam){REC.asked=false;camEnsure()}else if(REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
