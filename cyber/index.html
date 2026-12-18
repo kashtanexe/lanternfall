@@ -437,7 +437,7 @@ function makeSamples(){const sr=AC.sampleRate,S={clk:[],tck:[],wire:[]},W=6.2832
   return S}
 // route a node to the mix, with stereo position, a reverb send and a tape-echo send
 function out(node,t,pan=0,rv=.2,ec=0){
-  let n=node;if(AC.createStereoPanner&&pan){const p=AC.createStereoPanner();p.pan.value=Math.max(-.9,Math.min(.9,pan));n.connect(p);n=p}
+  let n=node;if(FXS<1){const q=AC.createGain();q.gain.value=FXS;n.connect(q);n=q}if(AC.createStereoPanner&&pan){const p=AC.createStereoPanner();p.pan.value=Math.max(-.9,Math.min(.9,pan));n.connect(p);n=p}
   n.connect(dry);if(rv>0){const s=AC.createGain();s.gain.value=rv;n.connect(s);s.connect(wet)}
   if(ec>0){const s=AC.createGain();s.gain.value=ec;n.connect(s);s.connect(echo)}
 }
@@ -529,7 +529,7 @@ let BV=[];
 function bell(f,{v=.15,when=0,pan=0,d=1,rv=.16,bright=1,parts=4,tick=1}={}){
   if(!on())return;v/=SOFT;const now=AC.currentTime,t=now+when;
   BV=BV.filter(e=>e>now);if(BV.length>24)return;const dn=.075;BV.push(t+dn);
-  f=Math.min(2400,f);v*=.3*Math.min(1.1,Math.pow(700/f,.2));
+  f=Math.min(2400,f);v*=.45*Math.min(1.1,Math.pow(700/f,.2));
   const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+dn);out(g,t,pan,rv*.25);
   const lp=AC.createBiquadFilter();lp.type='lowpass';lp.Q.value=.7;lp.frequency.value=Math.min(9000,f*4);lp.connect(g);
   const o=AC.createOscillator();o.type='triangle';o.frequency.setValueAtTime(f*1.6,t);o.frequency.exponentialRampToValueAtTime(f,t+.012);o.connect(lp);o.start(t);o.stop(t+dn+.02);
@@ -554,15 +554,17 @@ function ep(f,{v=.15,when=0,pan=0,d=1.2,rv=.18,bright=1}={}){
 const NOTE={
   holo(k,ty,f,pan){
     if(ty==='b'){bell(f,{v:.15,pan,d:.95});return}
-    if(ty==='o'){bell(f,{v:.19,pan,d:1.25,bright:1.5,rv:.2});bell(f*1.5,{v:.06,pan:pan*.6,d:.8,parts:2,tick:0});bell(f*2,{v:.085,pan:pan*.6,when:.04,d:.9,parts:3,rv:.24});
-      osc(110,.07,{v:.1,slide:.6,att:.002,pan,rv:0});return}
-    if(ty==='g'){[1,1.25,1.5,2].forEach((m,i)=>bell(f*m,{v:.12,when:i*.06,pan:pan+(i-1.5)*.2,d:1.1,parts:3,rv:.24}));return}
-    [1,1.5,2,2.5,3,4].forEach((m,i)=>bell(f*m,{v:.105,when:i*.045,pan:pan+(i-2.5)*.16,d:1.2,parts:3,rv:.28,bright:1.3}))}
+    if(ty==='o'){bell(f,{v:.15,pan});return}
+    if(ty==='g'){[1,1.5].forEach((m,i)=>bell(f*m,{v:.12,when:i*.05,pan}));return}
+    [1,1.5,2].forEach((m,i)=>bell(f*m,{v:.11,when:i*.04,pan:pan+(i-1)*.2}))}
 };
 const PACK={holo:{}};
 // short bit-crushed noise stutter: the sound of malicious code breaking apart (part of the hitmarker, unchanged)
 function glitch(d,pan=0,v=.09){for(let i=0;i<4;i++){const w=i*d/4;hiss(d/5,{v,when:w,type:'bandpass',f0:800+Math.random()*4000,q:6,att:.001,pan,rv:.1});if(i%2)osc(200+Math.random()*1800,d/6,{type:'square',v:v*.35,when:w,pan,rv:0})}}
 const W4=f=>s=>f*Math.pow(2,s/12);
+// one sound pack (user 2026-12-18): every tonal note in the effects uses the same soft UI ping as the node hits
+wire=function(f,{v=.15,when=0,pan=0}={}){bell(f,{v:v*.9,when,pan,parts:3})};
+stab=function(fs,d,{v=.08,when=0}={}){fs.forEach((f,i)=>bell(f*2,{v:Math.min(.12,v*1.6),when:when+i*.03,pan:(i/(fs.length-1||1)-.5)*.6,parts:2}))};
 const sfx={
   // launch, neutral: a solenoid. Relay snap, a short sub push, a breath of compressed air. No pitch to speak of
   fire(){click(.16,{rate:.8});thump(165,55,.13,{v:.2});hiss(.12,{v:.12,type:'bandpass',f0:700,f1:2100,q:.9,att:.015,rv:.05})},
@@ -680,7 +682,7 @@ Object.assign(sfx,{
   // hitmarker: the short sharp tick of a hit that did not break the shell yet
   hitS(){const p=PANX*.6;hiss(.03,{v:.55,type:'highpass',f0:4000,q:.7,att:.001,pan:p,rv:.04});osc(2900,.035,{type:'square',v:.085,pan:p,rv:0});osc(150,.06,{v:.28,slide:.6,att:.001,pan:p,rv:0})},
   hit(){const p=PANX*.6;hiss(.03,{v:.5,type:'highpass',f0:4500,q:.7,att:.001,pan:p,rv:.05});osc(2600,.035,{type:'square',v:.05,pan:p,rv:0});osc(140,.06,{v:.2,slide:.6,att:.001,pan:p,rv:0})},
-  kill(){const p=PANX*.6;sfx.hit();hiss(.04,{v:.3,type:'highpass',f0:3500,when:.06,att:.001,pan:p,rv:.1});osc(1900,.05,{type:'square',v:.05,when:.06,pan:p,rv:.1});glitch(.2,p,.1)},
+  kill(){const p=PANX*.6;sfx.hit();hiss(.04,{v:.3,type:'highpass',f0:3500,when:.06,att:.001,pan:p,rv:.1});osc(1900,.05,{type:'square',v:.05,when:.06,pan:p,rv:.1});glitch(.08,p,.05)},
   // malware destroyed: the code crumbles. A short bit-crushed burst that slows and falls, a soft knock, two bits of debris. Sits under the bell
   // virus dying: a wobbling motor that winds down and squelches out, under the hit bell on every red hit
   virus(){const p=PANX*.6;if(!on())return;const t=AC.currentTime,v=.02/SOFT; // dying (user: quiet, agonizing fade after the hitmarker): a pitch that falls away, filter closing
@@ -706,6 +708,8 @@ Object.assign(sfx,{
   // result stars: stamp, stamp, stamp. A click, a knock and a wire note, each higher; the third rings an octave on top
   star(i){const f=523.25*Math.pow(2,[0,4,7][i]/12);click(.2,{rate:.9});thump(170,80,.09,{v:.14});wire(f,{v:.17,ec:.35,rv:.3,fat:1});if(i===2)wire(f*2,{v:.1,when:.08,ec:.4,rv:.3,fat:1})}
 });
+// everything except the hitmarkers, the node pings and UI clicks plays well under them (user: hitmarker is the main sound)
+var FXS=1;for(const k of Object.keys(sfx))if(!['hit','hitS','kill','ui','fire','ping','pop','holo','virus','crackle'].includes(k)){const f=sfx[k];sfx[k]=function(...a){FXS=.5;try{return f.apply(this,a)}finally{FXS=1}}}
 // the pull (honeypot): a held, gritty hum that rises while active
 let SUCK=null;
 function suckSound(on){if(!on||!AC||!save.snd){stopSuck();return}
