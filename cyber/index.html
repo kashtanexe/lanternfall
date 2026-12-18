@@ -1373,9 +1373,9 @@ function draw(){
   for(const p of pops){const age=(p.big?1.6:1)-p.l,s=age<.12?.5+age/.12*.7:1.2-Math.min(.2,(age-.12)*2);X.globalAlpha=Math.min(1,p.l*2.5);X.font=`700 ${p.s*s}px 'Chakra Petch',Outfit,sans-serif`;X.lineWidth=p.big?5:3.5;X.strokeText(p.t,p.x,p.y);X.fillStyle=p.c;X.fillText(p.t,p.x,p.y)}
   X.globalAlpha=1;
   // hitmarkers: four strokes around the hit, white for a hit, red for the kill
-  for(const h of hms){const age=1-h.l,k=h.small?.75:h.kill?1.35:1,sc2=(age<.08?1.5-age/.08*.5:1)*k,g0=5*sc2,g1=13*sc2;
+  for(const h of hms){const age=1-h.l,k=h.kill?1.35:1,sc2=(age<.08?1.5-age/.08*.5:1)*k,g0=5*sc2,g1=13*sc2;
     X.globalAlpha=Math.min(1,h.l*2.2);X.lineCap='butt';
-    for(const pass of[0,1]){X.strokeStyle=pass?(h.kill?'#ff2a3a':'#ffffff'):'rgba(0,0,0,.55)';X.lineWidth=h.small?(pass?1.4:3):pass?2.6*k:4.6*k;X.beginPath();
+    for(const pass of[0,1]){X.strokeStyle=pass?(h.kill?'#ff2a3a':'#ffffff'):'rgba(0,0,0,.55)';X.lineWidth=pass?2.6*k:4.6*k;X.beginPath();
       for(const[dx,dy]of[[1,1],[1,-1],[-1,1],[-1,-1]]){X.moveTo(h.x+dx*g0,h.y+dy*g0);X.lineTo(h.x+dx*g1,h.y+dy*g1)}X.stroke()}}
   X.globalAlpha=1;
 
@@ -1581,7 +1581,7 @@ function light(p,o,viaFw){
   const m=mult()*bountyX,pts=(p.val||BASE[p.t])*m;addShot(pts);hype=Math.min(1,hype+(p.t==='b'?.035:.09));
   if(p.boss){banner('Boss down!','#ff8a96');score+=0;flash=.5;flashC='255,80,90'}
   if(p.t==='o'&&!duel){socPush(socLine(LV.w,p.val===250?'r':p.worm?'w':''));if(LV.w===0)pops.push({x:p.x,y:p.y+24,t:socLast,l:1.1,c:'#9fffd0',s:10})}
-  if(p.t==='o'&&!(p.val===250||p.boss)){hms.push({x:p.x,y:p.y,l:1,kill:1,small:1});sfx.hitS()}
+  if(p.t==='o'&&!(p.val===250||p.boss)){hms.push({x:p.x,y:p.y,l:1.3,kill:1});sfx.hitS()}
   if(p.val===250||p.boss){hms.push({x:p.x,y:p.y,l:1.3,kill:1});sfx.kill();shake=Math.max(shake,7);buzz(30);flash=.18;flashC='255,60,80';pops.push({x:p.x,y:p.y-30,t:'DECRYPTED',l:1.2,c:'#ff8a96',s:15})}
   if(p.t==='o'){redShot++;setTimeout(()=>sfx.virus(),150);
     const SN={3:'Threat streak ×3',5:'Kill chain ×5!',8:'Network purge ×8!!',12:'Total wipeout ×12!!!',16:'Zero survivors ×16!!!'};
@@ -2185,7 +2185,7 @@ function socLine(w,kind){const pool=kind==='r'?['EDR blocked an encryption attem
   return t.replace('{u}',SOCU[(Math.random()*SOCU.length)|0]).replace('{h}',SOCH[(Math.random()*SOCH.length)|0]+n()).replace('{n}',n()).replace('{ip}','185.'+n()+'.'+n()+'.'+n()).replace('{c}',SOCC[(Math.random()*SOCC.length)|0])}
 
 let socLast='';function socPush(t){socLast=t;const el=$('soc');if(!el)return;const d=document.createElement('div'),tm=new Date(),hh=String(3+Math.floor(shotN/20)).padStart(2,'0'),mm=String((12+shotN*2+el.childElementCount)%60).padStart(2,'0');
-  d.textContent=`[${hh}:${mm}] ✓ ${t}`;el.appendChild(d);requestAnimationFrame(()=>d.classList.add('in'));while(el.childElementCount>2)el.firstChild.remove();setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),400)},3800)}
+  d.textContent=`[${hh}:${mm}] ✓ ${t}`;el.appendChild(d);requestAnimationFrame(()=>d.classList.add('in'));while(el.childElementCount>2)el.firstChild.remove();setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),400)},7000)}
 function openPreview(i,noCh){if(!isUn(i))return;const w0=Math.floor(i/10);if(!save.seenCh)save.seenCh={};
   if(!noCh&&i%10===0&&!save.seenCh[w0]&&CHAP[w0]){const c=CHAP[w0];paused=true;
     $('resCard').innerHTML=(w0===0?`<div class="chap pro"><small>Prologue</small><h2>${PROLOGUE[0]}</h2><p>${PROLOGUE[1]}</p><p class="kick">${PROLOGUE[2]}</p></div>`:'')+`<div class="chap"><small>Chapter ${w0+1}</small><h2>${c[0]}</h2><p>${c[1]}</p><p class="kick">${c[2]}</p></div><button class="big" id="chOk">Continue</button>`;
