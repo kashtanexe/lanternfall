@@ -1321,26 +1321,30 @@ function endlessLevel(n,d){const R=rng(n*7919+d*104729+17),pick=a=>a[Math.floor(
   if(d===1){take(3).forEach(p=>{p.hp=2;p.val=250});take(1).forEach(p=>{p.worm=1;p.val=150})}
   if(d===2){take(5).forEach(p=>{p.hp=3;p.val=250});take(3).forEach(p=>{p.worm=1;p.val=150});take(2).forEach(p=>{p.cloak=1;p.val=150})}
   return{src,lv:{w:base.w,k:base.k,name:'Endless #'+n,pegs,bs:base.bs,pearls:[13,12,11][d],art:base.art,sq:base.sq,endless:1}}}
-function endlessOpen(){audio();sfx.ui();state='menu';paused=true;const d=save.endD||0,n=(save.endN||0)+1;
-  $('resCard').innerHTML=`<h2>Endless mode</h2><p>Random boards, forever. Your power here: the <b>Bomb</b>, 2 per level. Pick a difficulty and a level number.</p>
+/* user 2026-12-19: no level picker. Play = a brand-new random board from a random seed; Share sends the seed to a friend. */
+const seedCode=n=>n.toString(36).toUpperCase().padStart(6,'0'),newSeed=()=>1+Math.floor(Math.random()*2e9);
+function endlessOpen(){audio();sfx.ui();state='menu';paused=true;const d=save.endD||0;
+  $('resCard').innerHTML=`<h2>Endless mode</h2><p>A new random board every time. Your power here: the <b>Bomb</b>, 2 per level.</p>
     <div class="row" id="endDiff">${END_D.map((t,i)=>`<button class="big${i===d?'':' alt'}" data-d="${i}">${t}</button>`).join('')}</div>
-    <p id="endInfo" class="buyNote" style="margin:4px 0 8px"></p>
-    <p class="buyNote" style="margin:0">Level number (same number = same board)</p><div class="endNum"><button class="sm" id="endM">−</button><input id="endN" type="number" min="1" value="${n}" inputmode="numeric"><button class="sm" id="endP">+</button></div>
-    <p class="buyNote">Best: ${save.endBest?'level '+save.endBest:'none yet'}</p>
+    <p id="endInfo" class="buyNote" style="margin:4px 0 8px"></p><p class="buyNote">Boards cleared: ${save.endWins||0}</p>
     <button class="big" id="endGo">Play</button><button class="big alt" id="endBack">Back</button>`;
   const info=()=>{$('endInfo').textContent=['No armored or replicating malware. Relax.','A few armored threats and a worm.','Armored, worms, cloaked threats, and the hacker strikes back.'][save.endD||0]};info();
   document.querySelectorAll('#endDiff button').forEach(b=>b.onclick=()=>{sfx.ui();save.endD=+b.dataset.d;store();document.querySelectorAll('#endDiff button').forEach(x=>x.classList.toggle('alt',x!==b));info()});
-  const ni=$('endN'),cl=()=>{ni.value=Math.max(1,Math.min(99999,parseInt(ni.value)||1))};$('endM').onclick=()=>{ni.value=(parseInt(ni.value)||1)-1;cl()};$('endP').onclick=()=>{ni.value=(parseInt(ni.value)||1)+1;cl()};
-  $('endGo').onclick=()=>{cl();endlessPlay(+ni.value)};$('endBack').onclick=()=>{sfx.ui();openMenu();mview('vWorlds')};show('res')}
-function endlessPlay(n){const d=save.endD||0,e=endlessLevel(n,d);ENDLESS={n,d,lv:e.lv,src:e.src};sfx.ui();tryStart(e.src)}
+  $('endGo').onclick=()=>endlessPlay(newSeed());$('endBack').onclick=()=>{sfx.ui();openMenu();mview('vWorlds')};show('res')}
+function endlessPlay(n,d){if(d==null)d=save.endD||0;const e=endlessLevel(n,d);ENDLESS={n,d,lv:Object.assign({},e.lv,{name:'Board '+seedCode(n)}),src:e.src};sfx.ui();tryStart(e.src)}
+async function endlessShare(){const url=location.origin+location.pathname+'?seed='+seedCode(ENDLESS.n)+'&d='+ENDLESS.d,text=`Cyber Drop endless board ${seedCode(ENDLESS.n)} (${END_D[ENDLESS.d]}). Can you clear it?`;
+  try{if(navigator.share){await navigator.share({title:'Cyber Drop',text,url});return}}catch(_){return}
+  try{await navigator.clipboard.writeText(text+' '+url);toast('Link copied')}catch(_){toast('Seed: '+seedCode(ENDLESS.n))}}
+/* opening the game with ?seed=XXXX&d=N plays that shared board */
+function endlessFromUrl(){try{const q=new URLSearchParams(location.search),c=q.get('seed');if(!c)return;const n=parseInt(c,36),d=Math.max(0,Math.min(2,+q.get('d')||0));if(n>0)setTimeout(()=>endlessPlay(n,d),700)}catch(_){}}
 function endlessWin(){const pre=score,bonus=pearls*1000;score+=bonus;
   const nAll=pegs.length||1,nClr=pegs.filter(p=>p.lit||p.gone).length,clr=nClr/nAll,full=nClr>=nAll,st=clr>=.9?3:clr>=.55?2:1;if(full)score=Math.round(score*1.25);
-  save.bank=(save.bank||0)+score*MK;save.endN=Math.max(save.endN||0,ENDLESS.n);save.endBest=Math.max(save.endBest||0,ENDLESS.n);store();hud();
-  $('resCard').innerHTML=`<h2>Board cleared</h2><p>Endless #${ENDLESS.n} · ${END_D[ENDLESS.d]}</p><div class="stars">${stars(st)}</div>${full?'<div class="fullc">FULL CLEAN · 3★+</div>':''}
+  save.bank=(save.bank||0)+score*MK;save.endWins=(save.endWins||0)+1;store();hud();
+  $('resCard').innerHTML=`<h2>Board cleared</h2><p>Board ${seedCode(ENDLESS.n)} · ${END_D[ENDLESS.d]}</p><div class="stars">${stars(st)}</div>${full?'<div class="fullc">FULL CLEAN · 3★+</div>':''}
     <div class="stat" id="statNum">$0</div><div class="lines"><div><span>Threats neutralized</span><b>${money(pre)}</b></div><div><span>Unspent: ${pearls} packet${pearls===1?'':'s'}</span><b>+${money(bonus)}</b></div><div><span>Board cleared</span><b>${Math.floor(clr*100)}%</b></div></div>
-    <button class="big" id="nextBtn">Next random level</button><div class="row"><button class="big alt" id="againBtn">Replay</button><button class="big alt" id="lvBtn">Endless menu</button></div>`;
+    <button class="big" id="nextBtn">New random board</button><button class="big alt" id="shBtn">Share this board</button><div class="row"><button class="big alt" id="againBtn">Replay</button><button class="big alt" id="lvBtn">Endless menu</button></div>`;
   show('res');buzz(30);countUp($('statNum'),score);
-  $('nextBtn').onclick=gate(()=>endlessPlay(ENDLESS.n+1));$('againBtn').onclick=gate(()=>endlessPlay(ENDLESS.n));$('lvBtn').onclick=gate(()=>endlessOpen())}
+  $('nextBtn').onclick=gate(()=>endlessPlay(newSeed()));$('shBtn').onclick=()=>{sfx.ui();endlessShare()};$('againBtn').onclick=gate(()=>endlessPlay(ENDLESS.n,ENDLESS.d));$('lvBtn').onclick=gate(()=>endlessOpen())}
 
 /* ---------- sprites (glow is baked in, so no per-frame blur) ---------- */
 // [body, light, dark]
@@ -3186,7 +3190,7 @@ const aimTxt=()=>$('aimBtn').textContent=save.aimMode==='touch'?'Aim: follow fin
 $('recBtn').onclick=()=>{save.recOn=save.recOn===false;store();recTxt();sfx.ui();if(!save.recOn&&REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui();
   if(save.cam){REC.asked=false;camEnsure()}else if(REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
-window.__game={get mmode(){return MUS&&MUS.mode},loseNow:()=>{state='lost';showLose()},useAd:()=>{WEBAD.n=1},setBank:v=>{save.bank=v},get bank(){return save.bank},get pearls(){return pearls},loseTest:()=>{audio();sfx.lose();return 'ok'},trackTest:()=>{audio();const keep=TRACK;for(let i=0;i<100;i++){TRACK=makeTrack(i);for(let st=0;st<48;st++)trackStep(AC.currentTime+5+st*.05,st,.05)}TRACK=keep;return 'ok'},reveal:w=>worldReveal(w),alarmTest:()=>{audio();if(!MUS)return 'nomus';slowSiren(AC.currentTime+.1);for(let i=0;i<64;i++)alarmStep(AC.currentTime+.1+i*.1,i,.1);return !!MUS.pb},bonusTest:()=>{for(const q of pegs)if(q.t==='o')q.lit=true;oLeft=0;orbs=[];won=true;finale=true;state='won';fwT=0;packetBonus(showWin)},get st(){return state},song:i=>makeSong(i),prev:()=>preview(),setPearls:n=>{pearls=n},get tense(){return musTense()},setMode:m=>{MODE=m},getLevel,get rec(){return REC},openReplay,openPreview,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
+endlessFromUrl();window.__game={get mmode(){return MUS&&MUS.mode},loseNow:()=>{state='lost';showLose()},useAd:()=>{WEBAD.n=1},setBank:v=>{save.bank=v},get bank(){return save.bank},get pearls(){return pearls},loseTest:()=>{audio();sfx.lose();return 'ok'},trackTest:()=>{audio();const keep=TRACK;for(let i=0;i<100;i++){TRACK=makeTrack(i);for(let st=0;st<48;st++)trackStep(AC.currentTime+5+st*.05,st,.05)}TRACK=keep;return 'ok'},reveal:w=>worldReveal(w),alarmTest:()=>{audio();if(!MUS)return 'nomus';slowSiren(AC.currentTime+.1);for(let i=0;i<64;i++)alarmStep(AC.currentTime+.1+i*.1,i,.1);return !!MUS.pb},bonusTest:()=>{for(const q of pegs)if(q.t==='o')q.lit=true;oLeft=0;orbs=[];won=true;finale=true;state='won';fwT=0;packetBonus(showWin)},get st(){return state},song:i=>makeSong(i),prev:()=>preview(),setPearls:n=>{pearls=n},get tense(){return musTense()},setMode:m=>{MODE=m},getLevel,get rec(){return REC},openReplay,openPreview,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
   get orbs(){return orbs},get energy(){return energy},get floor(){return floor},get level(){return LV},setSuck:(x,y)=>{suck=x==null?null:{x,y}},
   forceOne:()=>{pegs.filter(p=>p.t==='o'&&!p.lit).slice(1).forEach(p=>p.gone=true);oLeft=1;hud()},
   lightPower:()=>{power({t:WD.peg,x:W/2,y:320},orbs[0]);hud()},get armed(){return armed},get duel(){return duel},winNow:()=>{for(const p of pegs)if(p.t==='o'&&!p.lit)p.lit=true;oLeft=0;orbs=[];fx=[];won=true;finale=true;state='won';hud();showWin()},get BOOST(){return BOOST},get WD(){return WD},preview:()=>preview(),loseNow:()=>{pearls=0;orbs=[];fx=[];state='lost';hud();showLose()},get T(){return T},armorHit:p=>armorHit(p),get hms(){return hms}};
