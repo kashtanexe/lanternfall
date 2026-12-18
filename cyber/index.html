@@ -287,6 +287,8 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 #soc{position:absolute;z-index:6;left:calc(var(--sl,0px) + 10px);top:calc(var(--st) + 74px);pointer-events:none;font:600 10.5px/1.5 ui-monospace,Menlo,monospace;color:#9fffd0;text-shadow:0 1px 3px #000;max-width:62%}
 #soc div{opacity:0;transform:translateX(-6px);transition:opacity .35s,transform .35s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#soc div.in{opacity:.9;transform:none}#soc div.out{opacity:0}
 .menuopen #soc{display:none}.chap.pro{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.12)}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translate(-50%,-10px);z-index:99;padding:11px 18px;border-radius:14px;background:rgba(10,40,30,.95);border:1px solid #3dffa0;color:#c8ffe4;font:600 14px Outfit,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:86vw;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}
+#dbg button:active{background:#3dffa0!important;color:#04140c!important;transform:scale(.96)}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -2344,14 +2346,17 @@ $('dbg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     case 'one':pegs.filter(p=>p.t==='o'&&!p.lit&&!p.gone).slice(1).forEach(p=>{p.lit=true;oLeft--});hud();break;
     case 'win':if(['aim','fly','clear'].includes(state)){for(const p of pegs)if(p.t==='o'&&!p.lit){p.lit=true}oLeft=0;orbs=[];fx=[];won=true;finale=true;state='won';hud();$('dbg').classList.remove('on');setTimeout(showWin,250)}break;
     case 'lose':if(['aim','fly','clear'].includes(state)){pearls=0;orbs=[];fx=[];state='lost';hud();$('dbg').classList.remove('on');showLose()}break;
-    case 'cards':save.cards={};CARDS.forEach(c=>save.cards[c.id]=1);store();banner('All cards unlocked','#7dfcc0');break;
+    case 'cards':save.cards={};CARDS.forEach(c=>save.cards[c.id]=1);store();toast('All cards unlocked');break;
     case 'lives0':save.lives=0;save.lifeQ=[300000,300000,300000,300000,300000];save.lifeAt=Date.now()+300000;store();livesUI();break;
     case 'lives5':save.lives=5;save.lifeQ=[];save.lifeAt=0;store();livesUI();break;
-    case 'unlock':DBG.on=true;save.debug=1;store();grid();banner('All levels open!','#7dfcc0');break;
-    case 'reset':save.un=1;save.best={};save.stars={};save.seen={};save.tut=0;save.pullTut=0;save.burstAt=0;save.lost={};save.lives=5;save.lifeQ=[];save.lifeAt=0;store();livesUI();grid();banner('Progress reset','#7dfcc0');break;
+    case 'unlock':DBG.on=true;save.debug=1;store();grid();toast('All levels open (debug)');break;
+    case 'reset':save.un=1;save.best={};save.stars={};save.seen={};save.tut=0;save.pullTut=0;save.burstAt=0;save.lost={};save.lives=5;save.lifeQ=[];save.lifeAt=0;
+      for(const k of ['nd','pd','seenCh','tutL','ex','ann','bh','seenT','seenP'])save[k]={};save.bank=0;save.mode=0;
+      DBG.on=false;DBG.inf=false;DBG.slow=1;DBG.aim=false;save.debug=0;store();livesUI();grid();$('dbg').classList.remove('on');try{mview('vHome')}catch(e){}toast('Progress reset: all levels locked, debug off');break;
     case 'off':DBG.on=false;DBG.inf=false;DBG.slow=1;DBG.aim=false;DBG.fps=false;save.debug=0;store();break;
     case 'close':$('dbg').classList.remove('on');break}
   dbgUI()});
+function toast(t){let el=$('toast');if(!el){el=document.createElement('div');el.id='toast';document.body.appendChild(el)}el.textContent=t;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2600)}
 {let n=0,t=0;document.querySelector('#menu h1').addEventListener('click',()=>{if(!dbgAllowed)return;const now=performance.now();n=now-t<600?n+1:1;t=now;
   if(n>=5){n=0;DBG.on=!DBG.on;save.debug=DBG.on?1:0;store();sfx.power();grid();dbgUI();banner(DBG.on?'Debug mode on':'Debug mode off','#9fffb0')}})}
 let fpsN=0,fpsT=0;
