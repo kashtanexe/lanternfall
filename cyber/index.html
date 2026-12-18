@@ -1613,7 +1613,7 @@ function draw(){
     if(STY==='holo'&&(o.hit>0||o.fast)){X.globalCompositeOperation='lighter';X.globalAlpha=Math.max(o.hit*.35,o.fast?.25:0);X.drawImage(glow(o.fast?'#bfefff':'#ffffff'),o.x-22,o.y-22,44,44);X.globalCompositeOperation='source-over';X.globalAlpha=1}}
   // score popups
   X.textAlign='center';X.lineJoin='round';X.strokeStyle='rgba(0,10,30,.9)';
-  for(const p of pops){const age=(p.big?1.6:1)-p.l,s=age<.12?.5+age/.12*.7:1.2-Math.min(.2,(age-.12)*2);X.globalAlpha=Math.min(1,p.l*2.5);X.font=`700 ${p.s*s}px 'Chakra Petch',Outfit,sans-serif`;X.lineWidth=p.big?5:3.5;X.strokeText(p.t,p.x,p.y);X.fillStyle=p.c;X.fillText(p.t,p.x,p.y)}
+  for(const p of pops){const age=(p.l0||(p.big?1.6:1))-p.l,s=age<.12?.5+age/.12*.7:1.2-Math.min(.2,(age-.12)*2);X.globalAlpha=Math.min(1,p.l*2.5);X.font=`700 ${p.s*s}px 'Chakra Petch',Outfit,sans-serif`;X.lineWidth=p.big?5:3.5;X.strokeText(p.t,p.x,p.y);X.fillStyle=p.c;X.fillText(p.t,p.x,p.y)}
   X.globalAlpha=1;
   // hitmarkers: four strokes around the hit, white for a hit, red for the kill
   for(const h of hms){const age=1-h.l,k=h.kill?1.35:1,sc2=(age<.08?1.5-age/.08*.5:1)*k,g0=5*sc2,g1=13*sc2;
@@ -2478,14 +2478,20 @@ function cardWin(c,dup){const fam=FAM[c.f][0],v=money(RVAL[c.r]/100,1);
     <p class="cw-def">${c.t}</p></div>
     <div class="cw-foot"><div><small>Use</small>Put it in your hand to boost <b>${fam}</b>. 3 of them = <b>Mk II</b>.</div><div class="cw-v"><small>${dup?'Sold':'Value'}</small><b>${v}</b></div></div></div>`}
 // unspent packets pay out one by one with a boom each (user 2026-12-18 20:38)
+// unspent packets pay out one by one: a cash-register ka-ching and its own clearly separated +$ for every packet, plus a running total (user 2026-12-18 23:54)
+function kaching(big){if(!on())return;const t=AC.currentTime;
+  hiss(.03,{v:.35,type:'bandpass',f0:3200,q:2,att:.001,rv:.05});osc(180,.05,{type:'square',v:.08,slide:.6,att:.001,rv:.05}); // the drawer's mechanical clack
+  [[2093,.0],[2637,.07]].forEach(([f,w])=>{[1,2.76,5.4].forEach((m,k)=>osc(f*m*(big?1:1),(big?1.1:.7)/(k+1),{v:(big?.16:.11)/(k*2+1),when:.04+w,att:.002,rv:.3,pan:k?.15:-.1}))}); // the bell: ka-CHING
+  for(let k=0;k<4;k++)hiss(.025,{v:.12,type:'highpass',f0:6000,when:.1+k*.035+Math.random()*.02,att:.001,rv:.1})} // coins
 function packetBonus(done){const n=pearls;if(n<=0||duel){done();return}
-  pops.push({x:W/2,y:300,t:'PACKET BONUS',l:1.6,big:1,c:'#ffd76a',s:40});let i=0;
+  const L0=1.4+n*.42;pops.push({x:W/2,y:250,t:'PACKET BONUS',l:L0,l0:L0,big:1,c:'#ffd76a',s:44});let i=0,tot=null;
   const tick=()=>{if(state!=='won'){return}i++;const last=i===n;$('pearls').textContent=n-i;
-    pops.push({x:LX+(i%2?1:-1)*(30+Math.random()*50),y:LY+70+(i%3)*16,t:'+'+money(1000),l:1.3,c:'#ffd76a',s:last?24:18});
-    if(on()){const v=last?.95:.6;osc(110,.45,{v,slide:.35,rv:.3,att:.002});osc(58,.6,{v:v*.8,slide:.6,rv:.25,att:.003});hiss(.18,{v:.35*v,type:'lowpass',f0:500,q:.6,att:.001,rv:.25})}
-    shake=Math.max(shake,last?8:4);buzz(last?40:20);
-    if(i<n)setTimeout(tick,Math.max(140,300-i*12));else setTimeout(done,900)};
-  setTimeout(tick,500)}
+    const col=(i-1)%4,row=Math.floor((i-1)/4);
+    const l1=1.2+(n-i)*.42;pops.push({x:W/2+(col-1.5)*100,y:330+row*52,t:'+'+money(1000),l:l1,l0:l1,big:1,c:'#ffe9a0',s:last?36:32});
+    if(!tot){tot={x:W/2,y:330+(Math.ceil(n/4))*52+30,t:'',l:2,l0:2,big:1,c:'#7dffb0',s:38};pops.push(tot)}tot.t='Total +'+money(1000*i);tot.l=Math.max(tot.l,1.4);tot.y=330+(Math.ceil(n/4))*52+30;
+    kaching(last);shake=Math.max(shake,last?5:2);buzz(last?30:12);
+    if(i<n)setTimeout(tick,420);else setTimeout(done,1300)};
+  setTimeout(tick,600)}
 function showWin(){
   const easyPen=LV&&LV.w>0&&easyOn(),pre=score,bonus=pearls*1000;score+=bonus;if(easyPen)score=Math.round(score*.75);const st=pearls>=4?3:pearls>=1?2:1;
   save.cards=save.cards||{};const nc=drawCard(L%10===9),dup=!!save.cards[nc.id];save.cards[nc.id]=(save.cards[nc.id]||0)+1;save.bank=(save.bank||0)+score*MK+(dup?RVAL[nc.r]/100:0);
