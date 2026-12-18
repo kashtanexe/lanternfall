@@ -771,7 +771,8 @@ function mSmp(b,t,{v=.05,rate=1,pan=0}={}){const s=AC.createBufferSource(),g=AC.
 function mWire(f,t,{v=.05,pan=0}={}){const w=SB.wire[Math.max(0,Math.min(3,Math.round(Math.log2(f/110))))],s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain(),e=AC.createGain();
   s.buffer=w.b;s.playbackRate.value=f/w.f;fl.type='lowpass';fl.frequency.value=2400;g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+.5);g.gain.exponentialRampToValueAtTime(.0001,t+1.2);e.gain.value=.55;
   s.connect(fl);fl.connect(g);mv(g,t,pan).connect(e);e.connect(MUS.ec);s.start(t);s.stop(t+1.25)}
-function musTense(){if(typeof state==='undefined'||!(state==='aim'||state==='fly'||state==='clear')||won||duel||app.classList.contains('menuopen'))return 0;const m=pegs.filter(p=>p.t==='o'&&!p.lit).length;return m<1||m>5?0:6-m} // 5..1 malware left -> steps 1..5 (user 2026-12-18 21:44); by MALWARE left, not packets (user 2026-12-18)
+let TMAX=0;
+function musTense(){if(typeof state==='undefined'||!(state==='aim'||state==='fly'||state==='clear')||won||duel||app.classList.contains('menuopen'))return 0;const m=pegs.filter(p=>p.t==='o'&&!p.lit).length,v=m<1||m>5?0:6-m;if(m>0)TMAX=Math.max(TMAX,v);return m<1?0:TMAX} // ratchet: never slows down again when the hacker sends malware back (user 2026-12-18 23:28) // 5..1 malware left -> steps 1..5 (user 2026-12-18 21:44); by MALWARE left, not packets (user 2026-12-18)
 // last-packet theme: A phrygian (A / Bb), driving eighth-note bass, four on the floor, 16th hats, a short nervous wire ostinato and a thin high pedal
 const DCH=[[220,261.63,329.63],[233.08,293.66,349.23]],DRT=[55,58.27],DOST=[440,523.25,466.16,440,659.25,622.25,523.25,466.16];
 function dangerStep(t,step,e){const s=step%16,bar=Math.floor(step/16),c=bar%2;
@@ -1647,7 +1648,7 @@ let armed=false,splitOn=false,lastLight=0,floor=null,energy=0,suck=null,fx=[],hy
 let duel=null,lifeClock=0,hms=[],burstT=0,burstUsed=false,shotN=0;
 const BURST_S=8,BURST_CD=5*60*1000;
 
-function startLevel(i,dl){{const ps=$('preStory');if(ps)cancelAnimationFrame(ps._ty)}MK=lvK(i);SOCQ=[];TRACK=makeTrack(i);if(!save.bank2){save.bank=(save.bank||0)*.01;save.bank2=1}
+function startLevel(i,dl){TMAX=0;{const ps=$('preStory');if(ps)cancelAnimationFrame(ps._ty)}MK=lvK(i);SOCQ=[];TRACK=makeTrack(i);if(!save.bank2){save.bank=(save.bank||0)*.01;save.bank2=1}
   if(EXP){EXP=null;$('exp').classList.remove('on')}EXQ.length=0;coachQ.length=0;coachClose();
   duel=null;L=i;LV=getLevel(i);WD=Object.assign({},WORLDS[LV.w]);
   const hi=handInfo();
