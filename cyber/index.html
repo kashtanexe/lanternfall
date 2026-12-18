@@ -2386,7 +2386,7 @@ function openMenu(){modePick=null;modeUI();const live=state==='aim'||state==='fl
   $('resumeRow').style.display=live?'flex':'none';$('exploreBtn').style.display=live?'block':'none';$('playBtn').style.display=live?'none':'block';$('duelBtn').parentNode.style.display=live?'none':'flex';$('cardRec').textContent=Object.keys(save.cards||{}).length+'/'+CARDS.length;
   const dr=save.duels||{w:0,l:0};$('duelRec').textContent=dr.w+dr.l?`${dr.w}W ${dr.l}L`:'';
   $('tag').textContent=live?`Paused on ${LEVELS[L].name}`:'Neutralize every red threat before it breaches your network.';show('menu');mview(menuWorld!=null?'vWorld':'vHome');if(menuWorld!=null)worldUI(menuWorld)}
-function countUp(el,to,sp){let last=performance.now(),u=0;const d=900;(function f(n){u=Math.min(1,u+(n-last)/d*(typeof sp==='function'?sp():1));last=n;el.textContent=money(to*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f)})(t0)}
+function countUp(el,to,sp){let last=performance.now(),u=0;const d=900;(function f(n){u=Math.min(1,u+(n-last)/d*(typeof sp==='function'?sp():1));last=n;el.textContent=money(to*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f)})(last)}
 // collectible card on the win screen (user 2026-12-18): a real portrait card + readable text with rarity, value and use
 const FICO={aim:'🎯',split:'⚖️',floor:'🧱',fireworks:'🛡️',vacuum:'🍯'},RVAL={c:500,r:1500,l:5000};
 function cardArt(c){const n=c.n.replace(/&/g,'&amp;');return `<div class="tcard r-${c.r}" style="--fc:${FAM[c.f][1]}"><div class="tc-top"><span>${FAM[c.f][0]}</span></div><div class="tc-art">${FICO[c.f]||'🛰️'}</div><div class="tc-name">${n}</div><div class="tc-gems">${'◆'.repeat(c.r==='l'?3:c.r==='r'?2:1)}</div></div>`}
