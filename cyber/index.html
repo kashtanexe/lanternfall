@@ -470,15 +470,17 @@ function osc(f,d,{type='sine',v=.2,when=0,slide=0,att=.004,pan=0,rv=.2,det=0}={}
 let SUSP=null;
 // suspense (user: strings and ticking rejected): a cinematic tension riser. A sub drone that slowly climbs, a breathy
 // filtered-noise swell opening upward like a reverse cymbal, and a dark open-fifth pad underneath. No ticks, no strings
-function suspStart(){if(SUSP||!on())return;const t=AC.currentTime,g=AC.createGain(),n=[];
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(1,t+.35);
-  const sub=AC.createOscillator(),sg=AC.createGain();sub.type='sine';sub.frequency.setValueAtTime(55,t);sub.frequency.exponentialRampToValueAtTime(92,t+3.5);sg.gain.value=.11;sub.connect(sg);sg.connect(g);n.push(sub);
-  const ns=AC.createBufferSource(),bp=AC.createBiquadFilter(),ng=AC.createGain();ns.buffer=nbuf;ns.loop=true;bp.type='bandpass';bp.Q.value=1.6;bp.frequency.setValueAtTime(350,t);bp.frequency.exponentialRampToValueAtTime(5200,t+3.5);
-  ng.gain.setValueAtTime(.006,t);ng.gain.exponentialRampToValueAtTime(.05,t+3.5);ns.connect(bp);bp.connect(ng);ng.connect(g);n.push(ns);
-  const lp=AC.createBiquadFilter(),pg=AC.createGain();lp.type='lowpass';lp.frequency.setValueAtTime(500,t);lp.frequency.linearRampToValueAtTime(1400,t+3.5);pg.gain.value=.03;lp.connect(pg);pg.connect(g);
-  [110,164.81,220].forEach((f,i)=>{const o=AC.createOscillator();o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*1.059,t+3.5);o.detune.value=(i-1)*5;o.connect(lp);n.push(o)});
-  n.forEach(o=>o.start(t));out(g,t,0,.35);SUSP={g,n}}
-function suspStop(){if(!SUSP)return;const t=AC.currentTime,{g,n}=SUSP;SUSP=null;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(Math.max(.0002,g.gain.value),t);g.gain.exponentialRampToValueAtTime(.0001,t+.4);n.forEach(o=>o.stop(t+.45))}
+// slow-mo focus (user 2026-12-18): music ducks, ONE short tone rises in pitch, once per shot, then stops by itself
+let SUSPDONE=false,FOCUS=false;
+function suspStart(){if(!on())return;const t=AC.currentTime;
+  if(!FOCUS){FOCUS=true;if(MUS&&MUS.g){MUS.g.gain.cancelScheduledValues(t);MUS.g.gain.setTargetAtTime(musVol()*.55*.28,t,.12)}}
+  if(SUSP||SUSPDONE)return;SUSPDONE=true;const g=AC.createGain(),n=[],D=1.5;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(1,t+.18);g.gain.setValueAtTime(1,t+D-.35);g.gain.exponentialRampToValueAtTime(.0001,t+D);
+  const vib=AC.createOscillator(),vg=AC.createGain();vib.frequency.setValueAtTime(4,t);vib.frequency.linearRampToValueAtTime(9,t+D);vg.gain.setValueAtTime(2,t);vg.gain.linearRampToValueAtTime(14,t+D);vib.connect(vg);n.push(vib);
+  [[1,'sine',.07],[2,'triangle',.018],[1.5,'sine',.02]].forEach(([m,ty,v])=>{const o=AC.createOscillator(),og=AC.createGain();o.type=ty;o.frequency.setValueAtTime(330*m,t);o.frequency.exponentialRampToValueAtTime(1050*m,t+D);vg.connect(o.frequency);og.gain.value=v;o.connect(og);og.connect(g);n.push(o)});
+  n.forEach(o=>{o.start(t);o.stop(t+D+.05)});out(g,t,0,.25);SUSP={g,n,end:t+D}}
+function suspStop(){if(!FOCUS)return;FOCUS=false;const t=AC.currentTime;if(MUS&&MUS.g){MUS.g.gain.cancelScheduledValues(t);MUS.g.gain.setTargetAtTime(musVol()*.55,t,.35)}
+  if(SUSP){const {g,end}=SUSP;SUSP=null;if(t<end-.1){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(Math.max(.0002,g.gain.value),t);g.gain.exponentialRampToValueAtTime(.0001,t+.2)}}}
 // filtered noise with a moving filter (air, risers, tails)
 function hiss(d,{v=.15,when=0,type='bandpass',f0=1200,f1=0,q=.8,att=.005,pan=0,rv=.15}={}){
   if(!on())return;const t=AC.currentTime+when,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
@@ -1599,7 +1601,7 @@ function willHit(o,tgt){
 }
 
 /* ---------- gameplay ---------- */
-function fire(){
+function fire(){SUSPDONE=false;
   if(duel&&(duel.side===1&&!duel.aiGo||duel.busy))return false;
   if(burstT>0&&state==='fly'&&pearls>0&&!paused){if(!DBG.inf)pearls--;const o=newOrb(launch(aim));orbs.push(o);sfx.fire();recoil=1;shake=2;burst(o.x,o.y,'#ffd000',8,130);hud();buzz(6);return true}
   if(held&&!paused){releaseHeld();return true}
