@@ -2031,7 +2031,7 @@ function stepWorld(gdt){
   // fixed physics step so the aim guide and the real shot follow exactly the same maths
   acc+=gdt;let n=Math.floor(acc/HS);acc-=n*HS;if(n>48){n=48;acc=0}const h=HS,amp=W/2-60;
   for(let s=0;s<n;s++){
-    T+=h;movePegs(h);const nb=paddle?bx+Math.max(-2.6,Math.min(2.6,(paddle.x-bx)*.12)):W/2+amp*Math.sin(T*LV.bs);bvx=(nb-bx)/h;bx=Math.max(50,Math.min(W-50,nb));if(LV&&!duel&&TUT_OFF('sandbox',LV.w,LV.k)){bx=-600;bvx=0}
+    T+=h;movePegs(h);const nb=paddle&&paddle.n>0?bx+Math.max(-2.6,Math.min(2.6,(paddle.x-bx)*.12)):W/2+amp*Math.sin(T*LV.bs);bvx=(nb-bx)/h;bx=Math.max(50,Math.min(W-50,nb));if(LV&&!duel&&TUT_OFF('sandbox',LV.w,LV.k)){bx=-600;bvx=0}
     for(const o of orbs){if(o.done||o.held)continue;
       if(suck&&energy>0){const dx=suck.x-o.x,dy=suck.y-o.y,d=Math.max(30,Math.hypot(dx,dy)),f=2300;o.vx+=dx/d*f*h;o.vy+=(dy/d*f-G*.7)*h;o.vx*=1-1.2*h;o.vy*=1-1.2*h}
       if(o.home&&o.age<4){let t=null,bd=1e9;for(const p of pegs)if(p.t==='o'&&!p.lit&&!p.gone){const d=Math.hypot(p.x-o.x,p.y-o.y);if(d<bd){bd=d;t=p}}
@@ -2044,7 +2044,7 @@ function stepWorld(gdt){
           ['#7dfcc0','#36e0ff','#ff5fd2','#ff8a24'].forEach(c=>burst(binHit*BW+BW/2,FLOORY+18,c,18,280));ringAt(binHit*BW+BW/2,FLOORY+20,'#7dfcc0',220);hud();o.done=true;continue}}
       else{const rims=[{x:bx-44,y:BY-14,vx:bvx,vy:0},{x:bx+44,y:BY-14,vx:bvx,vy:0}];collide(o,rims,4);
         if(paddle&&paddle.n>0&&o.vy>0&&o.y>BY-16&&o.y<BY+6&&Math.abs(o.x-bx)<46){paddle.n--;coach('paddle','eff');o.y=BY-16;o.vy=-Math.max(Math.abs(o.vy)*1.05,860);o.vx=(o.x-bx)*9+bvx*.3;o.fast=1;
-          catchGlow=1;buzz(20);shake=Math.max(shake,4);burst(o.x,BY-12,'#9ff3ff',16,240);ringAt(o.x,BY-12,'#9ff3ff',160);sfx.floor(paddle.n);if(!paddle.n)banner('Sandbox back to catching','#9ff3ff');hud();continue}
+          catchGlow=1;buzz(20);shake=Math.max(shake,4);burst(o.x,BY-12,'#9ff3ff',16,240);ringAt(o.x,BY-12,'#9ff3ff',160);sfx.floor(paddle.n);if(!paddle.n){banner('Sandbox back to catching','#9ff3ff');paddle=null}/* power spent: the sandbox goes back to its normal sweep (user 2026-12-18 bug) */hud();continue}
         if(o.vy>0&&o.y>BY-10&&Math.abs(o.x-bx)<38){catchGlow=1;buzz(25);burst(bx,BY-8,'#9ff3ff',22,220);ringAt(bx,BY-8,'#9ff3ff',170);
           if(!boatGiven){boatGiven=1;pearls++;sfx.free();banner('Sandboxed! Packet saved, +1 free packet','#7dfcc0');explain('sandbox','Sandboxed!','The <b>sandbox</b> moving at the bottom catches falling packets. A catch gives you the packet back for free.');banner('Sandboxed: free packet!','#9ff3ff')}else{score+=1000;pops.push({x:bx,y:BY-30,t:'+'+money(1000),l:1,c:'#9ff3ff',s:16});sfx.ping()}
           hud();o.done=true;continue}
@@ -2877,7 +2877,7 @@ cv.addEventListener('pointermove',e=>{
   if(Math.hypot(e.clientX-ptr.ax,e.clientY-ptr.ay)>(PREC?40:10)){ptr.ax=e.clientX;ptr.ay=e.clientY;ptr.at=now}
   const dx=e.clientX-ptr.lx,dtm=Math.max(4,now-ptr.lt);ptr.spd+=(Math.abs(dx)/dtm*1000-ptr.spd)*.35;ptr.lx=e.clientX;ptr.lt=now;
   if(held&&!paused){held.ang-=dx*sens(ptr.spd)*1.6;return}
-  if(paddle&&state==='fly'&&!paused){paddle.x=Math.max(40,Math.min(W-40,paddle.x+dx/sc*1.4));return}
+  if(paddle&&paddle.n>0&&state==='fly'&&!paused){paddle.x=Math.max(40,Math.min(W-40,paddle.x+dx/sc*1.4));return}
   if(!paused&&!(duel&&duel.side===1)&&(state==='aim'||state==='fly'||state==='clear')){if(save.aimMode==='touch'&&!PREC){const w=toWorld(e.clientX,e.clientY);if(w.y>LY+8)aim=clampAim(Math.atan2(w.x-LX,w.y-LY))}else aim=clampAim(aim+dx*sens(ptr.spd)*(PREC?.16:1))}
 });
 function lift(e,cancel){
