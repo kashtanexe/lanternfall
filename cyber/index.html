@@ -1531,7 +1531,7 @@ function startLevel(i,dl){MK=lvK(i);SOCQ=[];SONG=makeSong(i);if(!save.bank2){sav
   if(!duel&&TUT_OFF('sandbox',LV.w,LV.k))bx=-600;
   bq.length=0;pickPurple();gaugeUI();state='aim';if(window.LFAds)LFAds.newLevel();WEBAD.newLevel();paused=false;show(null);duelUI();
   if(save.tokens>0){save.tokens--;store();armed=true;if(WD.power==='aim')sight=1;setTimeout(()=>banner('Power token: '+WD.label+' armed!','#d4ffe8'),900)}
-  banner(LV.k===0?WD.name:LV.name,'#7dfcc0');if(LV.k===0)banner('New tool: '+WD.label,COL[WD.peg][1]);if(LV.k===9)banner('Boss: break the core','#ff8a96');hud();
+  banner(LV.k===0?WD.name:LV.name,'#7dfcc0');if(LV.w?LV.k===0:LV.k===2)banner('New tool: '+WD.label,COL[WD.peg][1]);if(LV.k===9)banner('Boss: break the core','#ff8a96');hud();
   if(!save.tut)hint('<b>Drag</b> anywhere to aim · <b>Tap</b> to fire');else if(!save.seen[LV.w]&&hasGreen()&&(LV.w!==0||LV.k===2))hint(WD.intro,9000);else hint(null);
   const annK=LV.w===0?'0_'+LV.k:LV.w;ANN=!DBG.noIntro&&!dl&&(LV.w===0?(LV.k<=3):LV.k===0)&&!(save.ann||{})[annK];annShots=0;annHide=0;ANNN=0;
   if(!tutCard())introThreats();if(LV.k===9&&!duel)setTimeout(()=>{if(state==='aim')hint(`<b>Boss:</b> ${LV.pegs.filter(p=>p.role==='o').length} threats. Use your power to destroy them all!`,4500)},EXP?2500:900);
@@ -1662,14 +1662,19 @@ function drawAnn(X,only){const L=[],alive=p=>!p.gone&&!p.lit,near=(f)=>pegs.filt
   if(!only&&LV.w===0&&arm)L.push([arm,'Ransomware: number = hits left','#ffc48a']);if(!only&&wrm)L.push([wrm,'Worm: copies itself','#ff9af0']);
   if(LV.w===0&&LV.k===1&&!only)L.push([null,'Sandbox: catch the packet = free packet','#9ff3ff']);
   if(!only){ANNN=L.length;L.splice(0,annHide)} // user: labels leave one by one, one per tap
-  const a=state==='aim'?1:.6;X.save();X.globalCompositeOperation='source-over';X.font="700 12px 'Chakra Petch',sans-serif";X.textBaseline='middle';X.textAlign='left';
-  L.forEach(([p,t,c],i)=>{if(!p){X.globalAlpha=a;X.fillStyle='rgba(6,12,30,.96)';const w=X.measureText(t).width+16,x=Math.max(8,Math.min(W-w-8,bx-w/2));
-      X.beginPath();X.roundRect(x,BY-58,w,20,10);X.fill();X.strokeStyle=c;X.lineWidth=2;X.stroke();X.fillStyle='#fff';X.fillText(t,x+8,BY-47.5);return}
-    const up=p.y>200,lx=Math.max(8,Math.min(W-8-X.measureText(t).width-16,p.x-X.measureText(t).width/2-8)),ly=p.y+(up?-38:30)+(i%2?-6:0),w=X.measureText(t).width+16;
-    X.globalAlpha=a*(.6+.4*Math.sin(AT*4));X.strokeStyle=c;X.lineWidth=2;X.beginPath();X.arc(p.x,p.y,(p.r||PR)+6,0,7);X.stroke();
-    X.globalAlpha=a;X.beginPath();X.moveTo(p.x,p.y+(up?-(PR+6):PR+6));X.lineTo(Math.max(lx+8,Math.min(lx+w-8,p.x)),ly+(up?10:-10));X.stroke();
-    X.fillStyle='rgba(6,12,30,.96)';X.beginPath();X.roundRect(lx,ly-10,w,20,10);X.fill();X.stroke();X.fillStyle='#fff';X.fillText(t,lx+8,ly+.5)});
-  if(!only&&L.length&&state==='aim'){X.globalAlpha=.6+.4*Math.sin(AT*3);X.textAlign='center';X.fillStyle='#cfe6ff';X.font="600 11px 'Chakra Petch',sans-serif";X.fillText(`Tap to clear the tips (${L.length} left)`,W/2,BY-84)}
+  // user 2026-12-18: one tip at a time, shown as a real pop-up card with a "Tap to continue" tab
+  if(!L.length)return;const [p,t,c]=L[0],a=state==='aim'?1:.6;X.save();X.globalCompositeOperation='source-over';
+  if(!only&&state==='aim'){X.globalAlpha=.35;X.fillStyle='#000814';X.fillRect(-20,-20,W+40,H+40)}
+  X.font="700 15px 'Chakra Petch',sans-serif";X.textBaseline='middle';X.textAlign='center';
+  const words=t.split(' '),lines=[];let cur='';for(const w of words){const tt=cur?cur+' '+w:w;if(X.measureText(tt).width>196&&cur){lines.push(cur);cur=w}else cur=tt}lines.push(cur);
+  const cw=228,ch=30+lines.length*20+(only?0:24),tx=p?p.x:bx,ty=p?p.y:BY,up=p?p.y>330:true;
+  const cx=Math.max(10,Math.min(W-cw-10,tx-cw/2)),cy=p?(up?p.y-(PR+18)-ch:p.y+PR+18):BY-80-ch;
+  X.globalAlpha=a;
+  if(p){X.globalAlpha=a*(.6+.4*Math.sin(AT*4));X.strokeStyle=c;X.lineWidth=2.5;X.beginPath();X.arc(p.x,p.y,(p.r||PR)+7,0,7);X.stroke();X.globalAlpha=a;
+    X.beginPath();X.moveTo(p.x,p.y+(up?-(PR+7):PR+7));X.lineTo(Math.max(cx+16,Math.min(cx+cw-16,p.x)),up?cy+ch:cy);X.stroke()}
+  X.shadowColor='rgba(0,0,0,.6)';X.shadowBlur=18;X.fillStyle='rgba(8,16,38,.97)';X.beginPath();X.roundRect(cx,cy,cw,ch,14);X.fill();X.shadowBlur=0;X.strokeStyle=c;X.lineWidth=2;X.stroke();
+  X.fillStyle='#fff';lines.forEach((l,k)=>X.fillText(l,cx+cw/2,cy+22+k*20));
+  if(!only){const tw=cw-28,ty2=cy+ch-24;X.fillStyle=c;X.globalAlpha=a*(.75+.25*Math.sin(AT*3.5));X.beginPath();X.roundRect(cx+14,ty2,tw,18,9);X.fill();X.globalAlpha=a;X.fillStyle='#0a1226';X.font="700 10.5px 'Chakra Petch',sans-serif";X.fillText('TAP TO CONTINUE'+(ANNN-annHide>1?`  ·  ${ANNN-annHide-1} more`:''),cx+cw/2,ty2+9.5)}
   X.restore()}
 function stickTo(o,p){coach('stick','eff');o.stick--;const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy)||1,r=(p.r||PR)+(o.r||BR)+1;o.x=p.x+dx/d*r;o.y=p.y+dy/d*r;o.vx=o.vy=0;o.held=1;
   held={o,p,t:3,ang:Math.atan2(dx,dy)};sfx.power();ringAt(o.x,o.y,'#ffd6dc',120);banner(`Locked on! Drag to aim, tap to relaunch (${o.stick} left)`,'#ffd6dc');hud();explain('lockon','Locked on','Your packet is stuck on the threat. <b>Drag</b> anywhere to turn the dashed line, then <b>tap</b> to relaunch it. No time limit: take your time.')}
