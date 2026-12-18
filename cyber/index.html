@@ -1200,7 +1200,7 @@ function mkHolo(t,lit){const bt=t,c=COL[t[0]==='b'?'b':t],k=3;t=t[0]==='b'?'b':t
   const b=g.createRadialGradient(m-R*.3,m-R*.35,R*.05,m,m,R);
   if(lit){b.addColorStop(0,'#ffffff');b.addColorStop(.35,c[1]);b.addColorStop(1,c[0])}else{b.addColorStop(0,air?c[1]:c[0]+'');b.addColorStop(.6,air?c[0]:c[0]+'cc');b.addColorStop(1,c[2])}
   g.fillStyle=b;g.beginPath();g.arc(m,m,R,0,7);g.fill();
-  if(t!=='b'&&!air){g.strokeStyle=lit?'#ffffff':c[1];g.lineWidth=k*.8;g.beginPath();g.arc(m,m,R+k*2.2,0,7);g.setLineDash([k*3,k*2.2]);g.stroke();g.setLineDash([])}
+  if(t!=='b'&&!air&&!'orw'.includes(t)){g.strokeStyle=lit?'#ffffff':c[1];g.lineWidth=k*.8;g.beginPath();g.arc(m,m,R+k*2.2,0,7);g.setLineDash([k*3,k*2.2]);g.stroke();g.setLineDash([])}
   icon(g,bt,m,R,lit?c[2]+'dd':air?'#e4ecf8ee':t==='b'?'#24324ee0':'#ffffffee');
   g.fillStyle='#ffffff80';g.beginPath();g.ellipse(m-R*.38,m-R*.48,R*.2,R*.09,-.6,0,7);g.fill()})}
 const SPR={};
@@ -1397,6 +1397,9 @@ function draw(){
   // lanterns
   drawWires(X);
   X.fillStyle='rgba(0,6,24,.28)';for(const p of pegs){if(p.gone)continue;X.beginPath();X.arc(p.x+1.5,p.y+3,(p.r||PR)+3,0,7);X.fill()}
+  // malware: living blood-red glow instead of a dotted ring (user 2026-12-18)
+  for(const p of pegs){if(p.gone||p.lit||p.t!=='o'||p.cloak)continue;const r=(p.r||PR),ph=AT*3.2+p.x*.07+p.y*.05,k=.5+.5*Math.sin(ph),R2=r*(2.3+.6*k);
+    const gl=X.createRadialGradient(p.x,p.y,r*.6,p.x,p.y,R2);gl.addColorStop(0,`rgba(150,0,14,${.75+.2*k})`);gl.addColorStop(.5,`rgba(95,0,8,${.45+.25*k})`);gl.addColorStop(1,'rgba(50,0,4,0)');X.fillStyle=gl;X.beginPath();X.arc(p.x,p.y,R2,0,7);X.fill()}
   for(const p of pegs){if(p.gone)continue;const s=64*(1+p.pulse*.18)*((p.r||PR)/PR);let t=p.t,x=p.x;
     if(t==='o'&&!p.boss)t=p.hp>1?'r':p.worm?'w':'o';
     if(p.cloak&&!p.lit&&(AT*.9+p.x*.013)%3>.45)t='b';
