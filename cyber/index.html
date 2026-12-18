@@ -293,6 +293,11 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 #coach{position:absolute;z-index:6;top:34%;width:min(44%,190px);padding:9px 11px;border-radius:13px;background:rgba(6,18,38,.82);border:1px solid rgba(61,255,160,.45);box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:none;opacity:0;transition:opacity .35s,transform .35s;font-size:12.5px;line-height:1.35;color:#dff6ff}
 #coach.l{left:calc(var(--sl,0px) + 8px);transform:translateX(-12px)}#coach.r{right:calc(var(--sr,0px) + 8px);transform:translateX(12px)}#coach.on{opacity:1;transform:none}
 #coach b{display:block;color:#3dffa0;font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:2px}.menuopen #coach{display:none}
+#wTabs{position:relative;margin:0 -6px}#city{position:relative;width:100%;border-radius:18px;overflow:hidden}#cityCv{position:absolute;left:0;top:0}
+.cbtn{position:absolute;transform:translate(-50%,-50%);width:150px;height:200px;margin-top:-60px;background:none;border:0;padding:0;display:flex;align-items:flex-end;justify-content:center}
+.cbtn .cl{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 10px;border-radius:12px;background:rgba(5,10,26,.78);border:1px solid color-mix(in srgb,var(--pc) 55%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--pc) 35%,transparent);transform:translateY(46px)}
+.cbtn small{font-family:var(--tech);font-size:9px;letter-spacing:.14em;color:var(--pc);text-transform:uppercase;white-space:nowrap}.cbtn b{font-family:var(--tech);font-size:13px;color:#fff;text-transform:uppercase;white-space:nowrap}.cbtn em{font-style:normal;font-size:11px;color:#ffd35a}
+.cbtn.lock .cl{background:rgba(10,12,18,.8);border-color:rgba(255,255,255,.15);box-shadow:none}.cbtn.lock small,.cbtn.lock b{color:#8a93a6}.cbtn.lock em{color:#8a93a6}.cbtn:active .cl{transform:translateY(46px) scale(.96)}
 </style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
@@ -1950,11 +1955,70 @@ function worldImg(i){if(!WIMG[i]){const w=420,h=130,c=document.createElement('ca
   const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const og=o.getContext('2d');og.filter='blur('+Math.round(4*d)+'px) brightness(.8)';og.drawImage(c,-8*d,-8*d,c.width+16*d,c.height+16*d);
   WIMG[i]=o.toDataURL('image/jpeg',.82)}return WIMG[i]}
 function mview(v){$('menu').classList.toggle('home',v==='vHome');$('homeBtn').style.display=v==='vWorld'||v==='vOpt'?'':'none';$('backBtn').style.display=v==='vHome'?'none':'';['vHome','vWorlds','vWorld','vOpt'].forEach(id=>$(id).classList.toggle('on',id===v));$('gearBtn').style.display=v==='vOpt'?'none':'';const c=$('menu').querySelector('.card');if(c)c.scrollTop=0;$('menu').scrollTop=0}
+// ---------- world map: a night city you climb (user ask). World 1 is a low warehouse at the bottom, world 10 the skyscraper at the top.
+// Buildings are drawn in 2.5D (isometric boxes), joined by a glowing road and bridges; each one is a button to its world.
+const CITY=[ // [width, depth, height, roof] per world, in map px
+  [92,60,46,'crates'],[80,60,70,'cross'],[70,54,92,'dish'],[96,60,64,'sign'],[74,62,104,'glass'],
+  [80,56,122,'cols'],[70,56,96,'stack'],[86,64,132,'cloud'],[66,66,150,'dome'],[64,60,214,'spire']];
+const SLOT=230,CTOP=200;
+function cityPos(i,W){return{x:W*(i%2?.66:.34),y:CTOP+(9-i)*SLOT+150}}
+function isoBox(g,x,y,sx,sy,h,cL,cR,cT){const ax=.866,ay=.5,R=[x+sx*ax,y-sx*ay],Lf=[x-sy*ax,y-sy*ay],B=[R[0]-sy*ax,R[1]-sy*ay];
+  g.fillStyle=cL;g.beginPath();g.moveTo(x,y);g.lineTo(Lf[0],Lf[1]);g.lineTo(Lf[0],Lf[1]-h);g.lineTo(x,y-h);g.fill();
+  g.fillStyle=cR;g.beginPath();g.moveTo(x,y);g.lineTo(R[0],R[1]);g.lineTo(R[0],R[1]-h);g.lineTo(x,y-h);g.fill();
+  g.fillStyle=cT;g.beginPath();g.moveTo(x,y-h);g.lineTo(R[0],R[1]-h);g.lineTo(B[0],B[1]-h);g.lineTo(Lf[0],Lf[1]-h);g.fill();return{R,Lf,B}}
+function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,gg=n>>8&255,b=n&255;r=Math.round(r*k);gg=Math.round(gg*k);b=Math.round(b*k);return`rgb(${Math.min(255,r)},${Math.min(255,gg)},${Math.min(255,b)})`}
+function cityWindows(g,x,y,sx,sy,h,col,lock,r,left){const cols=Math.max(2,Math.floor((left?sy:sx)/13)),rows=Math.max(1,Math.floor((h-12)/14)),ax=.866,ay=.5;
+  for(let c=0;c<cols;c++)for(let k=0;k<rows;k++){const u=(c+.5)/cols*(left?sy:sx),z=10+k*14;const on=!lock&&r()<.62;g.fillStyle=on?col:'rgba(255,255,255,.07)';g.globalAlpha=on?.55+r()*.4:1;
+    const px=left?x-u*ax:x+u*ax,py=(left?y-u*ay:y-u*ay)-z;g.beginPath();g.moveTo(px-(left?-2.6:2.6),py-(left?1.5:-1.5)*-1);
+    const d=left?-1:1;g.moveTo(px-d*2.6,py+1.5);g.lineTo(px+d*2.6,py-1.5);g.lineTo(px+d*2.6,py-7.5);g.lineTo(px-d*2.6,py-4.5);g.fill()}g.globalAlpha=1}
+function drawCity(cv,W){const H=CTOP+SLOT*10+60,dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  // sky: deep at the top (where the tower is), city glow at the bottom
+  let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#050512');gr.addColorStop(.35,'#0b1030');gr.addColorStop(.75,'#0e1d44');gr.addColorStop(1,'#13305a');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  const r=rng(77);for(let i=0;i<140;i++){g.globalAlpha=.2+r()*.6;g.fillStyle='#cfe6ff';const y=r()*H*.7;g.fillRect(r()*W,y,1.2,1.2)}g.globalAlpha=1;
+  // moon behind the top tower
+  g.fillStyle='rgba(255,240,220,.9)';g.beginPath();g.arc(W*.2,110,22,0,7);g.fill();g.fillStyle='#050512';g.beginPath();g.arc(W*.2-9,105,20,0,7);g.fill();
+  // far skyline silhouettes, layered down the map
+  for(let band=0;band<10;band++){const by=CTOP+band*SLOT+190;g.fillStyle=`rgba(${20+band*3},${30+band*4},${70+band*6},.55)`;let x=-10;while(x<W){const w=14+r()*26,h=30+r()*90;g.fillRect(x,by-h,w,h);x+=w+2}
+    g.fillStyle='rgba(120,200,255,.12)';for(let k=0;k<25;k++)g.fillRect(r()*W,by-r()*100,2,2)}
+  const P=[...Array(10)].map((_,i)=>cityPos(i,W)),cur=Math.min(9,Math.floor((Math.min(realUn(),LEVELS.length)-1)/10));
+  // road: a lit data line from building to building, bridges on every other link
+  for(let i=0;i<9;i++){const a=P[i],b=P[i+1],lock=!isUn((i+1)*10),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    const bridge=i%2===1,c1=[a.x,a.y-SLOT*.45],c2=[b.x,b.y+SLOT*.45];
+    g.lineCap='round';g.strokeStyle='#0a1226';g.lineWidth=16;g.beginPath();g.moveTo(a.x,a.y);g.bezierCurveTo(...c1,...c2,b.x,b.y);g.stroke();
+    g.strokeStyle=lock?'rgba(255,255,255,.12)':WORLDS[i].aur[0];g.lineWidth=2.2;g.setLineDash([7,7]);g.beginPath();g.moveTo(a.x,a.y);g.bezierCurveTo(...c1,...c2,b.x,b.y);g.stroke();g.setLineDash([]);
+    if(bridge){g.strokeStyle='rgba(160,200,255,.35)';g.lineWidth=1.4;for(let k=1;k<6;k++){const t=k/6,u=1-t,x=u*u*u*a.x+3*u*u*t*c1[0]+3*u*t*t*c2[0]+t*t*t*b.x,y=u*u*u*a.y+3*u*u*t*c1[1]+3*u*t*t*c2[1]+t*t*t*b.y;g.beginPath();g.moveTo(x,y+8);g.lineTo(x,y+60);g.stroke()}
+      g.strokeStyle='rgba(160,200,255,.5)';g.lineWidth=1;g.beginPath();g.moveTo(a.x,a.y-9);g.bezierCurveTo(c1[0],c1[1]-9,c2[0],c2[1]-9,b.x,b.y-9);g.stroke()}}
+  // buildings, top to bottom so lower ones overlap the road behind them
+  for(let i=9;i>=0;i--){const [sx,sy,h,roof]=CITY[i],{x,y}=P[i],lock=!isUn(i*10),col=WORLDS[i].aur[0],base=lock?'#2a2f3c':'#1a2b52',rr=rng(500+i);
+    const bx=x-(sx-sy)*.866/2,byy=y+((sx+sy)*.5)/2-6,fy=byy-(sx+sy)*.25;
+    {const gl=g.createRadialGradient(x,fy,4,x,fy,(sx+sy)*.75);gl.addColorStop(0,lock?'rgba(255,255,255,.06)':col+'40');gl.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gl;g.beginPath();g.ellipse(x,fy,(sx+sy)*.75,(sx+sy)*.38,0,0,7);g.fill()}
+    if(i===cur&&!lock){g.save();g.shadowColor=col;g.shadowBlur=30;}
+    const k=isoBox(g,bx,byy,sx,sy,h,shade(lock?'#3a4050':'#22365f',1),shade(lock?'#3a4050':'#22365f',.7),lock?'#4a5060':'#30508a');
+    if(i===cur&&!lock)g.restore();
+    cityWindows(g,bx,byy,sx,sy,h,col,lock,rr,false);cityWindows(g,bx,byy,sx,sy,h,col,lock,rr,true);
+    // roof details per company
+    const tx=(bx+k.B[0])/2,ty=(byy+k.B[1])/2-h;g.strokeStyle=lock?'#5a6070':col;g.fillStyle=lock?'#5a6070':col;g.lineWidth=2;
+    if(roof==='spire'){g.beginPath();g.moveTo(tx,ty);g.lineTo(tx,ty-46);g.stroke();g.beginPath();g.arc(tx,ty-48,3,0,7);g.fill();if(!lock){g.globalAlpha=.4;g.beginPath();g.arc(tx,ty-48,9,0,7);g.fill();g.globalAlpha=1}}
+    if(roof==='dish'){g.beginPath();g.ellipse(tx,ty-10,12,6,-.5,0,Math.PI);g.stroke();g.beginPath();g.moveTo(tx,ty-4);g.lineTo(tx,ty);g.stroke()}
+    if(roof==='cross'){g.fillRect(tx-2,ty-16,4,14);g.fillRect(tx-7,ty-11,14,4)}
+    if(roof==='dome'){g.beginPath();g.arc(tx,ty-2,14,Math.PI,0);g.fill()}
+    if(roof==='cloud'){g.beginPath();g.arc(tx-8,ty-8,7,0,7);g.arc(tx+2,ty-12,9,0,7);g.arc(tx+11,ty-7,6,0,7);g.fill()}
+    if(roof==='stack'){g.fillRect(tx-14,ty-26,7,24);g.fillRect(tx+4,ty-20,7,18);if(!lock){g.globalAlpha=.25;g.fillStyle='#cfe6ff';g.beginPath();g.arc(tx-10,ty-34,6,0,7);g.arc(tx-6,ty-42,8,0,7);g.fill();g.globalAlpha=1}}
+    if(roof==='cols'){for(let c=-2;c<=2;c++)g.fillRect(tx+c*6-1,ty-12,2.5,12);g.fillRect(tx-15,ty-15,30,3)}
+    if(roof==='sign'){g.strokeRect(tx-16,ty-18,32,12)}
+    if(roof==='crates'){g.fillRect(tx-12,ty-8,9,8);g.fillRect(tx+2,ty-8,9,8);g.fillRect(tx-5,ty-15,9,7)}
+    if(roof==='glass'){g.globalAlpha=.5;g.fillRect(tx-10,ty-22,20,22);g.globalAlpha=1}
+    if(lock){const lx=tx,ly=ty-(roof==='spire'?70:34);g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.arc(lx,ly,13,0,7);g.fill();g.strokeStyle='#cfd6e4';g.lineWidth=2;g.beginPath();g.arc(lx,ly-3,4,Math.PI,0);g.stroke();g.fillStyle='#cfd6e4';g.fillRect(lx-5.5,ly-2,11,8)}}
+  return P}
 function grid(){
   const tot=w=>{let s=0;for(let i=w*10;i<w*10+10;i++)s+=save.stars[i]||0;return s};
-  $('wTabs').innerHTML=WORLDS.map((w,i)=>{const lock=!isUn(i*10),t=tot(i),done=(()=>{let n=0;for(let j=i*10;j<i*10+10;j++)if((save.stars[j]||0)>=1)n++;return n})();
-    return `<button class="wcard${lock?' lock':''}" data-w="${i}" ${lock?'disabled':''} style="--pc:${w.aur[0]};background-image:url(${worldImg(i)})" aria-label="World ${i+1}, ${w.name}${lock?', locked':''}"><small>World ${i+1} · ${CHAP[i][0]}</small><b>${w.name}</b><p>${WBLURB[i]}</p>
-      <div class="wfoot">${lock?`<span>Clear world ${i} to unlock</span>`:`<span>★ ${t}/30</span><span>${done}/10 levels</span><span>${w.label}</span>`}</div><i class="bar" style="width:${done*10}%"></i></button>`}).join('');
+  // the world map: one city canvas plus a label button over each building
+  const W=Math.max(280,Math.min(460,($('wTabs').getBoundingClientRect().width||$('menu').getBoundingClientRect().width-40||340)));
+  $('wTabs').innerHTML=`<div id="city" style="height:${CTOP+SLOT*10+60}px"><canvas id="cityCv"></canvas>`+WORLDS.map((w,i)=>{const lock=!isUn(i*10),t=tot(i),p=cityPos(i,W);
+    return `<button class="cbtn${lock?' lock':''}" data-w="${i}" ${lock?'disabled':''} style="--pc:${w.aur[0]};left:${p.x}px;top:${p.y}px" aria-label="World ${i+1}, ${w.name}${lock?', locked':''}"><span class="cl"><small>${i+1} · ${CHAP[i][0]}</small><b>${w.name}</b><em>${lock?'Locked':`★ ${t}/30`}</em></span></button>`}).join('')+`</div>`;
+  drawCity($('cityCv'),W);
+  requestAnimationFrame(()=>{const sc=$('wTabs').closest('.card')||$('menu'),cur=Math.min(9,Math.floor((Math.min(realUn(),LEVELS.length)-1)/10)),el=$('wTabs').querySelector(`[data-w="${cur}"]`);if(el)el.scrollIntoView({block:'center'})});
   if(menuWorld!=null)worldUI(menuWorld)}
 function worldUI(w){menuWorld=w;tab=w;const th=WORLDS[w];let t=0;for(let i=w*10;i<w*10+10;i++)t+=save.stars[i]||0;
   $('wHead').style.setProperty('--pc',th.aur[0]);$('wHead').innerHTML=`<small>World ${w+1} · ${CHAP[w][0]}</small><b>${th.name}</b><span>${WBLURB[w]} ★ ${t}/30 · tool: ${th.label}</span>`;
