@@ -263,7 +263,7 @@ body.mnu .fab{display:grid}.fab:active{transform:scale(.9)}
 #dvd{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;display:none}#menu.home #dvd{display:block}
 
 #backBtn{position:absolute;top:12px;left:12px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#dff6ff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);z-index:2}#backBtn:active{transform:scale(.92)}
-#homeBtn{top:12px!important;left:62px!important}#wBack,#oBack{display:none!important}
+#homeBtn{top:12px!important;left:62px!important}#mFs{position:absolute;top:12px;left:12px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#dff6ff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);z-index:2}#mFs:active{transform:scale(.92)}#wBack,#oBack{display:none!important}
 #vWorld .vbar,#vOpt .vbar{min-height:0;padding:0 48px}#vOpt .vbar{justify-content:center;min-height:42px}#vWorld .vbar{display:none}
 #vWorld{padding-top:44px}#vOpt .vbar{padding:0 104px!important}#vWorlds .vbar b,#vOpt .vbar b{text-align:center;flex:1}#vWorlds .vbar{padding:0 48px}
 
@@ -362,7 +362,7 @@ p,.chap,.ty,#preStory{text-wrap:pretty}
   <div id="hint"><b>Drag</b> anywhere to aim · <b>Tap</b> to fire</div>
   <button class="glass" id="burstBtn" aria-label="Burst mode: rapid fire for 8 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5L4 13.5h6.2L9 22.5l10-12.5h-6.4z"/></svg><span id="burstTxt">BURST</span></button>
   <div class="ov on home" id="menu"><canvas id="dvd"></canvas><div class="card">
-    <div id="mTop"><button id="backBtn" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><button id="homeBtn" aria-label="Home"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg></button><button id="gearBtn" aria-label="Options"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
+    <div id="mTop"><button id="backBtn" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><button id="homeBtn" aria-label="Home"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg></button><button id="mFs" aria-label="Fullscreen" style="display:none"></button><button id="gearBtn" aria-label="Options"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
     <div class="mv on" id="vHome">
     <h1>Cyber Drop</h1>
     <p id="tag">Neutralize every red threat before it breaches your network.</p>
@@ -2130,7 +2130,8 @@ function worldImg(i){if(!WIMG[i]){const w=420,h=130,c=document.createElement('ca
   [1,4,7].forEach((k,j)=>{paintLv(t,getLevel(i*10+k),84,h-16);g.save();g.setTransform(1,0,0,1,0,0);const x=(w-3*92+j*92)*d,y=8*d;g.globalAlpha=.95;g.drawImage(t,x,y,84*d,(h-16)*d);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=d;g.strokeRect(x,y,84*d,(h-16)*d);g.restore()});
   const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const og=o.getContext('2d');og.filter='blur('+Math.round(4*d)+'px) brightness(.8)';og.drawImage(c,-8*d,-8*d,c.width+16*d,c.height+16*d);
   WIMG[i]=o.toDataURL('image/jpeg',.82)}return WIMG[i]}
-function mview(v){$('menu').classList.toggle('home',v==='vHome');$('menu').classList.toggle('optv',v==='vOpt');$('homeBtn').style.display=v==='vWorld'||v==='vOpt'?'':'none';$('backBtn').style.display=v==='vHome'?'none':'';['vHome','vWorlds','vWorld','vOpt'].forEach(id=>$(id).classList.toggle('on',id===v));$('gearBtn').style.display=v==='vOpt'?'none':'';const c=$('menu').querySelector('.card');if(c)c.scrollTop=0;$('menu').scrollTop=0}
+function mfsPos(v){const b=$('mFs');if(!b)return;const n=(v==='vHome'?0:1)+(v==='vWorld'||v==='vOpt'?1:0);b.style.left=(12+n*50)+'px'}
+function mview(v){mfsPos(v);$('menu').classList.toggle('home',v==='vHome');$('menu').classList.toggle('optv',v==='vOpt');$('homeBtn').style.display=v==='vWorld'||v==='vOpt'?'':'none';$('backBtn').style.display=v==='vHome'?'none':'';['vHome','vWorlds','vWorld','vOpt'].forEach(id=>$(id).classList.toggle('on',id===v));$('gearBtn').style.display=v==='vOpt'?'none':'';const c=$('menu').querySelector('.card');if(c)c.scrollTop=0;$('menu').scrollTop=0}
 // ---------- world map: a night city you climb (user ask). World 1 at the bottom, world 10 at the top.
 // Every building has its own era and shape (50s brick, city hall, bank, art deco, glass cylinder, power plant, octagon tower, a pentagon, the final spire),
 // drawn as isometric prisms over any footprint; the street has old lamps, cars, motorbikes, people and LED strings; a plane crosses the top
@@ -2895,7 +2896,8 @@ $('wBack').onclick=()=>{sfx.ui();menuWorld=null;grid();mview('vWorlds')};$('back
   fb.onclick=()=>{sfx.ui();if(document.fullscreenElement)document.exitFullscreen();else req.call(de).catch(()=>fb.style.display='none')}
   // in-game fullscreen toggle, top right (user 2026-12-17): big when windowed, small and faint in fullscreen
   const fg=$('fsGame'),ic=on=>fg.innerHTML=on?'<svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':'<svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
-  fg.style.display='';const t2=()=>{const on=!!document.fullscreenElement;fg.classList.toggle('in',on);ic(on)};document.addEventListener('fullscreenchange',t2);
+  fg.style.display='';const mf=$('mFs');mf.style.display='';mf.onclick=()=>{sfx.ui();if(document.fullscreenElement)document.exitFullscreen();else req.call(de).catch(()=>{})};
+  const t2=()=>{const on=!!document.fullscreenElement;fg.classList.toggle('in',on);ic(on);mf.innerHTML=fg.innerHTML};t2();document.addEventListener('fullscreenchange',t2);
   fg.onclick=e=>{e.stopPropagation();if(document.fullscreenElement)document.exitFullscreen();else req.call(de).catch(()=>fg.style.display='none')};
   ['pointerdown','touchstart'].forEach(ev=>fg.addEventListener(ev,e=>e.stopPropagation(),{passive:true}))}}
 const sndTxt=()=>$('sndBtn').textContent='Sound '+(save.snd?'on':'off');sndTxt();
