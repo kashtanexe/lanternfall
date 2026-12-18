@@ -680,12 +680,16 @@ Object.assign(sfx,{
   // not available: a dead switch, clunk-clunk
   empty(){tick(.14,{rate:.55,lp:1500});thump(115,80,.07,{v:.1});tick(.12,{rate:.5,lp:1300,when:.12});thump(100,70,.07,{v:.09,when:.12})},
   // hitmarker: the short sharp tick of a hit that did not break the shell yet
-  hitS(){const p=PANX*.6;hiss(.028,{v:.3,type:'highpass',f0:4200,q:.7,att:.001,when:.012,pan:p,rv:.04});osc(2900,.03,{type:'square',v:.045,when:.012,pan:p,rv:0});osc(150,.05,{v:.15,slide:.6,att:.001,when:.012,pan:p,rv:0})},
-  hit(){const p=PANX*.6;hiss(.03,{v:.32,type:'highpass',f0:4500,q:.7,att:.001,pan:p,rv:.05});osc(2600,.035,{type:'square',v:.05,pan:p,rv:0});osc(140,.06,{v:.2,slide:.6,att:.001,pan:p,rv:0})},
+  hitS(){const p=PANX*.6;hiss(.03,{v:.55,type:'highpass',f0:4000,q:.7,att:.001,pan:p,rv:.04});osc(2900,.035,{type:'square',v:.085,pan:p,rv:0});osc(150,.06,{v:.28,slide:.6,att:.001,pan:p,rv:0})},
+  hit(){const p=PANX*.6;hiss(.03,{v:.5,type:'highpass',f0:4500,q:.7,att:.001,pan:p,rv:.05});osc(2600,.035,{type:'square',v:.05,pan:p,rv:0});osc(140,.06,{v:.2,slide:.6,att:.001,pan:p,rv:0})},
   kill(){const p=PANX*.6;sfx.hit();hiss(.04,{v:.3,type:'highpass',f0:3500,when:.06,att:.001,pan:p,rv:.1});osc(1900,.05,{type:'square',v:.05,when:.06,pan:p,rv:.1});glitch(.2,p,.1)},
   // malware destroyed: the code crumbles. A short bit-crushed burst that slows and falls, a soft knock, two bits of debris. Sits under the bell
   // virus dying: a wobbling motor that winds down and squelches out, under the hit bell on every red hit
-  virus(){const p=PANX*.6;servo(rnd(820,980),rnd(90,120),.26,{v:.075,pan:p,trem:rnd(26,34),rv:.08});crush(.1,{v:.06,when:.03,f0:1800,f1:300,q:2,r0:.9,r1:.3,pan:p,rv:.05});thump(170,60,.09,{v:.05,pan:p})},
+  virus(){const p=PANX*.6;if(!on())return;const t=AC.currentTime,v=.11/SOFT; // dying: a pitch that falls away, filter closing
+    const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.42);out(g,t,p,.12);
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.Q.value=4;lp.frequency.setValueAtTime(3200,t);lp.frequency.exponentialRampToValueAtTime(220,t+.4);lp.connect(g);
+    [['sawtooth',0],['square',-12]].forEach(([ty,dt])=>{const o=AC.createOscillator();o.type=ty;o.detune.value=dt;o.frequency.setValueAtTime(880,t);o.frequency.exponentialRampToValueAtTime(70,t+.4);o.connect(lp);o.start(t);o.stop(t+.45)});
+    crush(.12,{v:.04,when:.05,f0:1400,f1:200,q:2,r0:.8,r1:.2,pan:p,rv:.05})},
   // streak stingers: more reds in one shot = bigger, brighter, higher (3, 5, 8, 12, 16)
   streak(n){const tier=[3,5,8,12,16].indexOf(n);if(tier<0)return;const k=Math.pow(2,tier*2/12),C=261.63*k;duck(.35,1.2);
     thump(110,40,.35+tier*.08,{v:.22+tier*.04});hiss(.3+tier*.1,{v:.05+tier*.015,f0:600,f1:6000,q:1,att:.2});
@@ -1579,7 +1583,7 @@ function light(p,o,viaFw){
   if(p.t==='o'&&!duel){socPush(socLine(LV.w,p.val===250?'r':p.worm?'w':''));if(LV.w===0)pops.push({x:p.x,y:p.y+24,t:socLast,l:1.1,c:'#9fffd0',s:10})}
   if(p.t==='o'&&!(p.val===250||p.boss)){hms.push({x:p.x,y:p.y,l:1,kill:1,small:1});sfx.hitS()}
   if(p.val===250||p.boss){hms.push({x:p.x,y:p.y,l:1.3,kill:1});sfx.kill();shake=Math.max(shake,7);buzz(30);flash=.18;flashC='255,60,80';pops.push({x:p.x,y:p.y-30,t:'DECRYPTED',l:1.2,c:'#ff8a96',s:15})}
-  if(p.t==='o'){redShot++;setTimeout(()=>sfx.virus(),70);
+  if(p.t==='o'){redShot++;setTimeout(()=>sfx.virus(),150);
     const SN={3:'Threat streak ×3',5:'Kill chain ×5!',8:'Network purge ×8!!',12:'Total wipeout ×12!!!',16:'Zero survivors ×16!!!'};
     if(SN[redShot]){sfx.streak(redShot);banner(SN[redShot],redShot>=8?'#ffb86b':'#ff9ee0');flash=Math.max(flash,.2+redShot*.015);flashC='255,120,160';shake=Math.max(shake,3+redShot*.4);hype=1}}
   if(p.worm)pops.push({x:p.x,y:p.y-30,t:'WORM KILLED',l:1.2,c:'#ff8a96',s:15});
