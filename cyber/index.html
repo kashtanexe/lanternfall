@@ -338,7 +338,10 @@ p,.chap,.ty,#preStory{text-wrap:pretty}
 #cardPop .cpArt{display:flex;justify-content:center;margin:0 0 102px}#cardPop .cwin{background:#0e1a36}#cardPop .cw-tag{display:none}#cardPop .cpArt .tcard{transform:scale(1.6);transform-origin:50% 0;animation:cpFlip .7s ease}@keyframes cpFlip{from{transform:scale(1.6) rotateY(90deg)}to{transform:scale(1.6) rotateY(0)}}
 #cardPop .cwin>.tcard{display:none}#cardPop .cwin{text-align:left}#cardPop i{display:block;margin-top:14px;font-style:normal;font-size:13px;opacity:.7;animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}
 #preEasy{display:block;margin:6px auto 0;font-size:12.5px;padding:7px 12px;border-radius:99px;opacity:.85}#preEasy.on{background:rgba(159,232,255,.18);border-color:#9fe8ff;color:#dff6ff}
-#resCard .buyNote{font-size:12px;opacity:.7;margin:-4px 0 8px}#buyBtn:disabled{opacity:.45}</style></head><body>
+#resCard .buyNote{font-size:12px;opacity:.7;margin:-4px 0 8px}#buyBtn:disabled{opacity:.45}#preStats,#preSpec{display:none!important}
+#preOpts{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:16px;background:rgba(4,10,24,.42);border:1px solid rgba(255,255,255,.07)}
+#preOpts #preModes button{font-size:13px;padding:7px 0;min-height:0}#preOpts #preEasy{margin:0 auto;font-size:11.5px;padding:5px 12px;min-height:0;height:auto;line-height:1.2}
+#pre #preStory{font-size:14.5px!important;line-height:1.45;padding:9px 11px!important}#resCard .fullc{font-family:var(--tech);font-size:22px;letter-spacing:2px;color:#ffd35a;text-shadow:0 0 18px rgba(255,211,90,.8);animation:star .7s cubic-bezier(.3,1.7,.5,1) .5s both}#resCard .fullt{font-size:12.5px;opacity:.85;margin:0}</style></head><body>
 <div id="app" class="menuopen">
   <canvas id="cv"></canvas>
   <div id="slowv"></div>
@@ -395,8 +398,8 @@ p,.chap,.ty,#preStory{text-wrap:pretty}
   </div></div>
   <button class="fab" id="helpBtn" aria-label="Threat guide">?</button><button class="fab" id="shopBtn" aria-label="Shop">+</button>
   <div class="ov" id="res"><div class="card" id="resCard"></div></div>
-  <div class="ov" id="pre"><div class="card" id="preCard"><canvas id="preMap"></canvas><small id="preW"></small><h2 id="preT"></h2><p id="preStory"></p><div class="preStats" id="preStats"></div><div id="preObj"></div><div id="preSpec"></div>
-    <div class="row" id="preModes"><button class="sm" data-m="0">Normal</button><button class="sm" data-m="1">Pro</button><button class="sm" data-m="2">Elite</button></div><p id="preMI"></p><button class="sm" id="preEasy" style="display:none"></button>
+  <div class="ov" id="pre"><div class="card" id="preCard"><canvas id="preMap"></canvas><small id="preW"></small><h2 id="preT"></h2><p id="preStory"></p><div class="preStats" id="preStats" hidden></div><div id="preObj"></div><div id="preSpec" hidden></div>
+    <div id="preOpts"><div class="row" id="preModes"><button class="sm" data-m="0">Normal</button><button class="sm" data-m="1">Pro</button><button class="sm" data-m="2">Elite</button></div><button class="sm" id="preEasy" style="display:none"></button><p id="preMI"></p></div>
     <button class="big" id="preGo">Play</button><button class="sm" id="preX">Back</button></div></div>
   <div id="sab"></div><div id="coachDim"></div><div id="coach"></div><div id="soc"></div>
 </div>
@@ -2495,13 +2498,14 @@ function packetBonus(done){const n=pearls;if(n<=0||duel){done();return}
     if(i<n)setTimeout(tick,420);else setTimeout(done,1100)};
   setTimeout(tick,500)}
 function showWin(){
-  const easyPen=LV&&LV.w>0&&easyOn(),pre=score,bonus=pearls*1000;score+=bonus;if(easyPen)score=Math.round(score*.75);const st=pearls>=4?3:pearls>=1?2:1;
+  const easyPen=LV&&LV.w>0&&easyOn(),pre=score,bonus=pearls*1000;score+=bonus;if(easyPen)score=Math.round(score*.75);/* stars by how much of the board you cleared (user 2026-12-19): win = 1, 55% = 2, 90% = 3, 100% = FULL CLEAN 3★+ with +25% pay */
+  const nAll=pegs.length||1,nClr=pegs.filter(p=>p.lit||p.gone).length,clr=nClr/nAll,full=nClr>=nAll,st=clr>=.9?3:clr>=.55?2:1;if(full){score=Math.round(score*1.25);save.fc=save.fc||{};save.fc[L]=1}
   save.cards=save.cards||{};const nc=drawCard(L%10===9),dup=!!save.cards[nc.id];save.cards[nc.id]=(save.cards[nc.id]||0)+1;save.bank=(save.bank||0)+score*MK+(dup?RVAL[nc.r]/100:0);
   if(MODE===0){save.nd=save.nd||{};save.nd[L]=1}if(MODE===1){save.pd=save.pd||{};save.pd[L]=1}const prevBest=save.best[L]||0;save.best[L]=Math.max(prevBest,score);save.stars[L]=Math.max(save.stars[L]||0,st);save.un=realUn();store();hud();
   const next=L+1<LEVELS.length,newWorld=next&&(L+1)%10===0;
-  $('resCard').innerHTML=`<h2>Threat contained</h2><p>${LEVELS[L].name} · Level ${L+1}</p><div class="stars">${stars(st)}</div>
+  $('resCard').innerHTML=`<h2>Threat contained</h2><p>${LEVELS[L].name} · Level ${L+1}</p><div class="stars">${stars(st)}</div>${full?'<div class="fullc">FULL CLEAN · 3★+</div><p class="fullt">Every node cleared. Server vaporized clean. You\'re the boss.</p>':''}
     ${score>prevBest?'<div class="badge">New best pay</div>':''}<div class="stat" id="statNum">$0</div>
-    ${L%10===9&&OUTRO[Math.floor(L/10)]?`<p class="outro">${nm(OUTRO[Math.floor(L/10)])}</p>`:''}<div class="lines"><div><span>Threats neutralized</span><b>${money(pre)}</b></div><div><span>Unspent: ${pearls} packet${pearls===1?'':'s'}</span><b>+${money(bonus)}</b></div>${easyPen?`<div><span>Bounce hint used</span><b style="color:#ff8a8a">−25%</b></div>`:''}</div>
+    ${L%10===9&&OUTRO[Math.floor(L/10)]?`<p class="outro">${nm(OUTRO[Math.floor(L/10)])}</p>`:''}<div class="lines"><div><span>Threats neutralized</span><b>${money(pre)}</b></div><div><span>Unspent: ${pearls} packet${pearls===1?'':'s'}</span><b>+${money(bonus)}</b></div><div><span>Board cleared</span><b>${Math.floor(clr*100)}%</b></div>${full?'<div><span>Full clean</span><b style="color:#ffd35a">+25%</b></div>':''}${easyPen?`<div><span>Bounce hint used</span><b style="color:#ff8a8a">−25%</b></div>`:''}</div>
     ${SOCQ.length?`<div class="slog"><b>Incident log · ${SOCQ.length} event${SOCQ.length>1?'s':''}</b><div class="slv"><div class="sli" style="--n:${SOCQ.length}">${[...SOCQ,...SOCQ].map(q=>`<div>${q.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('')}</div></div></div>`:''}
     ${newWorld?`<p class="unlock" style="--pc:${WORLDS[(L+1)/10].aur[0]}">New attack unlocked: <b>${WORLDS[(L+1)/10].name}</b></p>`:''}
     ${next?'<button class="big" id="nextBtn">Next incident</button>':'<p>All 100 incidents contained. Your network is safe!</p>'}
@@ -2650,7 +2654,7 @@ function drawMini(lv){const c=$('preMap'),d=2,w=220,h=400;c.width=w*d;c.height=h
 function preUI(){const m=modeOk(preL,save.mode||0)?(save.mode||0):0,lv=getLevel(preL),th=WORLDS[lv.w],reds=lv.pegs.filter(p=>p.role==='o').length,noG=TUT_OFF('green',lv.w,lv.k),gr=noG?0:lv.pegs.filter(p=>p.role==='g').length+(m===1?1:0);
   document.querySelectorAll('#preModes button').forEach(b=>{const k=+b.dataset.m,ok=modeOk(preL,k);b.classList.toggle('on',k===m);b.disabled=!ok;b.innerHTML=(ok?'':'🔒 ')+MODES[k][0]});$('preMI').textContent=!modeOk(preL,1)?'Clear in Normal to unlock Pro':(!modeOk(preL,2)&&m!==2?'Clear in Pro to unlock Elite':'');/* no mode description: clutter (user 2026-12-19) */
   const tool=lv.w<5?th.label:th.label,par=parBudget(lv)*(m===2?1.5:m===1?1.2:1),best=save.best[preL]||0,st=save.stars[preL]||0;
-  {const eb=$('preEasy');eb.style.display=m===0?'':'none';if(lv.w===0){eb.disabled=true;eb.classList.add('on');eb.innerHTML='Bounce hint: on (training, no penalty)'}else{eb.disabled=false;eb.classList.toggle('on',!!save.easy);eb.innerHTML=save.easy?'Bounce hint: ON · −25% pay':'Bounce hint: off · tap to turn on (−25% pay)'}eb.onclick=()=>{if(lv.w===0)return;save.easy=!save.easy;store();sfx.ui();preUI()}}
+  {const eb=$('preEasy');eb.style.display=m===0?'':'none';if(lv.w===0){eb.disabled=true;eb.classList.add('on');eb.innerHTML='Bounce hint on (training)'}else{eb.disabled=false;eb.classList.toggle('on',!!save.easy);eb.innerHTML=save.easy?'Bounce hint ON · −25% pay':'Bounce hint off'}eb.onclick=()=>{if(lv.w===0)return;save.easy=!save.easy;store();sfx.ui();preUI()}}
   $('preObj').innerHTML=`Target <b>${money(par,lvK(preL))}</b>${best?` · Best ${money(best,lvK(preL))} <b>${'★'.repeat(st)}</b>`:''}`;
   $('preStats').innerHTML=`<span title="threats"><i class="dot r"></i>${reds}</span><span title="packets"><i class="dot b"></i>${lv.pearls+(m===1?3:0)}</span>`+(gr?`<span title="${tool}"><i class="dot g"></i>${gr}</span>`:'')+(lv.k>=6&&lv.k<9?'<span>↔ moving rows</span>':'')+(lv.k===9?'<span>👑 boss</span>':'');
   const sp=[],cnt=f=>lv.pegs.filter(f).length,a=cnt(p=>p.hp>1&&!p.boss),wo=cnt(p=>p.worm),cl=cnt(p=>p.cloak),fk=cnt(p=>p.role==='f');
