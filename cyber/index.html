@@ -2189,12 +2189,14 @@ function stepWorld(gdt){
 
 function update(dt){
   // slow motion when a pearl is about to light the last ember
-  if(state==='fly'&&!won&&oLeft===1&&orbs.length){const tgt=pegs.find(p=>p.t==='o'&&!p.lit);let w=null;if(tgt&&!(tgt.hp>1))for(const o of orbs){const dx=tgt.x-o.x,dy=tgt.y-o.y,d=Math.hypot(dx,dy);const R=(tgt.r||PR)+BR+2*PR;if(slow?d<R+14||(d<5*R&&willPass(o,tgt,R)):d<5*R&&willPass(o,tgt,R)){w=o;break}} // slow-mo starts ~5 rings out, only when the packet is predicted to pass within one node of the last threat
-    if(w&&!slow){slow=true;camX=w.x;camY=w.y}if(w)slowOrb=w;if(!w&&slow&&slowHold<=0)slow=false;if(w)tgt.pulse=Math.max(tgt.pulse,.5)}
+  if(state==='fly'&&!won&&oLeft===1&&orbs.length){const tgt=pegs.find(p=>p.t==='o'&&!p.lit);let w=null;if(tgt&&!(tgt.hp>1))for(const o of orbs){if(o.noSlow)continue;const dx=tgt.x-o.x,dy=tgt.y-o.y,d=Math.hypot(dx,dy);const R=(tgt.r||PR)+BR+2*PR;if(slow?d<R+14||(d<5*R&&willPass(o,tgt,R)):d<5*R&&willPass(o,tgt,R)){w=o;break}} // slow-mo starts ~5 rings out, only when the packet is predicted to pass within one node of the last threat
+    if(w&&!slow){slow=true;camX=w.x;camY=w.y}if(w)slowOrb=w;if(!w&&slow&&slowHold<=0)slow=false;if(w)tgt.pulse=Math.max(tgt.pulse,.5)
+    /* if the packet is no longer on course to actually touch the last threat for 1 s (e.g. stuck next to it), drop the slow-mo and let it roll (user 2026-12-19 02:11) */
+    if(slow&&w&&tgt&&slowHold<=0){const nowr=performance.now();if(willPass(w,tgt,(tgt.r||PR)+BR+1,300))w.missT=0;else{if(!w.missT)w.missT=nowr;if(nowr-w.missT>1000){w.noSlow=true;slow=false;pre=false;preHold=0}}}}
   if(slowHold>0){slowHold-=dt;if(slowHold<=0)slow=false}
   // early suspense (user ask): ~2 s ahead, as soon as the flight is predicted to reach the last threat, the board eases down and the riser starts
   if(state==='fly'&&!won&&oLeft===1&&orbs.length&&!slow){preT-=dt;if(preT<=0){preT=.08;const tgt=pegs.find(p=>p.t==='o'&&!p.lit);let f=false;
-      if(tgt&&!(tgt.hp>1))for(const o of orbs){const R=(tgt.r||PR)+BR+2*PR;if(willPass(o,tgt,R,960)){f=true;break}}
+      if(tgt&&!(tgt.hp>1))for(const o of orbs){if(o.noSlow)continue;const R=(tgt.r||PR)+BR+2*PR;if(willPass(o,tgt,R,960)){f=true;break}}
       if(f){pre=true;preHold=.35}else if((preHold-=.08)<=0)pre=false}}
   else if(!slow)pre=false;
   let slowT=.12;if(slow){const t2=pegs.find(p=>p.t==='o'&&!p.lit),o2=slowOrb||orbs[0];if(t2&&o2){const d=Math.hypot(t2.x-o2.x,t2.y-o2.y);slowT=.156+.024*Math.min(1,d/90)}} // end step 30% faster than before (user 2026-12-18 20:35); 50% slower, and slower still as it closes in (user 2026-12-18)
