@@ -633,7 +633,7 @@ function bell(f,{v=.15,when=0,pan=0,d=1,rv=.16,bright=1,parts=4,tick=1}={}){
 // C major pentatonic, rising with every node hit in a shot
 const PENTA=[0,2,4,7,9];
 const pf=k=>261.63*Math.pow(2,(PENTA[k%5]+12*Math.min(3,Math.floor(k/5)))/12);
-function note(k,type){const f=pf(k),pan=PANX*.6;if(NOTE[STY])return NOTE[STY](k,type,f,pan)}
+function note(k,type){const f=pf(k),pan=PANX*.6;if(save.pack==='eleven'&&AC&&PK.node){packPlay('node',Math.pow(2,Math.min(k,24)/24),.7);return}/* clean pack: every node touch = soft mouse click, rising (user 2026-12-19) */if(NOTE[STY])return NOTE[STY](k,type,f,pan)}
 const STY='holo';
 // hit notes: a rising bell scale with every node of the shot. Assets are one clean chime; malware adds a fifth, an octave sparkle and a soft knock
 // electric piano (DX-style FM): a 1:1 pair for the warm body with a quick "bark", plus a 14:1 pair for the glassy tine click
@@ -3280,14 +3280,14 @@ $('modeNo').onclick=()=>{modePick=null;modeUI();sfx.ui()};
 if(save.pro&&save.mode===undefined){save.mode=1;delete save.pro}modeUI();
 const recTxt=()=>{const on=save.recOn!==false;$('recBtn').textContent='Replays '+(on?'on':'off');$('shareBtn').style.display=on?'':'none';$('camBtn').style.display=on?'':'none'};recTxt();
 // aim style (user 2026-12-18): trackpad = relative drag (default), touch = the line points at your finger; a tap still fires, holding still still gives precision
-const pkTxt=()=>$('packBtn').textContent='Sound pack: '+({new:'new',eleven:'ElevenLabs'}[save.pack]||'classic');pkTxt();$('packBtn').onclick=()=>{save.pack=save.pack==='new'?'eleven':save.pack==='eleven'?'classic':'new';store();pkTxt();audio();for(const k in PK)delete PK[k];PK_LOADING=false;if(packOn())packLoad();else padLoad();setTimeout(()=>sfx.ui(),600)};/* 3 packs: classic, new, ElevenLabs (user 2026-12-19) */
+const pkTxt=()=>$('packBtn').textContent='Sound pack: '+({new:'new',eleven:'clean'}[save.pack]||'classic');pkTxt();$('packBtn').onclick=()=>{save.pack=save.pack==='new'?'eleven':save.pack==='eleven'?'classic':'new';store();pkTxt();audio();for(const k in PK)delete PK[k];PK_LOADING=false;if(packOn())packLoad();else padLoad();setTimeout(()=>sfx.ui(),600)};/* 3 packs: classic, new, ElevenLabs (user 2026-12-19) */
 const emTxt=()=>$('endMusBtn').textContent=save.endRand?'Endless music: random songs':'Endless music: Heaven';emTxt();$('endMusBtn').onclick=()=>{save.endRand=!save.endRand;store();emTxt();sfx.ui();if(ENDLESS)TRACK=makeTrack(Math.floor(Math.random()*100))};
 const aimTxt=()=>$('aimBtn').textContent=save.aimMode==='touch'?'Aim: follow finger':'Aim: trackpad';aimTxt();$('aimBtn').onclick=()=>{save.aimMode=save.aimMode==='touch'?'pad':'touch';store();aimTxt();sfx.ui()};
 $('recBtn').onclick=()=>{save.recOn=save.recOn===false;store();recTxt();sfx.ui();if(!save.recOn&&REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui();
   if(save.cam){REC.asked=false;camEnsure()}else if(REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
 /* ---------- sound pack switch (user 2026-12-19): 'classic' = the synthesized sounds, 'new' = rendered one-shots in sfx/ ---------- */
-const PK={},PK_NAMES=['bin','bomb','boom','burst','combo','crackle','derez','drum','empty','fire','firework','floor','free','hit','hitS','kaching','kill','lose','milestone','multi','ping','pop','power','shatter','slowdrop','slowmo-pad','splash','split','star1','star2','star3','streak1','streak2','streak3','streak4','streak5','thud','thump','ui','unlock','virus','win','worm','celebrate','reprise'];
+const PK={},PK_NAMES=['bin','bomb','boom','burst','combo','crackle','derez','drum','empty','fire','firework','floor','free','hit','hitS','kaching','kill','lose','milestone','multi','ping','pop','power','shatter','slowdrop','slowmo-pad','splash','split','star1','star2','star3','streak1','streak2','streak3','streak4','streak5','thud','thump','ui','unlock','virus','win','worm','celebrate','reprise','node'];
 let PK_LOADING=false;
 function packOn(){return (save.pack==='new'||save.pack==='eleven')&&AC}
 /* the hopeful slow-mo pad is used by both packs (user 2026-12-19 01:50) */
