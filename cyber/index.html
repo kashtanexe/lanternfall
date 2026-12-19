@@ -2022,7 +2022,7 @@ function firework(p){coach('fireworks','eff');
 function winHit(p){
   won=true;finale=true;flash=1;flashC='255,240,215';shake=12;slowHold=.9;slow=true;buzz(60);sfx.win();finalBooms();
   /* the arm swings back to the middle and lowers a bag of the leftover packets to the bottom while the last packet still falls (user 2026-12-19) */
-  hint(null);if(!duel&&!ENDLESS&&pearls>0){const t=performance.now();BAG={sx:LX,sy:LY+30,x:LX,y:BY-22,d:850,n:pearls,n0:pearls,wt:t}}
+  hint(null);if(!duel&&pearls>0){const t=performance.now();BAG={sx:LX,sy:LY+30,x:LX,y:BY-22,d:850,n:pearls,n0:pearls,wt:t}}
   ['#7dfcc0','#ff8a24','#36e0ff','#ff5fd2','#ffffff'].forEach((c,i)=>{burst(p.x,p.y,c,26,340);ringAt(p.x,p.y,c,160+i*70)});banner('Threat contained!','#7dfcc0');
 }
 function endShot(){recEnd();bountyX=1;holes=[];holeN=0;paddle=null;held=null;orbs=[];suck=null;stopSuck();splitOn=false;energy=0;if(floor){for(let i=0;i<14;i++)shards.push({x:Math.random()*W,y:FLOORY,vx:(Math.random()-.5)*120,vy:-40-Math.random()*120,r:Math.random()*6.28,vr:(Math.random()-.5)*10,s:2+Math.random()*4,l:1});floor=null}slow=false;state='clear';clearT=0;chainUI()}
