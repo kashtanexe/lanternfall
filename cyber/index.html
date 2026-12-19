@@ -524,9 +524,14 @@ function slowDrop(){const t=AC.currentTime,g=AC.createGain(),D=.7;g.gain.setValu
 function suspStart(){if(!on()||FOCUS)return;FOCUS=true;const t=AC.currentTime;
   if(MUS&&MUS.g){MUS.g.gain.cancelScheduledValues(t);MUS.g.gain.setTargetAtTime(0,t,.05)}
   if(!SUSPDONE){SUSPDONE=true;slowDrop()}
-  let k=0;clearInterval(CLK);const go=()=>{if(!FOCUS)return;clockTick(k++%2===0)};setTimeout(go,SUSP_T0());CLK=setInterval(go,520)}
+  /* no ticking during slow-mo (user 2026-12-19): a soft, heavenly synth pad swells in instead */
+  clearInterval(CLK);CLK=null;try{if(HPAD)HPAD.stop();const g=AC.createGain(),lp=AC.createBiquadFilter(),os=[];lp.type='lowpass';lp.frequency.setValueAtTime(700,t);lp.frequency.linearRampToValueAtTime(3200,t+2.5);lp.Q.value=.7;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.09,t+.5);lp.connect(g);out(g,t,0,.6);
+    [[261.63,0],[329.63,0],[392,0],[493.88,0],[523.25,1],[783.99,1]].forEach(([f,hi],j)=>[-8,8].forEach(dt=>{const o=AC.createOscillator(),og=AC.createGain();o.type=hi?'sine':'sawtooth';o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*1.0595,t+3);o.detune.value=dt;og.gain.value=hi?.5:.16;o.connect(og);og.connect(lp);o.start(t);os.push(o)}));
+    HPAD={stop(){const t2=AC.currentTime;g.gain.cancelScheduledValues(t2);g.gain.setValueAtTime(Math.max(.0001,g.gain.value),t2);g.gain.linearRampToValueAtTime(.0001,t2+.6);os.forEach(o=>o.stop(t2+.7));HPAD=null}}}catch(_){}}
+let HPAD=null;
 const SUSP_T0=()=>SUSPDONE?250:250;
-function suspStop(){if(!FOCUS)return;FOCUS=false;clearInterval(CLK);CLK=null;const t=AC.currentTime;if(MUS&&MUS.g){MUS.g.gain.cancelScheduledValues(t);MUS.g.gain.setTargetAtTime(musVol()*.55,t,.3)}}
+function suspStop(){if(!FOCUS)return;FOCUS=false;clearInterval(CLK);CLK=null;if(HPAD)HPAD.stop();const t=AC.currentTime;if(MUS&&MUS.g){MUS.g.gain.cancelScheduledValues(t);MUS.g.gain.setTargetAtTime(musVol()*.55,t,.3)}}
 // filtered noise with a moving filter (air, risers, tails)
 // last malware down: three big drum booms, boom, boom, BOOM (user 2026-12-18)
 function finalBooms(){if(!on())return;[[0,.75,1],[.3,.8,1],[.62,1,1.35]].forEach(([w,v,big])=>{osc(118*big,.7*big,{v:v,slide:.32,when:w,rv:.35,att:.002});osc(62,.9*big,{v:v*.8,slide:.6,when:w,rv:.3,att:.003});hiss(.28*big,{v:.5*v,when:w,type:'lowpass',f0:420,q:.6,att:.001,rv:.3})})}
