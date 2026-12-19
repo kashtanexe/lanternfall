@@ -399,7 +399,7 @@ p,.chap,.ty,#preStory{text-wrap:pretty}
     <div class="vols"><label>Volume<input type="range" id="volAll" min="0" max="100" step="5"></label><label>Effects<input type="range" id="volSfx" min="0" max="100" step="5"></label><label>Music<input type="range" id="musVol" min="0" max="100" step="5"></label></div>
     <div id="modeBox"><small>Mode</small><div class="row" id="modeRow"><button class="sm" data-m="0">Normal</button><button class="sm" data-m="1">Pro</button><button class="sm" data-m="2">Elite</button></div>
       <p id="modeInfo"></p><div id="modeWarn"><span>Changing mode restarts this level.</span><button class="sm" id="modeYes">Restart</button><button class="sm" id="modeNo">Cancel</button></div></div>
-    <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="aimBtn">Aim: trackpad</button><button class="sm" id="endMusBtn">Endless music: Heaven</button><button class="sm" id="packBtn">Sound pack: classic</button><button class="sm" id="msrcBtn">Music: ACE-Step</button><button class="sm" id="recBtn">Replays on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
+    <div class="foot"><button class="sm" id="fsBtn" style="display:none">Fullscreen</button><button class="sm" id="sndBtn">Sound on</button><button class="sm" id="aimBtn">Aim: trackpad</button><button class="sm" id="endMusBtn">Endless music: Heaven</button><button class="sm" id="packBtn">Sound pack: classic</button><button class="sm" id="msrcBtn">Music: Gemini</button><button class="sm" id="recBtn">Replays on</button><button class="sm" id="camBtn">Facecam off</button><button class="sm" id="privBtn" style="display:none">Privacy</button></div>
     </div>
   </div></div>
   <button class="fab" id="helpBtn" aria-label="Threat guide">?</button><button class="fab" id="shopBtn" aria-label="Shop">+</button>
@@ -863,15 +863,15 @@ function celebStep(t,step,e){const s=step%16,bar=Math.floor(step/16),c=bar%4,ch=
   if(s===14||s===15)mTone(ch[2]*4,t,e*.9,{v:.04,type:'sine',att:.004})}
 /* recorded level music (user 2026-12-19): streamed one track at a time through an <audio> element, synth music is the fallback while it loads or if it is missing */
 const MT={cur:null,fail:{},cn:0,ci:0,on:false};
-function trackKey(mode){const m=save.msrc||'ace';if(m==='synth')return null;
+function trackKey(mode){const m=save.msrc||'gem';if(m==='synth')return null;
   if(mode==='menu')return 'menu';if(mode==='heaven')return 'endless0'+(1+((ENDLESS?ENDLESS.n:0)%(m==='gem'?2:5)));
   if(mode==='lvl'){const n=ENDLESS?1+((ENDLESS.n*37)%100):Math.min(100,(typeof L==='number'?L:0)+1);return 'level'+String(n).padStart(3,'0')}return null}
-function trackStop(){const c=MT.cur;if(!c)return;MT.cur=null;const t=AC.currentTime;c.g.gain.cancelScheduledValues(t);c.g.gain.setValueAtTime(Math.max(.0001,c.g.gain.value),t);c.g.gain.linearRampToValueAtTime(.0001,t+1.2);setTimeout(()=>{try{c.el.pause();c.el.src='';c.s.disconnect()}catch(_){}},1300)}
-function trackTick(key,tn){const id=key&&key+'|'+(save.msrc||'ace');if(MT.cur&&MT.cur.id!==id)trackStop();if(!key||MT.fail[id])return false;
+function trackStop(){const c=MT.cur;if(!c)return;MT.cur=null;const t=AC.currentTime;c.g.gain.cancelScheduledValues(t);c.g.gain.setValueAtTime(Math.max(.0001,c.g.gain.value),t);c.g.gain.linearRampToValueAtTime(.0001,t+1.2);setTimeout(()=>{try{c.el.dataset.dead=1;c.el.pause();c.el.removeAttribute('src');c.el.load();c.s.disconnect()}catch(_){}},1300)}
+function trackTick(key,tn){const id=key&&key+'|'+(save.msrc||'gem');if(MT.cur&&MT.cur.id!==id)trackStop();if(!key||MT.fail[id])return false;
   const vol=musVol()*.5*(FOCUS?.3:1),t=AC.currentTime;
-  if(!MT.cur){const el=new Audio();el.loop=true;el.preload='auto';el.src='music/'+(save.msrc==='gem'?'gem':'ace')+'/'+key+'.mp3';
+  if(!MT.cur){const el=new Audio();el.loop=true;el.preload='auto';el.src='music/'+((save.msrc||'gem')==='gem'?'gem':'ace')+'/'+key+'.mp3';
     const g=AC.createGain();g.gain.value=.0001;let s;try{s=AC.createMediaElementSource(el)}catch(_){MT.fail[id]=1;return false}s.connect(g);g.connect(MUS.dk);
-    MT.cur={id,el,g,s,ready:false};el.addEventListener('canplay',()=>{if(MT.cur&&MT.cur.id===id&&!MT.cur.ready){MT.cur.ready=true;el.play().catch(()=>{})}},{once:true});el.addEventListener('error',()=>{MT.fail[id]=1;if(MT.cur&&MT.cur.id===id)trackStop()},{once:true});el.load()}
+    MT.cur={id,el,g,s,ready:false};el.addEventListener('canplay',()=>{if(MT.cur&&MT.cur.id===id&&!MT.cur.ready){MT.cur.ready=true;el.play().catch(()=>{})}},{once:true});el.addEventListener('error',()=>{if(el.dataset.dead)return;MT.fail[id]=1;if(MT.cur&&MT.cur.id===id)trackStop()},{once:true});el.load()}
   const c=MT.cur;if(!c||!c.ready)return false;if(c.el.paused&&!document.hidden)c.el.play().catch(()=>{});
   c.el.playbackRate=[1,1.04,1.07,1.1,1.14,1.18][tn]||1;
   if(!c.up){c.up=1;c.g.gain.setValueAtTime(.0001,t);c.g.gain.linearRampToValueAtTime(Math.max(.0001,vol),t+1.5)}else c.g.gain.setTargetAtTime(Math.max(.0001,vol),t,.3);
@@ -3303,7 +3303,7 @@ $('modeNo').onclick=()=>{modePick=null;modeUI();sfx.ui()};
 if(save.pro&&save.mode===undefined){save.mode=1;delete save.pro}modeUI();
 const recTxt=()=>{const on=save.recOn!==false;$('recBtn').textContent='Replays '+(on?'on':'off');$('shareBtn').style.display=on?'':'none';$('camBtn').style.display=on?'':'none'};recTxt();
 // aim style (user 2026-12-18): trackpad = relative drag (default), touch = the line points at your finger; a tap still fires, holding still still gives precision
-const msTxt=()=>$('msrcBtn').textContent='Music: '+({gem:'Gemini',ace:'ACE-Step',synth:'synth'}[save.msrc||'ace']);msTxt();$('msrcBtn').onclick=()=>{const m=save.msrc||'ace';save.msrc=m==='ace'?'gem':m==='gem'?'synth':'ace';store();msTxt();audio();setTimeout(()=>sfx.ui(),300)};/* recorded music per level: Gemini (Lyria) / ACE-Step / synth (user 2026-12-19) */
+const msTxt=()=>$('msrcBtn').textContent='Music: '+({gem:'Gemini',ace:'ACE-Step',synth:'synth'}[save.msrc||'gem']);msTxt();$('msrcBtn').onclick=()=>{const m=save.msrc||'gem';save.msrc=m==='gem'?'ace':m==='ace'?'synth':'gem';store();msTxt();audio();setTimeout(()=>sfx.ui(),300)};/* recorded music per level: Gemini (Lyria) / ACE-Step / synth (user 2026-12-19) */
 const pkTxt=()=>$('packBtn').textContent='Sound pack: '+({new:'new',eleven:'clean'}[save.pack]||'classic');pkTxt();$('packBtn').onclick=()=>{save.pack=save.pack==='new'?'eleven':save.pack==='eleven'?'classic':'new';store();pkTxt();audio();for(const k in PK)delete PK[k];PK_LOADING=false;if(packOn())packLoad();else padLoad();setTimeout(()=>sfx.ui(),600)};/* 3 packs: classic, new, ElevenLabs (user 2026-12-19) */
 const emTxt=()=>$('endMusBtn').textContent=save.endRand?'Endless music: random songs':'Endless music: Heaven';emTxt();$('endMusBtn').onclick=()=>{save.endRand=!save.endRand;store();emTxt();sfx.ui();if(ENDLESS)TRACK=makeTrack(Math.floor(Math.random()*100))};
 const aimTxt=()=>$('aimBtn').textContent=save.aimMode==='touch'?'Aim: follow finger':'Aim: trackpad';aimTxt();$('aimBtn').onclick=()=>{save.aimMode=save.aimMode==='touch'?'pad':'touch';store();aimTxt();sfx.ui()};
