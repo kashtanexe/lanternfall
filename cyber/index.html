@@ -1642,8 +1642,9 @@ function draw(){
   for(const b of bolts){if(b.d>0)continue;X.globalAlpha=Math.max(0,b.l);X.strokeStyle='#bff4ff';X.lineWidth=2.2;X.beginPath();X.moveTo(b.x1,b.y1);
     for(let i=1;i<6;i++){const u=i/6;X.lineTo(b.x1+(b.x2-b.x1)*u+(Math.random()-.5)*14,b.y1+(b.y2-b.y1)*u+(Math.random()-.5)*14)}X.lineTo(b.x2,b.y2);X.stroke()}
   /* bomb explosions (user 2026-12-19): a fireball disk filling the blast radius, its edge ring, and a white shockwave racing out */
-  {const now=performance.now();for(const g of GHOSTS){const u=Math.min(1,(now-g.t0)/g.d),e=1-Math.pow(1-u,2),x=g.sx+(g.tx-g.sx)*e,y=g.sy+(g.ty-g.sy)*e-Math.sin(u*Math.PI)*40;
-      for(let k=1;k<=6;k++){const v=Math.max(0,e-k*.05),tx=g.sx+(g.tx-g.sx)*v,ty=g.sy+(g.ty-g.sy)*v-Math.sin(Math.max(0,u-k*.05)*Math.PI)*40;X.globalAlpha=.22*(1-k/7);X.fillStyle='#bff4ff';X.beginPath();X.arc(tx,ty,BR*(1-k*.08),0,7);X.fill()}
+  {const now=performance.now();for(const g of GHOSTS){if(now<g.t0)continue;const u=Math.min(1,(now-g.t0)/g.d),e=g.ein?u*u:1-Math.pow(1-u,2),lf=g.lift==null?40:g.lift,x=g.sx+(g.tx-g.sx)*e,y=g.sy+(g.ty-g.sy)*e-Math.sin(u*Math.PI)*lf;
+      if(g.bag){const r=13+Math.min(10,g.n*1.2),wob=Math.sin(now/40)*1.5;X.globalAlpha=.35;X.fillStyle='#ffd76a';X.beginPath();X.arc(x,y,r+8,0,7);X.fill();X.globalAlpha=1;X.fillStyle='#6b4a1f';X.beginPath();X.ellipse(x,y+2,r+wob,r-wob,0,0,7);X.fill();X.strokeStyle='#ffd76a';X.lineWidth=2;X.stroke();X.fillStyle='#ffd76a';X.beginPath();X.moveTo(x-6,y-r+2);X.lineTo(x,y-r-7);X.lineTo(x+6,y-r+2);X.fill();X.font='900 '+(r*.9|0)+'px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillStyle='#fff3c4';X.fillText('$',x,y+3);if(u>=1&&!g.done){g.done=1;g.hit()}continue}
+      for(let k=1;k<=6;k++){const v=Math.max(0,e-k*.05),tx=g.sx+(g.tx-g.sx)*v,ty=g.sy+(g.ty-g.sy)*v-Math.sin(Math.max(0,u-k*.05)*Math.PI)*lf;X.globalAlpha=.22*(1-k/7);X.fillStyle='#bff4ff';X.beginPath();X.arc(tx,ty,BR*(1-k*.08),0,7);X.fill()}
       X.globalAlpha=.6;X.fillStyle='#e8fbff';X.beginPath();X.arc(x,y,BR+1,0,7);X.fill();X.globalAlpha=.9;X.strokeStyle='#9ff3ff';X.lineWidth=1.5;X.stroke();X.globalAlpha=1;
       if(u>=1&&!g.done){g.done=1;g.hit()}}GHOSTS=GHOSTS.filter(g=>!g.done)}
   for(const b of BOOMS){const u=b.t/b.d,grow=Math.min(1,b.t/.22),R=b.R*(1-Math.pow(1-grow,3));
@@ -2617,19 +2618,18 @@ function kaching(big){if(!on())return;const t=AC.currentTime;
   [[2093,.0],[2637,.07]].forEach(([f,w])=>{[1,2.76,5.4].forEach((m,k)=>osc(f*m*(big?1:1),(big?1.1:.7)/(k+1),{v:(big?.16:.11)/(k*2+1),when:.04+w,att:.002,rv:.3,pan:k?.15:-.1}))}); // the bell: ka-CHING
   for(let k=0;k<4;k++)hiss(.025,{v:.12,type:'highpass',f0:6000,when:.1+k*.035+Math.random()*.02,att:.001,rv:.1})} // coins
 function packetBonus(done){const n=pearls;if(n<=0||duel){done();return}
-  pops.push({x:LX,y:LY+44,t:'PACKET BONUS',l:1.2+n*.42,l0:1.2+n*.42,c:'#ffd76a',s:22});let i=0;
-  const tick=()=>{if(state!=='won'){return}i++;const last=i===n;$('pearls').textContent=n-i;
-    /* one packet = one ka-ching + one +$ near the launcher, alternating sides so each one reads on its own (user 2026-12-19) */
-    /* each packet bursts like a firework at its own spot across the top half (user 2026-12-19) */
-    const X0=[110,330,220,80,360,160,280,220],Y0=[170,190,130,250,240,215,225,280],k=(i-1)%8,fx=X0[k]+(Math.random()-.5)*20,fy=Y0[k]+(Math.random()-.5)*16;
-    /* a ghost packet leaves the launcher, flies to its spot, then pops into cash (user 2026-12-19) */
-    try{if(on())hiss(.16,{v:.12,type:'bandpass',f0:2400,q:1.2,att:.01})}catch(_){}
-    GHOSTS.push({sx:LX,sy:LY+18,tx:fx,ty:fy,t0:performance.now(),d:340,hit:()=>{if(state!=='won')return;
-      burst(fx,fy,'#ffd76a',last?40:26,last?300:220);burst(fx,fy,'#fff3c4',last?16:10,last?160:120);ringAt(fx,fy,'#ffd76a',140);
-      pops.push({x:fx,y:fy,t:'+'+money(1000),l:1.2,l0:1.2,big:1,c:last?'#fff3c4':'#ffd76a',s:last?30:26});
-      kaching(last);shake=Math.max(shake,last?5:2);buzz(last?30:12)}});
-    if(i<n)setTimeout(tick,560);else setTimeout(done,1450)};
-  setTimeout(tick,500)}
+  pops.push({x:LX,y:LY+44,t:'PACKET BONUS',l:1.6+n*.42,l0:1.6+n*.42,c:'#ffd76a',s:22});
+  /* the launcher shoots one bag of all leftover packets to the bottom; it bursts and each packet flies up and pops into cash, one by one (user 2026-12-19) */
+  const BY=H-90,X0=[110,330,220,80,360,160,280,220],Y0=[170,190,130,250,240,215,225,280];
+  setTimeout(()=>{if(state!=='won')return;try{sfx.fire()}catch(_){}$('pearls').textContent=0;
+    GHOSTS.push({bag:1,n,ein:1,lift:0,sx:LX,sy:LY+18,tx:LX,ty:BY,t0:performance.now(),d:420,hit:()=>{if(state!=='won')return;
+      try{sfx.boom()}catch(_){}burst(LX,BY,'#ffd76a',46,320);burst(LX,BY,'#c98a3a',22,200);ringAt(LX,BY,'#ffd76a',170);shake=Math.max(shake,6);buzz(25);
+      const t0=performance.now();for(let i=1;i<=n;i++){const last=i===n,k=(i-1)%8,fx=X0[k]+(Math.random()-.5)*20,fy=Y0[k]+(Math.random()-.5)*16;
+        GHOSTS.push({lift:-30*(Math.random()-.5),sx:LX+(Math.random()-.5)*30,sy:BY,tx:fx,ty:fy,t0:t0+120+(i-1)*380,d:560,hit:()=>{if(state!=='won')return;
+          burst(fx,fy,'#ffd76a',last?40:26,last?300:220);burst(fx,fy,'#fff3c4',last?16:10,last?160:120);ringAt(fx,fy,'#ffd76a',140);
+          pops.push({x:fx,y:fy,t:'+'+money(1000),l:1.2,l0:1.2,big:1,c:last?'#fff3c4':'#ffd76a',s:last?30:26});
+          kaching(last);shake=Math.max(shake,last?5:2);buzz(last?30:12)}})}
+      setTimeout(done,120+(n-1)*380+560+1450)}})},500)}
 function showWin(){if(ENDLESS){endlessWin();return}
   const easyPen=LV&&LV.w>0&&easyOn(),pre=score,bonus=pearls*1000;score+=bonus;if(easyPen)score=Math.round(score*.75);/* stars by how much of the board you cleared (user 2026-12-19): win = 1, 55% = 2, 90% = 3, 100% = FULL CLEAN 3★+ with +25% pay */
   const nAll=pegs.length||1,nClr=pegs.filter(p=>p.lit||p.gone).length,clr=nClr/nAll,full=nClr>=nAll,st=clr>=.9?3:clr>=.55?2:1;if(full){score=Math.round(score*1.25);save.fc=save.fc||{};save.fc[L]=1}
