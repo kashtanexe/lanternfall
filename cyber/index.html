@@ -2672,12 +2672,12 @@ function packetBonus(done){const n=pearls;if(n<=0||duel){done();return}
     const G=1100,v0=Math.sqrt(2*G*(by-30-fy)),T0=v0/G,ga=Math.atan2((fx-bx)/T0,-v0);BAG.ga=ga;
     setTimeout(()=>{if(state!=='won'||!BAG)return;BAG.n=n-i;BAG.pf=performance.now();recoil=1;const mx=bx+Math.sin(ga)*30,my=by+Math.cos(ga)*30,vy=Math.sqrt(2*G*Math.max(40,my-fy)),T=vy/G;
       burst(mx,my,'#7dfcc0',14,200);burst(mx,my,'#fff3c4',6,240);ringAt(mx,my,'#7dfcc0',60);
-      try{if(on())hiss(.14,{v:.13,type:'bandpass',f0:1800,f1:4000,q:1,att:.005});thump(140,60,.1,{v:.16})}catch(_){}
+      try{if(on()){/* small SMG shot: sharp crack + short body (user 2026-12-19) */hiss(.05,{v:.2,type:'bandpass',f0:2600,f1:1200,q:.8,att:.001,rv:.05});hiss(.02,{v:.12,type:'highpass',f0:5000,att:.0005,rv:0});thump(180,70,.06,{v:.2})}}catch(_){}
       GHOSTS.push({G,vy,vx:(fx-mx)/T,sx:mx,sy:my,tx:fx,ty:fy,t0:performance.now(),d:T*1000,hit:()=>{if(state!=='won')return;
         burst(fx,fy,'#ffd76a',last?40:26,last?300:220);burst(fx,fy,'#fff3c4',last?16:10,last?160:120);ringAt(fx,fy,'#ffd76a',140);
         pops.push({x:fx,y:fy,t:'+'+money(1000),l:1.2,l0:1.2,big:1,c:last?'#fff3c4':'#ffd76a',s:last?30:26});
-        kaching(last);shake=Math.max(shake,last?5:2);buzz(last?30:12);if(last&&BAG)setTimeout(()=>{if(BAG)BAG.fin=1},350)}})},170);
-    if(i<n)setTimeout(tick,430);else setTimeout(done,1100+1450)};
+        if(last||k%3===0)kaching(last);shake=Math.max(shake,last?5:2);buzz(last?30:6);if(last&&BAG)setTimeout(()=>{if(BAG)BAG.fin=1},350)}})},35);
+    if(i<n)setTimeout(tick,85);else setTimeout(done,1100+1450)};/* machine-gun rate ~700 RPM (user 2026-12-19) */
   setTimeout(tick,500)}
 function showWin(){if(ENDLESS){endlessWin();return}if(!CELEB){CELEB=1;try{sfx.reprise()}catch(_){}}
   const easyPen=LV&&LV.w>0&&easyOn(),pre=score,bonus=pearls*1000;score+=bonus;if(easyPen)score=Math.round(score*.75);/* stars by how much of the board you cleared (user 2026-12-19): win = 1, 55% = 2, 90% = 3, 100% = FULL CLEAN 3★+ with +25% pay */
