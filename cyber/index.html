@@ -1644,10 +1644,10 @@ function draw(){
   for(const b of bolts){if(b.d>0)continue;X.globalAlpha=Math.max(0,b.l);X.strokeStyle='#bff4ff';X.lineWidth=2.2;X.beginPath();X.moveTo(b.x1,b.y1);
     for(let i=1;i<6;i++){const u=i/6;X.lineTo(b.x1+(b.x2-b.x1)*u+(Math.random()-.5)*14,b.y1+(b.y2-b.y1)*u+(Math.random()-.5)*14)}X.lineTo(b.x2,b.y2);X.stroke()}
   /* bomb explosions (user 2026-12-19): a fireball disk filling the blast radius, its edge ring, and a white shockwave racing out */
-  {const now=performance.now();drawBag(X,now);for(const g of GHOSTS){if(now<g.t0)continue;const u=Math.min(1,(now-g.t0)/g.d),e=g.ein?u*u:1-Math.pow(1-u,2),lf=g.lift==null?40:g.lift,x=g.sx+(g.tx-g.sx)*e,y=g.sy+(g.ty-g.sy)*e-Math.sin(u*Math.PI)*lf;
+  {const now=performance.now();drawBag(X,now);for(const g of GHOSTS){if(now<g.t0)continue;const u=Math.min(1,(now-g.t0)/g.d),e=g.ein?u*u:1-Math.pow(1-u,2),lf=g.lift==null?40:g.lift,BP=uu=>{if(g.vy){const t=uu*g.d/1000;return [g.sx+g.vx*t,g.sy-g.vy*t+.5*g.G*t*t]}const ee=g.ein?uu*uu:1-Math.pow(1-uu,2);return [g.sx+(g.tx-g.sx)*ee,g.sy+(g.ty-g.sy)*ee-Math.sin(uu*Math.PI)*lf]},[x,y]=BP(u);
 
-      for(let k=1;k<=6;k++){const v=Math.max(0,e-k*.05),tx=g.sx+(g.tx-g.sx)*v,ty=g.sy+(g.ty-g.sy)*v-Math.sin(Math.max(0,u-k*.05)*Math.PI)*lf;X.globalAlpha=.16*(1-k/7);X.fillStyle='#7dfcc0';X.beginPath();X.arc(tx,ty,BR*(1-k*.08),0,7);X.fill()}
-      X.globalAlpha=1;X.drawImage(PEARL,x-15,y-15,30,30);/* the real packet, not a ghost (user 2026-12-19 01:41) */
+      for(let k=1;k<=6;k++){const [tx,ty]=BP(Math.max(0,u-k*.035));X.globalCompositeOperation='lighter';X.globalAlpha=.5*(1-k/7);const kk=BR*(2.5-k*.25);X.drawImage(glow(trailCol()),tx-kk,ty-kk,kk*2,kk*2);X.globalCompositeOperation='source-over'}
+      X.globalAlpha=1;X.fillStyle='rgba(18,8,48,.6)';X.beginPath();X.arc(x,y,BR+2.6,0,7);X.fill();X.drawImage(PEARL,x-20,y-20,40,40);/* same look as the packet you shoot (user 2026-12-19 02:03) *//* the real packet, not a ghost (user 2026-12-19 01:41) */
       if(u>=1&&!g.done){g.done=1;g.hit()}}GHOSTS=GHOSTS.filter(g=>!g.done)}
   for(const b of BOOMS){const u=b.t/b.d,grow=Math.min(1,b.t/.22),R=b.R*(1-Math.pow(1-grow,3));
     X.save();X.globalCompositeOperation='lighter';const fg=X.createRadialGradient(b.x,b.y,0,b.x,b.y,R);fg.addColorStop(0,`rgba(255,250,220,${.85*(1-u)})`);fg.addColorStop(.45,`rgba(255,170,60,${.6*(1-u)})`);fg.addColorStop(1,`rgba(255,80,40,${.25*(1-u)})`);X.fillStyle=fg;X.beginPath();X.arc(b.x,b.y,R,0,7);X.fill();X.restore();
@@ -1931,7 +1931,7 @@ function drawBag(X,now){if(!BAG)return;
   /* once the slow-mo camera is back: leftover packets fly from the top-left counter into the arm one by one, the arm swings to the middle, then shoots the bag down (user 2026-12-19 01:41) */
   if(!BAG.loadT){/* wait until the last packet has landed in a bucket and the board has settled (user 2026-12-19 01:54) */if(state!=='won')return;if(!BAG.wonT)BAG.wonT=now;if(now-BAG.wonT<450)return;BAG.loadT=now;const r=$('pearls').getBoundingClientRect(),w=toWorld(r.left+r.width/2,r.top+r.height/2);BAG.hx=w.x;BAG.hy=w.y;BAG.t0=now+(BAG.n0-1)*75+260+380}
   if(BAG.n0&&now<BAG.t0){let left=BAG.n0;for(let i=0;i<BAG.n0;i++){const t1=BAG.loadT+i*75,u=(now-t1)/260;if(u<0)continue;left--;if(u>=1){if(!(BAG.ld&1<<i)){BAG.ld=(BAG.ld||0)|1<<i;try{if(on())click(.05,{rate:1.6+i*.05})}catch(_){}}continue}
-      const e=u*u*(3-2*u),x=BAG.hx+(LX-BAG.hx)*e,y=BAG.hy+(LY+30-BAG.hy)*e-Math.sin(u*Math.PI)*30;X.drawImage(PEARL,x-14,y-14,28,28)}
+      const e=u*u*(3-2*u),x=BAG.hx+(LX-BAG.hx)*e,y=BAG.hy+(LY+30-BAG.hy)*e-Math.sin(u*Math.PI)*30;X.globalAlpha=1;X.fillStyle='rgba(18,8,48,.6)';X.beginPath();X.arc(x,y,BR+2.6,0,7);X.fill();X.drawImage(PEARL,x-20,y-20,40,40)}
     $('pearls').textContent=left;BAG.lc=BAG.n0-left}else{const pe=$('pearls');if(pe.textContent!=='0')pe.textContent=0}const P=bagPos(now),f=BAG.n0?(now<BAG.t0?Math.max(.15,(BAG.lc||0)/BAG.n0):BAG.n/BAG.n0):0,r=BAG.n>0?11+11*f:16,k=(now-(BAG.pf||0))/280,sp=k<0||k>=1?[0,0]:k<.35?[.32*k/.35,-.3*k/.35]:[.32-.52*Math.min(1,(k-.35)/.25),-.3+.68*Math.min(1,(k-.35)/.25)].map(v=>v*(k<.6?1:1-(k-.6)/.4)),/* each packet: the bag squeezes, then stretches up and spits it out (user 2026-12-19 01:35) */sx=1+P.sq+sp[0],sy=BAG.n>0?1-P.sq+sp[1]:.28,x=P.x,y=P.y+(BAG.n>0?0:r*.6);
   X.save();X.translate(x,y);X.scale(sx,sy);X.globalAlpha=BAG.n>0?.35:.15;X.fillStyle='#ffd76a';X.beginPath();X.arc(0,0,r+8,0,7);X.fill();X.globalAlpha=1;X.fillStyle='#6b4a1f';X.beginPath();X.arc(0,0,r,0,7);X.fill();X.strokeStyle='#ffd76a';X.lineWidth=2;X.stroke();
   if(BAG.n>0){X.fillStyle='#ffd76a';X.beginPath();X.moveTo(-6,-r+2);X.lineTo(0,-r-7);X.lineTo(6,-r+2);X.fill();X.font='900 '+(r*.9|0)+'px system-ui';X.textAlign='center';X.textBaseline='middle';X.fillStyle='#fff3c4';X.fillText('$',0,3)}X.restore()}
@@ -2646,11 +2646,12 @@ function packetBonus(done){const n=pearls;if(n<=0||duel){done();return}
     BAG.n=n-i;BAG.pf=performance.now();
     try{if(on())hiss(.14,{v:.13,type:'bandpass',f0:1800,f1:4000,q:1,att:.005});thump(140,60,.1,{v:.16})}catch(_){}
     setTimeout(()=>{if(state!=='won')return;burst(bx,by-22,'#ffd76a',16,200);burst(bx,by-22,'#fff3c4',8,260);ringAt(bx,by-22,'#ffd76a',60)},100);
-    GHOSTS.push({lift:-20*(Math.random()-.5),sx:bx,sy:by-22,tx:fx,ty:fy,t0:performance.now()+100,d:560,hit:()=>{if(state!=='won')return;
+    const G=1100,vy=Math.sqrt(2*G*(by-22-fy)),T=vy/G;/* shot up with gravity, pops at the top of its arc (user 2026-12-19 02:03) */
+    GHOSTS.push({G,vy,vx:(fx-bx)/T,sx:bx,sy:by-22,tx:fx,ty:fy,t0:performance.now()+100,d:T*1000,hit:()=>{if(state!=='won')return;
       burst(fx,fy,'#ffd76a',last?40:26,last?300:220);burst(fx,fy,'#fff3c4',last?16:10,last?160:120);ringAt(fx,fy,'#ffd76a',140);
       pops.push({x:fx,y:fy,t:'+'+money(1000),l:1.2,l0:1.2,big:1,c:last?'#fff3c4':'#ffd76a',s:last?30:26});
       kaching(last);shake=Math.max(shake,last?5:2);buzz(last?30:12)}});
-    if(i<n)setTimeout(tick,430);else setTimeout(done,560+1450)};
+    if(i<n)setTimeout(tick,430);else setTimeout(done,1100+1450)};
   setTimeout(tick,500)}
 function showWin(){if(ENDLESS){endlessWin();return}
   const easyPen=LV&&LV.w>0&&easyOn(),pre=score,bonus=pearls*1000;score+=bonus;if(easyPen)score=Math.round(score*.75);/* stars by how much of the board you cleared (user 2026-12-19): win = 1, 55% = 2, 90% = 3, 100% = FULL CLEAN 3★+ with +25% pay */
