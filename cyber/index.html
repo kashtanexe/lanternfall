@@ -1908,7 +1908,7 @@ function releaseHeld(){if(!held)return;const o=held.o,sp=SPD*1.05;o.vx=Math.sin(
 // Shockwave (world 7): a white hit wipes every node around it, 2 nodes wide the first time, then 1 node wide
 /* Bomb (Endless mode only, user 2026-12-19): the packet's first red hit explodes, wiping every node within ~4 nodes, red or white, armor included */
 let BOOMS=[],GHOSTS=[];
-function bombBlast(o,p){o.bomb=2;const R=100;BOOMS.push({x:p.x,y:p.y,R,t:0,d:1.1});flash=.5;flashC='255,170,60';shake=Math.max(shake,14);buzz(70);banner('BOOM!','#ffb347');
+function bombBlast(o,p){o.bomb=2;const R=150;/* 6 nodes (user 2026-12-19) */BOOMS.push({x:p.x,y:p.y,R,t:0,d:1.1});flash=.5;flashC='255,170,60';shake=Math.max(shake,14);buzz(70);banner('BOOM!','#ffb347');
   ringAt(p.x,p.y,'#ffb347',R*5);rings.push({x:p.x,y:p.y,r:PR,vr:R*5,l:1,d:.45,c:'#ff8a3d'});rings.push({x:p.x,y:p.y,r:PR,vr:R*3,l:1,d:.6,c:'#fff1c4'});
   burst(p.x,p.y,'#ff8a3d',60,380);burst(p.x,p.y,'#ffe08a',30,240);burst(p.x,p.y,'#ff3b4e',20,300);
   if(on()){try{osc(70,1.1,{v:1,slide:.25,rv:.4,att:.002});osc(140,.5,{v:.6,slide:.3,rv:.3,att:.002});hiss(.7,{v:.7,type:'lowpass',f0:900,q:.5,att:.002,rv:.4})}catch(_){}}
@@ -1968,7 +1968,7 @@ const COACH={
  fireworks:{arm:['EDR Sweep armed','Your next shot sweeps around reds.'],fire:['Hit a red','Each red you hit blasts the nodes around it.'],eff:['EDR sweep','Everything near that red just got cleared.']},
  vacuum:{arm:['Honeypot armed','Your next shot can be lured.'],fire:['Hold the screen','While the packet flies, hold your finger to pull it there.'],eff:['Luring','The bar shows the energy left. Let go to save it.']},
  stick:{arm:['Lockdown armed','Your next shot sticks to reds.'],fire:['Hit a red','The packet will lock on to it.'],eff:['Locked on','Drag to aim again, tap to relaunch. Up to 3 times.']},
- bomb:{arm:['Bomb armed','Your next packet explodes on the first red threat it hits.'],fire:['Hit a red threat','Everything within 4 nodes blows up, red and white.'],eff:['BOOM','Huge blast. Armor too.']},
+ bomb:{arm:['Bomb armed','Your next packet explodes on the first red threat it hits.'],fire:['Hit a red threat','Everything within 6 nodes blows up, red and white.'],eff:['BOOM','Huge blast. Armor too.']},
  blast:{arm:['Shockwave armed','Your next shot sends a shockwave.'],fire:['Hit a white node','It wipes the nodes around it.'],eff:['Shockwave','Neighbours cleared. The next wave is smaller.']},
  paddle:{arm:['Ping-Pong armed','You control the sandbox on the next shot.'],fire:['Drag to move','Slide your finger to move the sandbox under the packet.'],eff:['Bounce back','5 bounces, then it goes back to catching.']},
  homing:{arm:['AI Copilot armed','Your next shot steers itself.'],fire:['Copilot on','For 8 seconds the packet bends toward the nearest red.']},
