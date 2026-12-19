@@ -374,11 +374,11 @@ p,.chap,.ty,#preStory{text-wrap:pretty}
     <h1>Cyber Drop</h1>
     <p id="tag">Neutralize every red threat before it breaches your network.</p>
     <button class="big" id="playBtn">Play</button>
-    <div class="row" id="resumeRow" style="display:none"><button class="big" id="resumeBtn">Resume</button></div>
     <div class="row"><button class="big alt" id="duelBtn">Duel vs AI <small id="duelRec"></small></button><button class="big alt" id="cardsBtn">Cards <small id="cardRec"></small></button></div>
     
     <div id="lives" class="livesRow"></div>
     <button class="big alt" id="exploreBtn" style="display:none;margin-top:10px">Explore worlds</button>
+    <div class="row" id="resumeRow" style="display:none;margin-top:10px"><button class="big alt" id="resumeBtn">Resume</button></div>
     
     </div>
     <div class="mv" id="vWorlds">
@@ -2638,7 +2638,7 @@ function worldReveal(w){state='menu';menuWorld=null;REVEAL={w,t0:0};openMenu();g
   requestAnimationFrame(()=>{const a=document.querySelector(`.cbtn[data-w="${w-1}"]`),b=document.querySelector(`.cbtn[data-w="${w}"]`);if(a)a.scrollIntoView({block:'center'});
     setTimeout(()=>{if(b)b.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>{if(REVEAL)REVEAL.t0=performance.now()},700)},500)})}
 function openMenu(){if(ENDLESS&&(state==='aim'||state==='fly'||state==='clear')){endlessPause();return}modePick=null;modeUI();const live=state==='aim'||state==='fly'||state==='clear';paused=true;tab=live?Math.floor(L/10):Math.floor((Math.min(save.un,LEVELS.length)-1)/10);if(live)menuWorld=Math.floor(L/10);grid();$('pauseBox').style.display=live?'block':'none';if(live)$('pauseTag').textContent=`Paused on ${LEVELS[L].name}`;
-  $('resumeRow').style.display=live?'flex':'none';$('exploreBtn').style.display=live?'block':'none';$('playBtn').style.display=live?'none':'block';$('duelBtn').parentNode.style.display=live?'none':'flex';$('cardRec').textContent=Object.keys(save.cards||{}).length+'/'+CARDS.length;
+  $('resumeRow').style.display=live?'flex':'none';$('exploreBtn').style.display='none';$('playBtn').style.display='block';$('playBtn').textContent=live?'Explore worlds':'Play';$('duelBtn').parentNode.style.display=live?'none':'flex';$('cardRec').textContent=Object.keys(save.cards||{}).length+'/'+CARDS.length;
   const dr=save.duels||{w:0,l:0};$('duelRec').textContent=dr.w+dr.l?`${dr.w}W ${dr.l}L`:'';
   $('tag').textContent=live?`Paused on ${LEVELS[L].name}`:'Neutralize every red threat before it breaches your network.';show('menu');mview(menuWorld!=null?'vWorld':'vHome');if(menuWorld!=null)worldUI(menuWorld)}
 function countUp(el,to,sp){let last=performance.now(),u=0;const d=900;(function f(n){u=Math.min(1,u+(n-last)/d*(typeof sp==='function'?sp():1));last=n;el.textContent=money(to*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f)})(last)}
