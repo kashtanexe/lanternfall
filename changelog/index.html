@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cyber Drop progress log</title>
+<meta name="claude:search" content="A progress log for the Cyber Drop peg-shooter game: every change ever made, grouped by day, with time spent per day and per session. Filter changes by area such as music, sound, gameplay, features, design, levels, story and Android, or search them. Dark synthwave style like the game's own sunset boards.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#170b33;--bg2:#24104d;--ink:#f3ecff;--mute:#b9a7e0;--acc:#7dfcc0;--hot:#ff5f9e;--line:rgba(255,255,255,.12)}
+:root[data-theme=light]{color-scheme:light;--bg:#fbf7ff;--bg2:#efe6ff;--ink:#1d0f3d;--mute:#5d4a86;--acc:#0b8f5f;--hot:#c2185b;--line:rgba(29,15,61,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Chakra Petch',sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,52px)}h2{font-size:24px;margin:0 0 12px}
+.hero{background:linear-gradient(180deg,var(--bg2),var(--bg));padding:28px 16px 8px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.hero p{color:var(--mute);margin:8px 0 18px;max-width:70ch}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:6px 0 22px}
+.kpi div{border-top:2px solid var(--line);padding-top:8px}.kpi b{display:block;font:700 clamp(28px,5vw,40px)/1 'Chakra Petch';color:var(--acc)}.kpi span{color:var(--mute);font-size:14px}
+.days{display:grid;gap:8px}
+.day{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px}
+.bar{height:22px;border-radius:6px;background:var(--line);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.day b{text-align:right;font-weight:600}
+.legend,.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chips button{font:600 14px Outfit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:20px;padding:9px 14px;min-height:44px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input{font:16px Outfit;width:100%;max-width:420px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);min-height:44px}
+section{padding:26px 0}
+.cats{display:grid;gap:6px}.cat{display:grid;grid-template-columns:7em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}.cat .bar{height:14px}
+.log h3{font:700 18px 'Chakra Petch';margin:26px 0 6px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:1;border-bottom:1px solid var(--line)}
+.log h3 small{color:var(--mute);font:400 14px Outfit;margin-left:8px}
+.it{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.it time{color:var(--mute);font-size:14px;padding-top:2px}
+.it .tg{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.it .tg span{font-size:12.5px;padding:1px 8px;border-radius:10px;color:#140a2c}
+.it .gm{font-size:12.5px;color:var(--hot);font-weight:600;margin-left:6px}
+.note{color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .4s}}
+</style></head><body>
+<header class="hero"><div class="wrap">
+<h1>Cyber Drop, change by change</h1>
+<p id="sub">Every update to the game since the Android packaging of Lanternfall, by day, with the time you spent on it.</p>
+<div class="kpi" id="kpi"></div>
+<h2>Time spent per day</h2>
+<div class="days" id="days"></div>
+<p class="note" id="how"></p>
+</div></header>
+<main class="wrap">
+<section><h2>What changed most</h2><div class="cats" id="cats"></div></section>
+<section class="log"><h2>Every change</h2>
+<input id="q" type="search" placeholder="Search changes, e.g. slow-mo, bomb, music" aria-label="Search changes">
+<div class="chips" id="chips"></div>
+<div id="log"></div></section>
+</main>
+<script>
+{
+const COL={Music:'#ff9de2',Sound:'#ffd76a',Gameplay:'#7dfcc0',Features:'#8fd8ff',Design:'#c4a1ff',Levels:'#ffb37a',Story:'#ff8a8a',Android:'#a8f0a0',Other:'#cccccc'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ='Europe/Paris',dayF=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,weekday:'short',day:'numeric',month:'short'}),keyF=new Intl.DateTimeFormat('en-CA',{timeZone:TZ}),timeF=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+const GAP=45*60e3,LEAD=10*60e3;let D=[],sel='All';
+const fmtH=ms=>{const m=Math.round(ms/6e4);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
+fetch('changelog.json').then(r=>r.json()).then(j=>{D=j.items.map(x=>({...x,d:new Date(x.t)})).sort((a,b)=>a.d-b.d);render(j.built)}).catch(()=>{document.getElementById('log').textContent='Could not load the change list.'});
+function sessions(){const S=[];let cur=null;for(const x of D){if(cur&&x.d-cur.end<=GAP){cur.end=x.d;cur.n++}else{cur={start:x.d,end:x.d,n:1};S.push(cur)}}return S.map(s=>({...s,ms:s.end-s.start+LEAD}))}
+function render(built){
+  const S=sessions(),total=S.reduce((a,s)=>a+s.ms,0),byDay={};
+  const add=(d,ms)=>{const k=keyF.format(d);(byDay[k]=byDay[k]||{ms:0,n:0,d});byDay[k].ms+=ms};for(let i=0;i<D.length;i++){const gap=i?D[i].d-D[i-1].d:Infinity;add(D[i].d,gap<=GAP?gap:LEAD)}
+  for(const x of D){const k=keyF.format(x.d);if(byDay[k])byDay[k].n++}
+  const days=Object.entries(byDay),max=Math.max(...days.map(([,v])=>v.ms)),longest=S.reduce((a,s)=>s.ms>a.ms?s:a,S[0]);
+  document.getElementById('kpi').innerHTML=[[fmtH(total),'time spent (estimate)'],[D.length,'changes shipped'],[days.length,'days worked'],[S.length,'work sessions'],[fmtH(longest.ms),'longest session']].map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  document.getElementById('days').innerHTML=days.map(([k,v])=>`<div class="day"><span>${esc(dayF.format(v.d))}</span><div class="bar" title="${v.n} changes"><i style="width:${(v.ms/max*100).toFixed(1)}%;background:var(--acc)"></i></div><b>${esc(fmtH(v.ms))}</b></div>`).join('');
+  document.getElementById('how').textContent=`Time is estimated from the times of the changes: changes less than 45 minutes apart count as one session, plus 10 minutes of lead-in per session. Times are Paris time. Last updated ${dayF.format(new Date(built))}, ${timeF.format(new Date(built))}.`;
+  const cnt={};for(const x of D)for(const t of x.tags)cnt[t]=(cnt[t]||0)+1;const cats=Object.entries(cnt).sort((a,b)=>b[1]-a[1]),cm=cats[0][1];
+  document.getElementById('cats').innerHTML=cats.map(([t,n])=>`<div class="cat"><span>${esc(t)}</span><div class="bar"><i style="width:${(n/cm*100).toFixed(1)}%;background:${COL[t]}"></i></div><b>${n}</b></div>`).join('');
+  const chips=document.getElementById('chips');chips.innerHTML=['All',...cats.map(c=>c[0])].map(t=>`<button type="button" data-t="${esc(t)}" aria-pressed="${t===sel}">${esc(t)}</button>`).join('');
+  chips.onclick=e=>{const b=e.target.closest('button');if(!b)return;sel=b.dataset.t;chips.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));list()};
+  document.getElementById('q').oninput=list;list()}
+function rows(){const q=document.getElementById('q').value.trim().toLowerCase();return D.filter(x=>(sel==='All'||x.tags.includes(sel))&&(!q||x.m.toLowerCase().includes(q))).slice().reverse()}
+function list(){const R=rows(),g={};for(const x of R){const k=keyF.format(x.d);(g[k]=g[k]||[]).push(x)}
+  document.getElementById('log').innerHTML=Object.values(g).map(a=>`<h3>${esc(dayF.format(a[0].d))}<small>${a.length} change${a.length>1?'s':''}</small></h3>`+a.map(x=>`<div class="it"><time>${esc(timeF.format(x.d))}</time><div>${esc(x.m)}${x.g!=='Cyber Drop'?`<span class="gm">${esc(x.g)}</span>`:''}<div class="tg">${x.tags.map(t=>`<span style="background:${COL[t]}">${esc(t)}</span>`).join('')}</div></div></div>`).join('')).join('')||'<p class="note">No change matches.</p>'}
+addEventListener('claude:export',e=>e.detail.setRows('#log',rows().map(x=>({Date:dayF.format(x.d),Time:timeF.format(x.d),Change:x.m,Areas:x.tags.join(', '),Game:x.g}))));
+}
+</script></body></html>

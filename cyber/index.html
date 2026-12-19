@@ -207,7 +207,8 @@ p{margin:0;opacity:.82;font-size:15.5px}
 
 /* menu views (user 2026-12-17): home with world cards, world screen with level cards, options behind a gear */
 #menu .card{position:relative}.mv{display:none;flex-direction:column;gap:12px}.mv.on{display:flex}
-#gearBtn{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#dff6ff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);z-index:2}#gearBtn:active{transform:scale(.92)}
+#gearBtn{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#dff6ff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);z-index:2}#gearBtn:active{transform:scale(.92)}#epTop{display:none;position:fixed;top:var(--st,0px);left:var(--sl,0px);right:var(--sr,0px);height:0;z-index:8}#res.ep #epTop{display:block}#epTop button{position:absolute;top:12px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#dff6ff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}#epTop button:active{transform:scale(.92)}#epBack{left:12px}#epHome{left:62px}#epGear{right:12px}
+
 .vbar{display:flex;align-items:center;gap:10px;min-height:42px;padding-right:48px}.vbar b{font-family:var(--tech);font-size:18px;letter-spacing:.06em;text-transform:uppercase}.back{padding:8px 14px}
 .secT{margin:6px 0 -4px;text-align:left;font-family:var(--tech);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#3dffa0}
 #wTabs{display:flex!important;flex-direction:column;gap:10px}
@@ -401,7 +402,7 @@ p,.chap,.ty,#preStory{text-wrap:pretty}
     </div>
   </div></div>
   <button class="fab" id="helpBtn" aria-label="Threat guide">?</button><button class="fab" id="shopBtn" aria-label="Shop">+</button>
-  <div class="ov" id="res"><div class="card" id="resCard"></div></div>
+  <div class="ov" id="res"><div id="epTop"><button id="epBack" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><button id="epHome" aria-label="Home"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg></button><button id="epGear" aria-label="Options"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div><div class="card" id="resCard"></div></div>
   <div class="ov" id="pre"><div class="card" id="preCard"><canvas id="preMap"></canvas><small id="preW"></small><h2 id="preT"></h2><p id="preStory"></p><div class="preStats" id="preStats" hidden></div><div id="preObj"></div><div id="preSpec" hidden></div>
     <div id="preOpts"><div class="row" id="preModes"><button class="sm" data-m="0">Normal</button><button class="sm" data-m="1">Pro</button><button class="sm" data-m="2">Elite</button></div><button class="sm" id="preEasy" style="display:none"></button><p id="preMI"></p></div>
     <button class="big" id="preGo">Play</button><button class="sm" id="preX">Back</button></div></div>
@@ -1385,7 +1386,8 @@ function endlessPause(){paused=true;const mt=()=>save.endRand?'Music: random son
     <div class="row"><button class="big alt" id="epMenu">Endless menu</button><button class="big alt" id="epMap">World map</button></div>
     <button class="big alt" id="epOpt">⚙ Options</button>
     <div class="crd"><div class="crdi" style="--n:${cr.length}">${[...cr,...cr].map((t,i)=>`<div${i%cr.length===0?' class="h"':''}>${t.replace(/</g,'&lt;')}</div>`).join('')}</div></div>`;
-  show('res');
+  show('res');$('res').classList.add('ep');/* corner buttons like other pauses (user 2026-12-19) */
+  $('epBack').onclick=()=>{endlessOpen()};$('epHome').onclick=()=>{sfx.ui();ENDLESS=null;state='menu';openMenu();mview('vHome')};$('epGear').onclick=()=>$('epOpt').click();
   $('epRes').onclick=()=>{audio();sfx.ui();paused=false;show(null)};
   $('epOpt').onclick=()=>{sfx.ui();EOPT=true;show('menu');mview('vOpt')};/* Options from the Endless pause, back returns to it (user 2026-12-19) */
   $('epMus').onclick=()=>{sfx.ui();save.endRand=!save.endRand;store();if(save.endRand)TRACK=makeTrack(Math.floor(Math.random()*100));$('epMus').textContent=mt();const b=$('endMusBtn');if(b)b.textContent=save.endRand?'Endless music: random songs':'Endless music: Heaven'};
@@ -2275,7 +2277,7 @@ function suckParts(){if(!suck)return;const a=Math.random()*6.283,d=50+Math.rando
 const STAR='<svg viewBox="0 0 24 24" class="CLS" aria-hidden="true"><path d="M12 2.2l2.95 6.3 6.85.85-5.05 4.7 1.35 6.8L12 17.5l-6.1 3.35 1.35-6.8L2.2 9.35l6.85-.85z"/></svg>';
 const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7.5a5 5 0 0110 0V10h1.2c.7 0 1.3.6 1.3 1.3v8.4c0 .7-.6 1.3-1.3 1.3H5.8c-.7 0-1.3-.6-1.3-1.3v-8.4C4.5 10.6 5.1 10 5.8 10zm2.2 0h5.6V7.5a2.8 2.8 0 00-5.6 0z"/></svg>';
 const stars=n=>[0,1,2].map(i=>STAR.replace('CLS',i<n?'f':'')).join('');
-function show(id){if(id&&EXP){EXP=null;EXQ.length=0;$('exp').classList.remove('on')}document.body.classList.toggle('mnu',id==='menu');$('menu').classList.toggle('on',id==='menu');$('res').classList.toggle('on',id==='res');$('pre').classList.toggle('on',id==='pre');app.classList.toggle('menuopen',!!id);if(id)app.classList.remove('slow');if(id)chainUI()}
+function show(id){$('res').classList.remove('ep');if(id&&EXP){EXP=null;EXQ.length=0;$('exp').classList.remove('on')}document.body.classList.toggle('mnu',id==='menu');$('menu').classList.toggle('on',id==='menu');$('res').classList.toggle('on',id==='res');$('pre').classList.toggle('on',id==='pre');app.classList.toggle('menuopen',!!id);if(id)app.classList.remove('slow');if(id)chainUI()}
 let tab=0;
 const WBLURB=['Fake emails, cloned logins and a CEO who never sent that wire.','Locked files, polite ransom notes and a countdown.','Self-spreading malware and armies of hijacked devices.','Floods of traffic built to knock you offline.','Quiet intruders who move slowly and stay for months.','The threat already has a badge.','Cameras, pumps and power grids under attack.','Open buckets, leaked keys, one wrong click.','Fake voices, fake faces, poisoned models.','Bugs nobody has seen yet. Except them.'];
 let menuWorld=null;const WIMG={};
