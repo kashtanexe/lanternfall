@@ -493,7 +493,7 @@ function makeSamples(){const sr=AC.sampleRate,S={clk:[],tck:[],wire:[]},W=6.2832
   return S}
 // route a node to the mix, with stereo position, a reverb send and a tape-echo send
 function out(node,t,pan=0,rv=.2,ec=0){
-  let n=node;if(FXS<1){const q=AC.createGain();q.gain.value=FXS;n.connect(q);n=q}if(AC.createStereoPanner&&pan){const p=AC.createStereoPanner();p.pan.value=Math.max(-.9,Math.min(.9,pan));n.connect(p);n=p}
+  let n=node;if(FXS!==1){const q=AC.createGain();q.gain.value=FXS;n.connect(q);n=q}if(AC.createStereoPanner&&pan){const p=AC.createStereoPanner();p.pan.value=Math.max(-.9,Math.min(.9,pan));n.connect(p);n=p}
   n.connect(dry);if(rv>0){const s=AC.createGain();s.gain.value=rv;n.connect(s);s.connect(wet)}
   if(ec>0){const s=AC.createGain();s.gain.value=ec;n.connect(s);s.connect(echo)}
 }
@@ -667,12 +667,12 @@ const sfx={
     chirp([420,330,250,190],.04,{v:.05,type:'triangle',pan:p,lp:1500});tick(.1,{rate:.55,pan:p,lp:1400})},
   // victory: a riser, then a hard impact (snap + long sub drop + air), a brass stab that pumps on the beat, and a wire run climbing two octaves through the echo
   /* level-complete celebration (user 2026-12-19 02:07): snare roll, rising fanfare, big major chord with a crash, then a happy little tag */
-  celebrate(){duck(.35,3);for(let i=0;i<10;i++)hiss(.05,{v:.05+i*.012,type:'bandpass',f0:2600,q:.9,when:i*.04,att:.002,rv:.1});
+  celebrate(){duck(.35,3.5);FXS=1.5;try{for(let i=0;i<10;i++)hiss(.05,{v:.05+i*.012,type:'bandpass',f0:2600,q:.9,when:i*.04,att:.002,rv:.1});
     [523.25,659.25,783.99,1046.5].forEach((f,i)=>{osc(f,.22,{type:'triangle',v:.16,when:.42+i*.1,rv:.3});osc(f/2,.22,{type:'square',v:.035,when:.42+i*.1,rv:.2})});
     const B=.86;thump(110,40,.7,{v:.45,when:B});hiss(1.8,{v:.14,type:'highpass',f0:5000,q:.5,when:B,att:.003,rv:.5});
     stab([261.63,329.63,392,523.25,659.25,783.99],2.4,{v:.07,when:B,bright:1.5,rv:.45});osc(130.81,2.2,{v:.1,when:B,att:.02,rv:0});
     [[1046.5,0],[1174.66,.18],[1318.51,.36],[1567.98,.54],[2093,.78]].forEach(([f,w])=>osc(f,.3,{type:'triangle',v:.1,when:B+1+w,rv:.4,pan:(w*2-.8)}));
-    stab([349.23,440,523.25,698.46],.5,{v:.05,when:B+1.9,bright:1.4,rv:.4});stab([392,493.88,587.33,783.99],1.6,{v:.06,when:B+2.25,bright:1.4,rv:.5});thump(100,40,.6,{v:.35,when:B+2.25})},
+    stab([349.23,440,523.25,698.46],.5,{v:.05,when:B+1.9,bright:1.4,rv:.4});stab([392,493.88,587.33,783.99],1.6,{v:.06,when:B+2.25,bright:1.4,rv:.5});thump(100,40,.6,{v:.35,when:B+2.25})}finally{FXS=1}},
   win(){const I=.42,C=W4(261.63);duck(.3,2.6);
     hiss(.42,{v:.1,f0:400,f1:5000,q:1.4,att:.38,rv:.2});servo(110,440,.42,{v:.05});
     click(.3,{when:I,rate:.7});thump(120,36,.9,{v:.42,when:I});hiss(.5,{v:.12,type:'lowpass',f0:3500,f1:300,when:I,att:.002,rv:.3});
@@ -943,7 +943,7 @@ Object.assign(sfx,{
   star(i){const f=523.25*Math.pow(2,[0,4,7][i]/12);click(.2,{rate:.9});thump(170,80,.09,{v:.14});wire(f,{v:.17,ec:.35,rv:.3,fat:1});if(i===2)wire(f*2,{v:.1,when:.08,ec:.4,rv:.3,fat:1})}
 });
 // everything except the hitmarkers, the node pings and UI clicks plays well under them (user: hitmarker is the main sound)
-var FXS=1;for(const k of Object.keys(sfx))if(!['hit','hitS','kill','ui','fire','ping','pop','holo','virus','crackle'].includes(k)){const f=sfx[k];sfx[k]=function(...a){FXS=.5;try{return f.apply(this,a)}finally{FXS=1}}}
+var FXS=1;for(const k of Object.keys(sfx))if(!['hit','hitS','kill','ui','fire','ping','pop','holo','virus','crackle','celebrate'].includes(k)){const f=sfx[k];sfx[k]=function(...a){FXS=.5;try{return f.apply(this,a)}finally{FXS=1}}}
 // the pull (honeypot): a held, gritty hum that rises while active
 let SUCK=null;
 function suckSound(on){if(!on||!AC||!save.snd){stopSuck();return}
@@ -1377,7 +1377,7 @@ function endlessPause(){paused=true;const mt=()=>save.endRand?'Music: random son
   $('epMus').onclick=()=>{sfx.ui();save.endRand=!save.endRand;store();if(save.endRand)TRACK=makeTrack(Math.floor(Math.random()*100));$('epMus').textContent=mt();const b=$('endMusBtn');if(b)b.textContent=save.endRand?'Endless music: random songs':'Endless music: Heaven'};
   $('epSong').onclick=()=>{sfx.ui();save.endRand=true;store();TRACK=makeTrack(Math.floor(Math.random()*100));if(MUS){MUS.step=0}$('epMus').textContent=mt();const b=$('endMusBtn');if(b)b.textContent='Endless music: random songs'};
   $('epMenu').onclick=()=>{endlessOpen()};$('epMap').onclick=()=>{sfx.ui();ENDLESS=null;state='menu';openMenu();mview('vWorlds')}}
-function endlessWin(){const pre=score,bonus=pearls*1000;score+=bonus;if(easyOn())score=Math.round(score*.75);
+function endlessWin(){if(!CELEB){CELEB=1;try{sfx.celebrate()}catch(_){}}const pre=score,bonus=pearls*1000;score+=bonus;if(easyOn())score=Math.round(score*.75);
   const nAll=pegs.length||1,nClr=pegs.filter(p=>p.lit||p.gone).length,clr=nClr/nAll,full=nClr>=nAll,st=clr>=.9?3:clr>=.55?2:1;if(full)score=Math.round(score*1.25);
   save.bank=(save.bank||0)+score*MK;save.endWins=(save.endWins||0)+1;store();hud();
   $('resCard').innerHTML=`<h2>Board cleared</h2><p>Board ${seedCode(ENDLESS.n)} · ${END_D[ENDLESS.d]} · ${['Normal','Pro','Elite'][MODE]}</p><div class="stars">${stars(st)}</div>${full?'<div class="fullc">FULL CLEAN · 3★+</div>':''}
@@ -2662,7 +2662,7 @@ function packetBonus(done){const n=pearls;if(n<=0||duel){done();return}
       kaching(last);shake=Math.max(shake,last?5:2);buzz(last?30:12);if(last&&BAG)setTimeout(()=>{if(BAG)BAG.fin=1},350)}});
     if(i<n)setTimeout(tick,430);else setTimeout(done,1100+1450)};
   setTimeout(tick,500)}
-function showWin(){if(ENDLESS){endlessWin();return}
+function showWin(){if(ENDLESS){endlessWin();return}if(!CELEB){CELEB=1;try{sfx.celebrate()}catch(_){}}
   const easyPen=LV&&LV.w>0&&easyOn(),pre=score,bonus=pearls*1000;score+=bonus;if(easyPen)score=Math.round(score*.75);/* stars by how much of the board you cleared (user 2026-12-19): win = 1, 55% = 2, 90% = 3, 100% = FULL CLEAN 3★+ with +25% pay */
   const nAll=pegs.length||1,nClr=pegs.filter(p=>p.lit||p.gone).length,clr=nClr/nAll,full=nClr>=nAll,st=clr>=.9?3:clr>=.55?2:1;if(full){score=Math.round(score*1.25);save.fc=save.fc||{};save.fc[L]=1}
   save.cards=save.cards||{};const nc=drawCard(L%10===9),dup=!!save.cards[nc.id];save.cards[nc.id]=(save.cards[nc.id]||0)+1;save.bank=(save.bank||0)+score*MK+(dup?RVAL[nc.r]/100:0);
@@ -3284,7 +3284,7 @@ function packPlay(n,rate=1,v=.8,loop=false){if(!on()||!PK[n])return null;const t
       if(PK[n]){packPlay(n,rateOf[k]?rateOf[k](a):1);return}}return orig.apply(this,a)}}}
 {const kc=kaching;kaching=function(big){if(packOn()&&PK.kaching){packPlay('kaching',big?.94:1,big?1:.8);return}return kc(big)}}
 {const sd=slowDrop;slowDrop=function(){if(packOn()&&PK.slowdrop){packPlay('slowdrop');return}return sd()}}
-endlessFromUrl();window.__game={get pk(){return Object.keys(PK).length},packTest:()=>{try{for(const k of ['hitS','ping','pop','win','lose','star','streak','fire','ui','multi','floor'])sfx[k](3);kaching(true);slowDrop();FOCUS=false;suspStart();suspStop();bombBlast({bomb:1},{x:200,y:300});return 'ok'}catch(e){return e.message}},get mmode(){return MUS&&MUS.mode},loseNow:()=>{state='lost';showLose()},useAd:()=>{WEBAD.n=1},setBank:v=>{save.bank=v},get bank(){return save.bank},get pearls(){return pearls},loseTest:()=>{audio();sfx.lose();return 'ok'},trackTest:()=>{audio();const keep=TRACK;for(let i=0;i<100;i++){TRACK=makeTrack(i);for(let st=0;st<48;st++)trackStep(AC.currentTime+5+st*.05,st,.05)}TRACK=keep;return 'ok'},reveal:w=>worldReveal(w),alarmTest:()=>{audio();if(!MUS)return 'nomus';slowSiren(AC.currentTime+.1);for(let i=0;i<64;i++)alarmStep(AC.currentTime+.1+i*.1,i,.1);return !!MUS.pb},bonusTest:()=>{for(const q of pegs)if(q.t==='o')q.lit=true;oLeft=0;orbs=[];won=true;finale=true;state='won';fwT=0;packetBonus(showWin)},get st(){return state},song:i=>makeSong(i),prev:()=>preview(),setPearls:n=>{pearls=n},get tense(){return musTense()},setMode:m=>{MODE=m},getLevel,get rec(){return REC},openReplay,openPreview,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
+endlessFromUrl();window.__game={get celeb(){return CELEB},get pk(){return Object.keys(PK).length},packTest:()=>{try{for(const k of ['hitS','ping','pop','win','lose','star','streak','fire','ui','multi','floor'])sfx[k](3);kaching(true);slowDrop();FOCUS=false;suspStart();suspStop();bombBlast({bomb:1},{x:200,y:300});return 'ok'}catch(e){return e.message}},get mmode(){return MUS&&MUS.mode},loseNow:()=>{state='lost';showLose()},useAd:()=>{WEBAD.n=1},setBank:v=>{save.bank=v},get bank(){return save.bank},get pearls(){return pearls},loseTest:()=>{audio();sfx.lose();return 'ok'},trackTest:()=>{audio();const keep=TRACK;for(let i=0;i<100;i++){TRACK=makeTrack(i);for(let st=0;st<48;st++)trackStep(AC.currentTime+5+st*.05,st,.05)}TRACK=keep;return 'ok'},reveal:w=>worldReveal(w),alarmTest:()=>{audio();if(!MUS)return 'nomus';slowSiren(AC.currentTime+.1);for(let i=0;i<64;i++)alarmStep(AC.currentTime+.1+i*.1,i,.1);return !!MUS.pb},bonusTest:()=>{for(const q of pegs)if(q.t==='o')q.lit=true;oLeft=0;orbs=[];won=true;finale=true;state='won';fwT=0;packetBonus(showWin)},get st(){return state},song:i=>makeSong(i),prev:()=>preview(),setPearls:n=>{pearls=n},get tense(){return musTense()},setMode:m=>{MODE=m},getLevel,get rec(){return REC},openReplay,openPreview,get paddleX(){return paddle?paddle.x:null},get paddleN(){return paddle&&paddle.n},get musStep(){return MUS&&MUS.step},skipIntro:()=>DBG.noIntro=1,sfx,audio,note,back,openMenu,get state(){return state},get score(){return score},get oLeft(){return oLeft},get balls(){return pearls},get aim(){return aim},get paused(){return paused},fire,startLevel,setAim:a=>aim=clampAim(a),get pegs(){return pegs},
   get orbs(){return orbs},get energy(){return energy},get floor(){return floor},get level(){return LV},setSuck:(x,y)=>{suck=x==null?null:{x,y}},
   forceOne:()=>{pegs.filter(p=>p.t==='o'&&!p.lit).slice(1).forEach(p=>p.gone=true);oLeft=1;hud()},
   lightPower:()=>{power({t:WD.peg,x:W/2,y:320},orbs[0]);hud()},get armed(){return armed},get duel(){return duel},winNow:()=>{for(const p of pegs)if(p.t==='o'&&!p.lit)p.lit=true;oLeft=0;orbs=[];fx=[];won=true;finale=true;state='won';hud();showWin()},get BOOST(){return BOOST},get WD(){return WD},preview:()=>preview(),loseNow:()=>{pearls=0;orbs=[];fx=[];state='lost';hud();showLose()},get T(){return T},armorHit:p=>armorHit(p),get hms(){return hms}};
