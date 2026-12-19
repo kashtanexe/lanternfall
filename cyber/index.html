@@ -440,7 +440,7 @@ const SOFT=.5; // user: every effect except the rising bell notes plays at half 
 let recDest=null,sfxBus=null,AC=null,master=null,dry=null,wet=null,nbuf=null,PANX=0,sat=null,echo=null,SB=null,RR=0;
 const rnd=(a,b)=>a+Math.random()*(b-a),cents=c=>Math.pow(2,rnd(-c,c)/1200);
 function audio(){
-  if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();if(save.pack==='new')setTimeout(()=>packLoad(),0);
+  if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();if(save.pack==='new')setTimeout(()=>packLoad(),0);else setTimeout(()=>padLoad(),0);
     const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=12;comp.ratio.value=3.5;comp.attack.value=.004;comp.release.value=.18;
     master=AC.createGain();master.gain.value=.8*(save.vol??1);master.connect(comp);comp.connect(AC.destination);try{recDest=AC.createMediaStreamDestination();comp.connect(recDest)}catch(e){}
     // all sound effects go through their own bus so they have their own volume; music has its own too
@@ -525,7 +525,7 @@ function suspStart(){if(!on()||FOCUS)return;FOCUS=true;const t=AC.currentTime;
   if(MUS&&MUS.g){MUS.g.gain.cancelScheduledValues(t);MUS.g.gain.setTargetAtTime(0,t,.05)}
   if(!SUSPDONE){SUSPDONE=true;slowDrop()}
   /* no ticking during slow-mo (user 2026-12-19): a soft, heavenly synth pad swells in instead */
-  clearInterval(CLK);CLK=null;if(HPAD)HPAD.stop();if(packOn()&&PK['slowmo-pad']){const p=packPlay('slowmo-pad',1,.0001,true);if(p){p.g.gain.setValueAtTime(.0001,t);p.g.gain.linearRampToValueAtTime(.7,t+.6);HPAD={stop(){const t2=AC.currentTime;p.g.gain.cancelScheduledValues(t2);p.g.gain.setValueAtTime(Math.max(.0001,p.g.gain.value),t2);p.g.gain.linearRampToValueAtTime(.0001,t2+.6);p.src.stop(t2+.7);HPAD=null}}}return}try{const g=AC.createGain(),lp=AC.createBiquadFilter(),os=[];lp.type='lowpass';lp.frequency.setValueAtTime(1400,t);lp.frequency.linearRampToValueAtTime(7000,t+2.2);lp.Q.value=.3;
+  clearInterval(CLK);CLK=null;if(HPAD)HPAD.stop();if(AC&&PK['slowmo-pad']){const p=packPlay('slowmo-pad',1,.0001,true);if(p){p.g.gain.setValueAtTime(.0001,t);p.g.gain.linearRampToValueAtTime(.7,t+.6);HPAD={stop(){const t2=AC.currentTime;p.g.gain.cancelScheduledValues(t2);p.g.gain.setValueAtTime(Math.max(.0001,p.g.gain.value),t2);p.g.gain.linearRampToValueAtTime(.0001,t2+.6);p.src.stop(t2+.7);HPAD=null}}}return}try{const g=AC.createGain(),lp=AC.createBiquadFilter(),os=[];lp.type='lowpass';lp.frequency.setValueAtTime(1400,t);lp.frequency.linearRampToValueAtTime(7000,t+2.2);lp.Q.value=.3;
     g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.075,t+.45);lp.connect(g);out(g,t,0,.85);
     /* big, bright and hopeful (user 2026-12-19 01:32): a wide open C major chord with an added 9th, voiced from low C to high E, gently chorused and spread wide, with a slow shimmer swell on top */[[65.41,.30],[98,.22],[130.81,.30],[164.81,.20],[196,.22],[261.63,.24],[329.63,.20],[392,.17],[523.25,.15],[587.33,.07],[659.25,.11],[783.99,.08],[1046.5,.07],[1318.5,.045],[1568,.03]].forEach(([f,gv],j)=>[-4,4].forEach((dt,si)=>{const o=AC.createOscillator(),og=AC.createGain();o.type=j<5?'sine':'triangle';o.frequency.setValueAtTime(f,t);o.detune.value=dt;og.gain.setValueAtTime(j>9?.0001:gv,t);if(j>9)og.gain.linearRampToValueAtTime(gv,t+1.6+(j-10)*.35);o.connect(og);let n=og;if(AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=(si?1:-1)*Math.min(.95,.1+j*.06);og.connect(pn);n=pn}n.connect(lp);o.start(t);os.push(o)}));
     HPAD={stop(){const t2=AC.currentTime;g.gain.cancelScheduledValues(t2);g.gain.setValueAtTime(Math.max(.0001,g.gain.value),t2);g.gain.linearRampToValueAtTime(.0001,t2+.6);os.forEach(o=>o.stop(t2+.7));HPAD=null}}}catch(_){}}
@@ -3264,6 +3264,8 @@ camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui(
 const PK={},PK_NAMES=['bin','bomb','boom','burst','combo','crackle','derez','drum','empty','fire','firework','floor','free','hit','hitS','kaching','kill','lose','milestone','multi','ping','pop','power','shatter','slowdrop','slowmo-pad','splash','split','star1','star2','star3','streak1','streak2','streak3','streak4','streak5','thud','thump','ui','unlock','virus','win','worm'];
 let PK_LOADING=false;
 function packOn(){return save.pack==='new'&&AC}
+/* the hopeful slow-mo pad is used by both packs (user 2026-12-19 01:50) */
+function padLoad(){if(!AC||PK['slowmo-pad'])return;fetch('sfx/slowmo-pad.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>AC.decodeAudioData(b)).then(buf=>{PK['slowmo-pad']=buf}).catch(()=>{})}
 function packLoad(){if(PK_LOADING||!AC)return;PK_LOADING=true;PK_NAMES.forEach(n=>fetch('sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>AC.decodeAudioData(b)).then(buf=>{PK[n]=buf}).catch(()=>{}))}
 function packPlay(n,rate=1,v=.8,loop=false){if(!on()||!PK[n])return null;const t=AC.currentTime,src=AC.createBufferSource(),g=AC.createGain();src.buffer=PK[n];src.playbackRate.value=rate;src.loop=loop;g.gain.value=v;src.connect(g);out(g,t,0,.12);src.start(t);return{src,g}}
 {const rateOf={ping:()=>Math.pow(2,Math.min(typeof hits==='number'?hits:0,24)/18),pop:a=>Math.pow(2,Math.min(+a[0]||0,24)/18),multi:a=>1+Math.min(8,+a[0]||1)*.05,milestone:a=>1+Math.min(150,+a[0]||0)/300,split:a=>1+Math.min(12,+a[0]||1)*.04,floor:a=>Math.max(.6,1-(5-Math.min(5,+a[0]||5))*.08)};
