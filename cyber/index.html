@@ -44,7 +44,7 @@ button:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
 .dot.ember{background:radial-gradient(circle at 35% 30%,#ffd0d6,#ff3b4e 50%,#8a0a1e);box-shadow:0 0 10px #ff3b4ecc}
 .dot.sight{background:radial-gradient(circle at 35% 30%,#f2fff0,#5dffa0 50%,#12a455);box-shadow:0 0 10px #5dffa0cc}
 #sightChip{display:none}#sightChip.on{display:flex}
-#score{min-width:0;white-space:nowrap}@media (max-width:420px){#hud{gap:3px}.chip{padding:0 7px 0 5px;font-size:15px;gap:4px}#shareBtn{width:34px}#menuBtn{width:40px}#score{font-size:clamp(15px,4.6vw,22px)}}@media (max-width:380px){.chip{font-size:14px;padding:0 6px 0 4px}#hud .dot{width:14px;height:14px}}
+#score{min-width:0;white-space:nowrap}@media (max-width:420px){#hud{gap:3px}#hud .tipc{pointer-events:auto;cursor:help}#hudTip{position:absolute;z-index:9;top:calc(var(--st) + 60px);left:50%;transform:translateX(-50%);max-width:min(330px,86vw);padding:10px 14px;border-radius:14px;background:rgba(8,14,34,.94);border:1px solid rgba(54,224,255,.45);color:#dcefff;font-size:13.5px;line-height:1.35;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}#hudTip.on{opacity:1}#hudTip b{color:#fff}.chip{padding:0 7px 0 5px;font-size:15px;gap:4px}#shareBtn{width:34px}#menuBtn{width:40px}#score{font-size:clamp(15px,4.6vw,22px)}}@media (max-width:380px){.chip{font-size:14px;padding:0 6px 0 4px}#hud .dot{width:14px;height:14px}}
 #shareBtn{pointer-events:auto;width:40px;height:40px;flex:none;border-radius:14px;display:grid;place-items:center;color:#fff;padding:0;transition:opacity .3s}#shareBtn:disabled{opacity:.35}#shareBtn.new{color:#3dffa0;box-shadow:0 0 0 2px #3dffa0 inset}.duelOn #shareBtn{visibility:hidden}
 #mul{padding:0 9px;color:var(--gold);transition:background .3s,color .3s}
 #mul[data-m=mid]{background:linear-gradient(180deg,#5aa8ff,#3a4ad0);color:#fff;border-color:#ffffff66}
@@ -353,14 +353,14 @@ p,.chap,.ty,#preStory{text-wrap:pretty}
   <div id="slowv"></div>
   <div id="hud">
     <button class="glass" id="menuBtn" aria-label="Pause and menu"><i></i></button>
-    <div class="chip glass" title="Packets left"><span class="dot pearl"></span><span id="pearls">12</span></div>
-    <div class="chip glass" title="Threats left"><span class="dot ember"></span><span id="embers">0</span></div>
-    <div class="chip glass" id="pwChip" title="Power"><span class="dot"></span><span id="pwTxt"></span><span id="pwBar"><b></b></span></div>
-    <div class="chip glass" id="mul">×1</div><button class="glass" id="shareBtn" aria-label="Share the last shot" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button><button id="fsGame" aria-label="Fullscreen" style="display:none"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <div id="score">0</div>
+    <div class="chip glass tipc" data-tip="pk" title="Packets left"><span class="dot pearl"></span><span id="pearls">12</span></div>
+    <div class="chip glass tipc" data-tip="th" title="Threats left"><span class="dot ember"></span><span id="embers">0</span></div>
+    <div class="chip glass tipc" data-tip="pw" id="pwChip" title="Power"><span class="dot"></span><span id="pwTxt"></span><span id="pwBar"><b></b></span></div>
+    <div class="chip glass tipc" data-tip="mu" id="mul">×1</div><button class="glass" id="shareBtn" aria-label="Share the last shot" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button><button id="fsGame" aria-label="Fullscreen" style="display:none"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <div id="score" class="tipc" data-tip="sc">0</div>
   </div>
   <div id="prog"><b id="progFill"></b><i style="left:40%"></i><i style="left:60%"></i><i style="left:80%"></i><i style="left:90%"></i></div>
-  <div id="banner"></div>
+  <div id="banner"></div><div id="hudTip"></div>
   <div id="chain"><span></span></div>
   <button id="repChip">&#9654; Super shot! Share replay</button>
   <div id="rep"><h3 id="repT">Super shot</h3><div class="box"><video id="repV" playsinline loop></video><video id="repC" playsinline muted loop></video></div>
@@ -3101,10 +3101,13 @@ cv.addEventListener('pointermove',e=>{
   if(paddle&&paddle.n>0&&state==='fly'&&!paused){paddle.x=Math.max(40,Math.min(W-40,paddle.x+dx/sc*1.4));return}
   if(!paused&&!(duel&&duel.side===1)&&(state==='aim'||state==='fly'||state==='clear')){if(save.aimMode==='touch'&&!PREC){const w=toWorld(e.clientX,e.clientY);if(w.y>LY+8)aim=clampAim(Math.atan2(w.x-LX,w.y-LY))}else aim=clampAim(aim+dx*sens(ptr.spd)*(PREC?.16:1))}
 });
+const HUDTIP={pk:'<b>Packets left.</b> Each tap fires one packet. Clear every red threat before you run out.',th:'<b>Red threats left.</b> Destroy all of them to win the level.',pw:'<b>Your power.</b> Hit a green patch to arm it for your next shot.',mu:'<b>Multiplier.</b> Each red threat you clear raises it, so every hit pays more.',sc:'<b>Budget earned</b> on this level. More hits in one shot pay more.',up:'Tap <b>below the launcher</b> to fire.'};
+let hudTipT=0;function hudTip(k){const el=$('hudTip');el.innerHTML=HUDTIP[k];el.classList.add('on');clearTimeout(hudTipT);hudTipT=setTimeout(()=>el.classList.remove('on'),2800);try{sfx.ui()}catch(_){}}
+document.querySelectorAll('#hud .tipc').forEach(c=>c.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();hudTip(c.dataset.tip)}));
 function lift(e,cancel){
   if(!ptr||e.pointerId!==ptr.id)return;if(ptr.pull){ptr=null;suck=null;return}
   const tap=!cancel&&!ptr.drag&&performance.now()-ptr.t0<TAP_MS&&ptr.max<TAP_PX;
-  ptr=null;dragging=false;if(PREC){PREC=false;precT=0}if(tap)fire();
+  const up=tap&&toWorld(ptr.x0,ptr.y0).y<LY+30;ptr=null;dragging=false;if(PREC){PREC=false;precT=0}if(up){if(state==='aim')hudTip('up');return}/* taps above the launcher arm never fire (playtest 2026-12-19) */if(tap)fire();
 }
 cv.addEventListener('pointerup',e=>lift(e,false));
 cv.addEventListener('pointercancel',e=>lift(e,true));
