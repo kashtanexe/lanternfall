@@ -1842,14 +1842,14 @@ function chainUI(){const c=$('chain');if(hits<3||state!=='fly'){if(chainShown){c
 
 /* ---------- physics ---------- */
 function movePegs(h){for(const p of pegs){if(!p.m)continue;const q=mpos(p.m,T);p.vx=(q.x-p.x)/h;p.vy=(q.y-p.y)/h;p.x=q.x;p.y=q.y}}
-function integrate(b,h){b.vy+=G*h;const s=Math.hypot(b.vx,b.vy),mx=b.fast?1300:900;if(s>mx){b.vx*=mx/s;b.vy*=mx/s}b.x+=b.vx*h;b.y+=b.vy*h;
-  const br=b.r||BR;if(b.x<br){b.x=br;b.vx=Math.abs(b.vx)*.9}if(b.x>W-br){b.x=W-br;b.vx=-Math.abs(b.vx)*.9}if(b.y<br){b.y=br;b.vy=Math.abs(b.vy)*.9}}
+function integrate(b,h){b.vy+=G*h;const s=Math.hypot(b.vx,b.vy),mx=b.fast?1600:1260;/* +40% cap so falls accelerate (user 2026-12-19 05:00) */if(s>mx){b.vx*=mx/s;b.vy*=mx/s}b.x+=b.vx*h;b.y+=b.vy*h;
+  const br=b.r||BR;if(b.x<br){b.x=br;b.vx=Math.abs(b.vx)*.75}if(b.x>W-br){b.x=W-br;b.vx=-Math.abs(b.vx)*.75}if(b.y<br){b.y=br;b.vy=Math.abs(b.vy)*.75}}
 function collide(b,list,rad,cb){
   for(const p of list){if(p.gone)continue;const dx=b.x-p.x,dy=b.y-p.y,rr=(b.r||BR)+(p.r||rad),d2=dx*dx+dy*dy;if(d2>=rr*rr)continue;
     if(b.pierce&&p.t==='o'&&!p.lit&&!p.boss&&!p.m){if(cb)cb(p,250);continue} // Zero Trust: drill through threats
     const d=Math.sqrt(d2)||.001,nx=dx/d,ny=dy/d;b.x=p.x+nx*rr;b.y=p.y+ny*rr;
     const rvx=b.vx-(p.vx||0),rvy=b.vy-(p.vy||0),vn=rvx*nx+rvy*ny;
-    if(vn<0){b.vx-=(1+E)*vn*nx;b.vy-=(1+E)*vn*ny}
+    if(vn<0){b.vx-=(1+E)*vn*nx;b.vy-=(1+E)*vn*ny;const tx=rvx-vn*nx,ty=rvy-vn*ny;b.vx-=.06*tx;b.vy-=.06*ty/* light friction on grazes */}
     if(cb&&cb(p,-vn))return true}
   return false;
 }
