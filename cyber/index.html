@@ -441,7 +441,7 @@ const SOFT=.5; // user: every effect except the rising bell notes plays at half 
 let recDest=null,sfxBus=null,AC=null,master=null,dry=null,wet=null,nbuf=null,PANX=0,sat=null,echo=null,SB=null,RR=0;
 const rnd=(a,b)=>a+Math.random()*(b-a),cents=c=>Math.pow(2,rnd(-c,c)/1200);
 function audio(){
-  if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();if(save.pack==='new')setTimeout(()=>packLoad(),0);else setTimeout(()=>padLoad(),0);
+  if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();if(save.pack==='new'||save.pack==='eleven')setTimeout(()=>packLoad(),0);else setTimeout(()=>padLoad(),0);
     const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=12;comp.ratio.value=3.5;comp.attack.value=.004;comp.release.value=.18;
     master=AC.createGain();master.gain.value=.8*(save.vol??1);master.connect(comp);comp.connect(AC.destination);try{recDest=AC.createMediaStreamDestination();comp.connect(recDest)}catch(e){}
     // all sound effects go through their own bus so they have their own volume; music has its own too
@@ -3280,7 +3280,7 @@ $('modeNo').onclick=()=>{modePick=null;modeUI();sfx.ui()};
 if(save.pro&&save.mode===undefined){save.mode=1;delete save.pro}modeUI();
 const recTxt=()=>{const on=save.recOn!==false;$('recBtn').textContent='Replays '+(on?'on':'off');$('shareBtn').style.display=on?'':'none';$('camBtn').style.display=on?'':'none'};recTxt();
 // aim style (user 2026-12-18): trackpad = relative drag (default), touch = the line points at your finger; a tap still fires, holding still still gives precision
-const pkTxt=()=>$('packBtn').textContent=save.pack==='new'?'Sound pack: new':'Sound pack: classic';pkTxt();$('packBtn').onclick=()=>{save.pack=save.pack==='new'?'classic':'new';store();pkTxt();audio();if(save.pack==='new')packLoad();setTimeout(()=>sfx.ui(),300)};
+const pkTxt=()=>$('packBtn').textContent='Sound pack: '+({new:'new',eleven:'ElevenLabs'}[save.pack]||'classic');pkTxt();$('packBtn').onclick=()=>{save.pack=save.pack==='new'?'eleven':save.pack==='eleven'?'classic':'new';store();pkTxt();audio();for(const k in PK)delete PK[k];PK_LOADING=false;if(packOn())packLoad();else padLoad();setTimeout(()=>sfx.ui(),600)};/* 3 packs: classic, new, ElevenLabs (user 2026-12-19) */
 const emTxt=()=>$('endMusBtn').textContent=save.endRand?'Endless music: random songs':'Endless music: Heaven';emTxt();$('endMusBtn').onclick=()=>{save.endRand=!save.endRand;store();emTxt();sfx.ui();if(ENDLESS)TRACK=makeTrack(Math.floor(Math.random()*100))};
 const aimTxt=()=>$('aimBtn').textContent=save.aimMode==='touch'?'Aim: follow finger':'Aim: trackpad';aimTxt();$('aimBtn').onclick=()=>{save.aimMode=save.aimMode==='touch'?'pad':'touch';store();aimTxt();sfx.ui()};
 $('recBtn').onclick=()=>{save.recOn=save.recOn===false;store();recTxt();sfx.ui();if(!save.recOn&&REC.cam){REC.cam.getTracks().forEach(t=>t.stop());REC.cam=null}};
@@ -3289,10 +3289,10 @@ camTxt();$('camBtn').onclick=()=>{save.cam=save.cam?0:1;store();camTxt();sfx.ui(
 /* ---------- sound pack switch (user 2026-12-19): 'classic' = the synthesized sounds, 'new' = rendered one-shots in sfx/ ---------- */
 const PK={},PK_NAMES=['bin','bomb','boom','burst','combo','crackle','derez','drum','empty','fire','firework','floor','free','hit','hitS','kaching','kill','lose','milestone','multi','ping','pop','power','shatter','slowdrop','slowmo-pad','splash','split','star1','star2','star3','streak1','streak2','streak3','streak4','streak5','thud','thump','ui','unlock','virus','win','worm','celebrate','reprise'];
 let PK_LOADING=false;
-function packOn(){return save.pack==='new'&&AC}
+function packOn(){return (save.pack==='new'||save.pack==='eleven')&&AC}
 /* the hopeful slow-mo pad is used by both packs (user 2026-12-19 01:50) */
 function padLoad(){if(!AC||PK['slowmo-pad'])return;['celebrate','reprise'].forEach(n=>fetch('sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>AC.decodeAudioData(b)).then(buf=>{PK[n]=buf}).catch(()=>{}));fetch('sfx/slowmo-pad.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>AC.decodeAudioData(b)).then(buf=>{PK['slowmo-pad']=buf}).catch(()=>{})}
-function packLoad(){if(PK_LOADING||!AC)return;PK_LOADING=true;PK_NAMES.forEach(n=>fetch('sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>AC.decodeAudioData(b)).then(buf=>{PK[n]=buf}).catch(()=>{}))}
+function packLoad(){if(PK_LOADING||!AC)return;PK_LOADING=true;const dir=save.pack==='eleven'?'sfx-el/':'sfx/';PK_NAMES.forEach(n=>fetch(dir+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>AC.decodeAudioData(b)).then(buf=>{PK[n]=buf}).catch(()=>{}))}
 function packPlay(n,rate=1,v=.8,loop=false){if(!on()||!PK[n])return null;const t=AC.currentTime,src=AC.createBufferSource(),g=AC.createGain();src.buffer=PK[n];src.playbackRate.value=rate;src.loop=loop;g.gain.value=v;src.connect(g);out(g,t,0,.12);src.start(t);return{src,g}}
 {const rateOf={ping:()=>Math.pow(2,Math.min(typeof hits==='number'?hits:0,24)/18),pop:a=>Math.pow(2,Math.min(+a[0]||0,24)/18),multi:a=>1+Math.min(8,+a[0]||1)*.05,milestone:a=>1+Math.min(150,+a[0]||0)/300,split:a=>1+Math.min(12,+a[0]||1)*.04,floor:a=>Math.max(.6,1-(5-Math.min(5,+a[0]||5))*.08)};
   for(const k of Object.keys(sfx)){const orig=sfx[k];if(typeof orig!=='function')continue;sfx[k]=function(...a){if(packOn()){let n=k;
