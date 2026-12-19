@@ -525,9 +525,9 @@ function suspStart(){if(!on()||FOCUS)return;FOCUS=true;const t=AC.currentTime;
   if(MUS&&MUS.g){MUS.g.gain.cancelScheduledValues(t);MUS.g.gain.setTargetAtTime(0,t,.05)}
   if(!SUSPDONE){SUSPDONE=true;slowDrop()}
   /* no ticking during slow-mo (user 2026-12-19): a soft, heavenly synth pad swells in instead */
-  clearInterval(CLK);CLK=null;try{if(HPAD)HPAD.stop();const g=AC.createGain(),lp=AC.createBiquadFilter(),os=[];lp.type='lowpass';lp.frequency.setValueAtTime(700,t);lp.frequency.linearRampToValueAtTime(3200,t+2.5);lp.Q.value=.7;
-    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.09,t+.5);lp.connect(g);out(g,t,0,.6);
-    /* one note stacked in octaves, like a choir (user 2026-12-19) */[[65.41,.5],[130.81,.4],[261.63,.32],[523.25,.22],[1046.5,.12]].forEach(([f,gv],j)=>[-6,6].forEach(dt=>{const o=AC.createOscillator(),og=AC.createGain();o.type=j<2?'sine':'triangle';o.frequency.setValueAtTime(f,t);o.detune.value=dt;og.gain.value=gv;o.connect(og);og.connect(lp);o.start(t);os.push(o)}));
+  clearInterval(CLK);CLK=null;try{if(HPAD)HPAD.stop();const g=AC.createGain(),lp=AC.createBiquadFilter(),os=[];lp.type='lowpass';lp.frequency.setValueAtTime(900,t);lp.frequency.linearRampToValueAtTime(5200,t+2.5);lp.Q.value=.5;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.085,t+.5);lp.connect(g);out(g,t,0,.85);
+    /* wide, hopeful: one note across 7 octaves plus soft open fifths, each voice panned across the stereo field (user 2026-12-19) */[[32.7,.45,0],[65.41,.45,0],[130.81,.36,0],[196,.16,1],[261.63,.3,0],[392,.13,1],[523.25,.22,0],[783.99,.09,1],[1046.5,.14,0],[2093,.06,0]].forEach(([f,gv,fi],j)=>[-7,7].forEach((dt,si)=>{const o=AC.createOscillator(),og=AC.createGain();o.type=j<3?'sine':'triangle';o.frequency.setValueAtTime(f,t);o.detune.value=dt;og.gain.value=gv;o.connect(og);let n=og;if(AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=(si?1:-1)*Math.min(.9,.15+j*.08);og.connect(pn);n=pn}n.connect(lp);o.start(t);os.push(o)}));
     HPAD={stop(){const t2=AC.currentTime;g.gain.cancelScheduledValues(t2);g.gain.setValueAtTime(Math.max(.0001,g.gain.value),t2);g.gain.linearRampToValueAtTime(.0001,t2+.6);os.forEach(o=>o.stop(t2+.7));HPAD=null}}}catch(_){}}
 let HPAD=null;
 const SUSP_T0=()=>SUSPDONE?250:250;
