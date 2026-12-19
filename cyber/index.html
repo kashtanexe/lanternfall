@@ -2024,7 +2024,7 @@ function light(p,o,viaFw){
 // a deepfake patch: looks like a patch, spawns two threats instead
 function deepfake(p){explain('fake','Deepfake patch','That green was a <b>fake</b>: it spawned 2 new threats instead of arming your tool. Real patches don\'t glitch.');let n=0;for(let i=0;i<2;i++){const s=freeSpot(p.x,p.y,24,60);if(s){addRed(s.x,s.y,p);n++}}
   sfx.worm();flash=.25;flashC='255,60,200';banner('Deepfake patch! +'+n+' threats','#ff9af0');pops.push({x:p.x,y:p.y-30,t:'FAKE',l:1.2,c:'#ff9af0',s:16});hud()}
-function power(p,o){
+function power(p,o){if(won||finale||state==='won'||FGUN)return;/* no power after the level is won (user 2026-12-19 14:10) */
   if(!save.seen[LV.w]){save.seen[LV.w]=1;store();hint(null)}
   const c=COL[p.t];
   if(!armed&&LV&&LV.w===9&&!ENDLESS&&!duel){const o=WORLDS.slice(1).filter(x=>x.power!==WD.power);const q=o[Math.floor(Math.random()*o.length)];WD.power=q.power;WD.label=q.label} /* Endless: always the Bomb, 2 per level (user 2026-12-19) */ /* world 10: each patch arms a random power from worlds 2-10 (user 2026-12-19) */
