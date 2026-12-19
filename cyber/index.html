@@ -1362,9 +1362,11 @@ function endlessPause(){paused=true;const mt=()=>save.endRand?'Music: random son
   $('resCard').innerHTML=`<h2>Paused</h2><p>${LV.name} · ${END_D[ENDLESS.d]}</p><button class="big" id="epRes">Resume</button>
     <div class="row"><button class="big alt" id="epMus">${mt()}</button><button class="big alt" id="epSong">🎲 New song</button></div>
     <div class="row"><button class="big alt" id="epMenu">Endless menu</button><button class="big alt" id="epMap">World map</button></div>
+    <button class="big alt" id="epOpt">⚙ Options</button>
     <div class="crd"><div class="crdi" style="--n:${cr.length}">${[...cr,...cr].map((t,i)=>`<div${i%cr.length===0?' class="h"':''}>${t.replace(/</g,'&lt;')}</div>`).join('')}</div></div>`;
   show('res');
   $('epRes').onclick=()=>{audio();sfx.ui();paused=false;show(null)};
+  $('epOpt').onclick=()=>{sfx.ui();EOPT=true;show('menu');mview('vOpt')};/* Options from the Endless pause, back returns to it (user 2026-12-19) */
   $('epMus').onclick=()=>{sfx.ui();save.endRand=!save.endRand;store();if(save.endRand)TRACK=makeTrack(Math.floor(Math.random()*100));$('epMus').textContent=mt();const b=$('endMusBtn');if(b)b.textContent=save.endRand?'Endless music: random songs':'Endless music: Heaven'};
   $('epSong').onclick=()=>{sfx.ui();save.endRand=true;store();TRACK=makeTrack(Math.floor(Math.random()*100));if(MUS){MUS.step=0}$('epMus').textContent=mt();const b=$('endMusBtn');if(b)b.textContent='Endless music: random songs'};
   $('epMenu').onclick=()=>{endlessOpen()};$('epMap').onclick=()=>{sfx.ui();ENDLESS=null;state='menu';openMenu();mview('vWorlds')}}
@@ -1918,7 +1920,7 @@ function releaseHeld(){if(!held)return;const o=held.o,sp=SPD*1.05;o.vx=Math.sin(
   held=null;sfx.fire();burst(o.x,o.y,'#ffd6dc',10,160);ringAt(o.x,o.y,'#ffd6dc',90);hud()}
 // Shockwave (world 7): a white hit wipes every node around it, 2 nodes wide the first time, then 1 node wide
 /* Bomb (Endless mode only, user 2026-12-19): the packet's first red hit explodes, wiping every node within ~4 nodes, red or white, armor included */
-let BOOMS=[],GHOSTS=[],BAG=null;
+let BOOMS=[],GHOSTS=[],BAG=null,EOPT=false;
 function bagPos(now){const b=BAG,u=Math.max(0,Math.min(1,(now-b.t0)/b.d)),e=u*u,lt=now-b.t0-b.d,bo=u>=1?Math.max(0,1-lt/600):0;
   /* shot from the arm, falls with gravity, lands heavy: big squash, small bounce (user 2026-12-19 01:34) */
   if(now>=b.t0&&!b.shot){b.shot=1;recoil=1;shake=Math.max(shake,3);try{sfx.fire()}catch(_){}burst(b.sx,b.sy+10,'#ffd76a',12,150)}
@@ -3075,7 +3077,7 @@ $('resumeBtn').onclick=()=>{audio();sfx.ui();paused=false;show(null)};
 $('lvList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){audio();sfx.ui();openPreview(+b.dataset.l)}});
 $('wTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&b.dataset.w!=null){audio();sfx.ui();mview('vWorld');worldUI(+b.dataset.w)}});
 $('menu').addEventListener('click',e=>{if(!$('menu').classList.contains('optv'))return;if(e.target.closest('.card,button,input,a'))return;$('oBack').click()});/* tap outside Options closes it (user 2026-12-19) */
-$('wBack').onclick=()=>{sfx.ui();menuWorld=null;grid();mview('vWorlds')};$('backBtn').onclick=()=>{const on=id=>$(id).classList.contains('on');if(on('vOpt'))$('oBack').click();else if(on('vWorld'))$('wBack').click();else{sfx.ui();mview('vHome')}};$('homeBtn').onclick=()=>{sfx.ui();menuWorld=null;grid();mview('vHome')};$('shopBtn').onclick=()=>{sfx.ui();openShop()};$('gearBtn').onclick=()=>{sfx.ui();$('vWorlds').dataset.was=$('vWorlds').classList.contains('on')?'1':'';mview('vOpt')};$('resume2').onclick=()=>$('resumeBtn').click();$('helpBtn').onclick=()=>{sfx.ui();openGuide()};$('oBack').onclick=()=>{sfx.ui();mview(menuWorld!=null?'vWorld':$('vWorlds').dataset.was?'vWorlds':'vHome')};
+$('wBack').onclick=()=>{sfx.ui();menuWorld=null;grid();mview('vWorlds')};$('backBtn').onclick=()=>{const on=id=>$(id).classList.contains('on');if(on('vOpt'))$('oBack').click();else if(on('vWorld'))$('wBack').click();else{sfx.ui();mview('vHome')}};$('homeBtn').onclick=()=>{sfx.ui();menuWorld=null;grid();mview('vHome')};$('shopBtn').onclick=()=>{sfx.ui();openShop()};$('gearBtn').onclick=()=>{sfx.ui();$('vWorlds').dataset.was=$('vWorlds').classList.contains('on')?'1':'';mview('vOpt')};$('resume2').onclick=()=>$('resumeBtn').click();$('helpBtn').onclick=()=>{sfx.ui();openGuide()};$('oBack').onclick=()=>{sfx.ui();if(EOPT){EOPT=false;endlessPause();return}mview(menuWorld!=null?'vWorld':$('vWorlds').dataset.was?'vWorlds':'vHome')};
 // switching style swaps the sound pack and the look, and plays a short preview so they can be compared by ear
 // fullscreen where the browser allows it (Android, desktop); hidden elsewhere (iPhone: use Add to Home Screen)
 {const de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,fb=$('fsBtn');
