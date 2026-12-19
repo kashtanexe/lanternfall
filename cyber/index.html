@@ -1633,6 +1633,10 @@ function draw(){
   for(const b of bolts){if(b.d>0)continue;X.globalAlpha=Math.max(0,b.l);X.strokeStyle='#bff4ff';X.lineWidth=2.2;X.beginPath();X.moveTo(b.x1,b.y1);
     for(let i=1;i<6;i++){const u=i/6;X.lineTo(b.x1+(b.x2-b.x1)*u+(Math.random()-.5)*14,b.y1+(b.y2-b.y1)*u+(Math.random()-.5)*14)}X.lineTo(b.x2,b.y2);X.stroke()}
   /* bomb explosions (user 2026-12-19): a fireball disk filling the blast radius, its edge ring, and a white shockwave racing out */
+  {const now=performance.now();for(const g of GHOSTS){const u=Math.min(1,(now-g.t0)/g.d),e=1-Math.pow(1-u,2),x=g.sx+(g.tx-g.sx)*e,y=g.sy+(g.ty-g.sy)*e-Math.sin(u*Math.PI)*40;
+      for(let k=1;k<=6;k++){const v=Math.max(0,e-k*.05),tx=g.sx+(g.tx-g.sx)*v,ty=g.sy+(g.ty-g.sy)*v-Math.sin(Math.max(0,u-k*.05)*Math.PI)*40;X.globalAlpha=.22*(1-k/7);X.fillStyle='#bff4ff';X.beginPath();X.arc(tx,ty,BR*(1-k*.08),0,7);X.fill()}
+      X.globalAlpha=.6;X.fillStyle='#e8fbff';X.beginPath();X.arc(x,y,BR+1,0,7);X.fill();X.globalAlpha=.9;X.strokeStyle='#9ff3ff';X.lineWidth=1.5;X.stroke();X.globalAlpha=1;
+      if(u>=1&&!g.done){g.done=1;g.hit()}}GHOSTS=GHOSTS.filter(g=>!g.done)}
   for(const b of BOOMS){const u=b.t/b.d,grow=Math.min(1,b.t/.22),R=b.R*(1-Math.pow(1-grow,3));
     X.save();X.globalCompositeOperation='lighter';const fg=X.createRadialGradient(b.x,b.y,0,b.x,b.y,R);fg.addColorStop(0,`rgba(255,250,220,${.85*(1-u)})`);fg.addColorStop(.45,`rgba(255,170,60,${.6*(1-u)})`);fg.addColorStop(1,`rgba(255,80,40,${.25*(1-u)})`);X.fillStyle=fg;X.beginPath();X.arc(b.x,b.y,R,0,7);X.fill();X.restore();
     X.globalAlpha=Math.max(0,1-u);X.strokeStyle='#ffb347';X.lineWidth=4*(1-u)+1.5;X.beginPath();X.arc(b.x,b.y,R,0,7);X.stroke();
@@ -1903,7 +1907,7 @@ function releaseHeld(){if(!held)return;const o=held.o,sp=SPD*1.05;o.vx=Math.sin(
   held=null;sfx.fire();burst(o.x,o.y,'#ffd6dc',10,160);ringAt(o.x,o.y,'#ffd6dc',90);hud()}
 // Shockwave (world 7): a white hit wipes every node around it, 2 nodes wide the first time, then 1 node wide
 /* Bomb (Endless mode only, user 2026-12-19): the packet's first red hit explodes, wiping every node within ~4 nodes, red or white, armor included */
-let BOOMS=[];
+let BOOMS=[],GHOSTS=[];
 function bombBlast(o,p){o.bomb=2;const R=100;BOOMS.push({x:p.x,y:p.y,R,t:0,d:1.1});flash=.5;flashC='255,170,60';shake=Math.max(shake,14);buzz(70);banner('BOOM!','#ffb347');
   ringAt(p.x,p.y,'#ffb347',R*5);rings.push({x:p.x,y:p.y,r:PR,vr:R*5,l:1,d:.45,c:'#ff8a3d'});rings.push({x:p.x,y:p.y,r:PR,vr:R*3,l:1,d:.6,c:'#fff1c4'});
   burst(p.x,p.y,'#ff8a3d',60,380);burst(p.x,p.y,'#ffe08a',30,240);burst(p.x,p.y,'#ff3b4e',20,300);
@@ -2609,10 +2613,13 @@ function packetBonus(done){const n=pearls;if(n<=0||duel){done();return}
     /* one packet = one ka-ching + one +$ near the launcher, alternating sides so each one reads on its own (user 2026-12-19) */
     /* each packet bursts like a firework at its own spot across the top half (user 2026-12-19) */
     const X0=[110,330,220,80,360,160,280,220],Y0=[170,190,130,250,240,215,225,280],k=(i-1)%8,fx=X0[k]+(Math.random()-.5)*20,fy=Y0[k]+(Math.random()-.5)*16;
-    burst(fx,fy,'#ffd76a',last?40:26,last?300:220);burst(fx,fy,'#fff3c4',last?16:10,last?160:120);
-    pops.push({x:fx,y:fy,t:'+'+money(1000),l:1.2,l0:1.2,big:1,c:last?'#fff3c4':'#ffd76a',s:last?30:26});
-    kaching(last);shake=Math.max(shake,last?5:2);buzz(last?30:12);
-    if(i<n)setTimeout(tick,420);else setTimeout(done,1100)};
+    /* a ghost packet leaves the launcher, flies to its spot, then pops into cash (user 2026-12-19) */
+    try{if(on())hiss(.16,{v:.12,type:'bandpass',f0:2400,q:1.2,att:.01})}catch(_){}
+    GHOSTS.push({sx:LX,sy:LY+18,tx:fx,ty:fy,t0:performance.now(),d:340,hit:()=>{if(state!=='won')return;
+      burst(fx,fy,'#ffd76a',last?40:26,last?300:220);burst(fx,fy,'#fff3c4',last?16:10,last?160:120);ringAt(fx,fy,'#ffd76a',140);
+      pops.push({x:fx,y:fy,t:'+'+money(1000),l:1.2,l0:1.2,big:1,c:last?'#fff3c4':'#ffd76a',s:last?30:26});
+      kaching(last);shake=Math.max(shake,last?5:2);buzz(last?30:12)}});
+    if(i<n)setTimeout(tick,560);else setTimeout(done,1450)};
   setTimeout(tick,500)}
 function showWin(){if(ENDLESS){endlessWin();return}
   const easyPen=LV&&LV.w>0&&easyOn(),pre=score,bonus=pearls*1000;score+=bonus;if(easyPen)score=Math.round(score*.75);/* stars by how much of the board you cleared (user 2026-12-19): win = 1, 55% = 2, 90% = 3, 100% = FULL CLEAN 3★+ with +25% pay */
