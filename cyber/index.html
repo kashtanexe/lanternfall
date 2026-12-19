@@ -666,6 +666,13 @@ const sfx={
   splash(){const p=PANX*.6;thump(160,42,.32,{v:.16,pan:p});crush(.24,{v:.11,f0:1800,f1:300,r0:.9,r1:.25,pan:p,rv:.15});
     chirp([420,330,250,190],.04,{v:.05,type:'triangle',pan:p,lp:1500});tick(.1,{rate:.55,pan:p,lp:1400})},
   // victory: a riser, then a hard impact (snap + long sub drop + air), a brass stab that pumps on the beat, and a wire run climbing two octaves through the echo
+  /* level-complete celebration (user 2026-12-19 02:07): snare roll, rising fanfare, big major chord with a crash, then a happy little tag */
+  celebrate(){duck(.35,3);for(let i=0;i<10;i++)hiss(.05,{v:.05+i*.012,type:'bandpass',f0:2600,q:.9,when:i*.04,att:.002,rv:.1});
+    [523.25,659.25,783.99,1046.5].forEach((f,i)=>{osc(f,.22,{type:'triangle',v:.16,when:.42+i*.1,rv:.3});osc(f/2,.22,{type:'square',v:.035,when:.42+i*.1,rv:.2})});
+    const B=.86;thump(110,40,.7,{v:.45,when:B});hiss(1.8,{v:.14,type:'highpass',f0:5000,q:.5,when:B,att:.003,rv:.5});
+    stab([261.63,329.63,392,523.25,659.25,783.99],2.4,{v:.07,when:B,bright:1.5,rv:.45});osc(130.81,2.2,{v:.1,when:B,att:.02,rv:0});
+    [[1046.5,0],[1174.66,.18],[1318.51,.36],[1567.98,.54],[2093,.78]].forEach(([f,w])=>osc(f,.3,{type:'triangle',v:.1,when:B+1+w,rv:.4,pan:(w*2-.8)}));
+    stab([349.23,440,523.25,698.46],.5,{v:.05,when:B+1.9,bright:1.4,rv:.4});stab([392,493.88,587.33,783.99],1.6,{v:.06,when:B+2.25,bright:1.4,rv:.5});thump(100,40,.6,{v:.35,when:B+2.25})},
   win(){const I=.42,C=W4(261.63);duck(.3,2.6);
     hiss(.42,{v:.1,f0:400,f1:5000,q:1.4,att:.38,rv:.2});servo(110,440,.42,{v:.05});
     click(.3,{when:I,rate:.7});thump(120,36,.9,{v:.42,when:I});hiss(.5,{v:.12,type:'lowpass',f0:3500,f1:300,when:I,att:.002,rv:.3});
@@ -1741,7 +1748,7 @@ let armed=false,splitOn=false,lastLight=0,floor=null,energy=0,suck=null,fx=[],hy
 let duel=null,lifeClock=0,hms=[],burstT=0,burstUsed=false,shotN=0;
 const BURST_S=8,BURST_CD=5*60*1000;
 
-function startLevel(i,dl){TMAX=0;BAG=null;BUYN=0;{const ps=$('preStory');if(ps)cancelAnimationFrame(ps._ty)}MK=lvK(i);SOCQ=[];TRACK=makeTrack(i);if(!save.bank2){save.bank=(save.bank||0)*.01;save.bank2=1}
+function startLevel(i,dl){TMAX=0;BAG=null;CELEB=0;BUYN=0;{const ps=$('preStory');if(ps)cancelAnimationFrame(ps._ty)}MK=lvK(i);SOCQ=[];TRACK=makeTrack(i);if(!save.bank2){save.bank=(save.bank||0)*.01;save.bank2=1}
   if(EXP){EXP=null;$('exp').classList.remove('on')}EXQ.length=0;coachQ.length=0;coachClose();
   duel=null;L=i;LV=ENDLESS&&ENDLESS.src===i?ENDLESS.lv:(ENDLESS=null,getLevel(i));WD=Object.assign({},WORLDS[LV.w]);
   if(ENDLESS){WD.power='bomb';WD.label='Bomb';WD.peg='g';setTimeout(()=>explain('bomb','New power: the Bomb','Hit a <b>green patch</b> to arm it. Your next packet <b>explodes on the first red threat</b> it touches and wipes everything within 5 nodes, red and white, armor too. 2 per board.'),1200)}
@@ -1920,7 +1927,7 @@ function releaseHeld(){if(!held)return;const o=held.o,sp=SPD*1.05;o.vx=Math.sin(
   held=null;sfx.fire();burst(o.x,o.y,'#ffd6dc',10,160);ringAt(o.x,o.y,'#ffd6dc',90);hud()}
 // Shockwave (world 7): a white hit wipes every node around it, 2 nodes wide the first time, then 1 node wide
 /* Bomb (Endless mode only, user 2026-12-19): the packet's first red hit explodes, wiping every node within ~4 nodes, red or white, armor included */
-let BOOMS=[],GHOSTS=[],BAG=null,EOPT=false;
+let BOOMS=[],GHOSTS=[],BAG=null,EOPT=false,CELEB=0;
 function bagPos(now){const b=BAG,u=Math.max(0,Math.min(1,(now-b.t0)/b.d)),e=u*u,lt=now-b.t0-b.d,bo=u>=1?Math.max(0,1-lt/600):0;
   /* shot from the arm, falls with gravity, lands heavy: big squash, small bounce (user 2026-12-19 01:34) */
   if(now>=b.t0&&!b.shot){b.shot=1;recoil=1;shake=Math.max(shake,3);try{sfx.fire()}catch(_){}burst(b.sx,b.sy+10,'#ffd76a',12,150)}
@@ -2153,7 +2160,7 @@ function stepWorld(gdt){
   // fixed physics step so the aim guide and the real shot follow exactly the same maths
   acc+=gdt;let n=Math.floor(acc/HS);acc-=n*HS;if(n>48){n=48;acc=0}const h=HS,amp=W/2-60;
   for(let s=0;s<n;s++){
-    T+=h;movePegs(h);const nb=paddle&&paddle.n>0?bx+Math.max(-2.6,Math.min(2.6,(paddle.x-bx)*.12)):W/2+amp*Math.sin(T*LV.bs);bvx=(nb-bx)/h;bx=Math.max(50,Math.min(W-50,nb));if(LV&&!duel&&TUT_OFF('sandbox',LV.w,LV.k)){bx=-600;bvx=0}
+    T+=h;if(!won)movePegs(h);/* everything stops moving once the last threat is hit (user 2026-12-19 02:07) */const nb=won?bx:paddle&&paddle.n>0?bx+Math.max(-2.6,Math.min(2.6,(paddle.x-bx)*.12)):W/2+amp*Math.sin(T*LV.bs);bvx=(nb-bx)/h;bx=Math.max(50,Math.min(W-50,nb));if(LV&&!duel&&TUT_OFF('sandbox',LV.w,LV.k)){bx=-600;bvx=0}
     for(const o of orbs){if(o.done||o.held)continue;
       if(suck&&energy>0){const dx=suck.x-o.x,dy=suck.y-o.y,d=Math.max(30,Math.hypot(dx,dy)),f=2300;o.vx+=dx/d*f*h;o.vy+=(dy/d*f-G*.7)*h;o.vx*=1-1.2*h;o.vy*=1-1.2*h}
       if(o.home&&o.age>=8){o.home=0;banner('Copilot off','#9fe8ff')} /* copilot lasts 8 s (user 2026-12-18: twice as long), then fully lets go */
@@ -2225,7 +2232,7 @@ function update(dt){
   }
   if(state==='clear'){clearT+=dt;const q=order.filter(p=>!p.gone),gap=Math.min(.055,1.8/Math.max(1,order.length));
     if(q.length&&clearT>gap){clearT=0;popPeg(q[0],order.length-q.length)}else if(!q.length&&clearT>.35)finishShot()}
-  if(state==='won'){fwT-=dt;if(fwT<=0){fwT=.22+Math.random()*.22;const c=['#7dfcc0','#ff8a24','#36e0ff','#ff5fd2','#5dffa0'][Math.floor(Math.random()*5)];
+  if(state==='won'&&(!BAG||BAG.fin)){if(!CELEB){CELEB=1;try{sfx.celebrate()}catch(_){}}fwT-=dt;if(fwT<=0){fwT=.22+Math.random()*.22;const c=['#7dfcc0','#ff8a24','#36e0ff','#ff5fd2','#5dffa0'][Math.floor(Math.random()*5)];
     const fx2=60+Math.random()*(W-120),fy=140+Math.random()*320;burst(fx2,fy,c,44,240);ringAt(fx2,fy,c,200);sfx.boom()}}
   if(finale)binsY=Math.min(1,binsY+dt*3);
   for(const p of pegs)p.pulse=Math.max(0,p.pulse-dt*3);
@@ -2650,7 +2657,7 @@ function packetBonus(done){const n=pearls;if(n<=0||duel){done();return}
     GHOSTS.push({G,vy,vx:(fx-bx)/T,sx:bx,sy:by-22,tx:fx,ty:fy,t0:performance.now()+100,d:T*1000,hit:()=>{if(state!=='won')return;
       burst(fx,fy,'#ffd76a',last?40:26,last?300:220);burst(fx,fy,'#fff3c4',last?16:10,last?160:120);ringAt(fx,fy,'#ffd76a',140);
       pops.push({x:fx,y:fy,t:'+'+money(1000),l:1.2,l0:1.2,big:1,c:last?'#fff3c4':'#ffd76a',s:last?30:26});
-      kaching(last);shake=Math.max(shake,last?5:2);buzz(last?30:12)}});
+      kaching(last);shake=Math.max(shake,last?5:2);buzz(last?30:12);if(last&&BAG)setTimeout(()=>{if(BAG)BAG.fin=1},350)}});
     if(i<n)setTimeout(tick,430);else setTimeout(done,1100+1450)};
   setTimeout(tick,500)}
 function showWin(){if(ENDLESS){endlessWin();return}
