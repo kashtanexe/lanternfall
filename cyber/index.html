@@ -1632,6 +1632,11 @@ function draw(){
   X.globalAlpha=1;
   for(const b of bolts){if(b.d>0)continue;X.globalAlpha=Math.max(0,b.l);X.strokeStyle='#bff4ff';X.lineWidth=2.2;X.beginPath();X.moveTo(b.x1,b.y1);
     for(let i=1;i<6;i++){const u=i/6;X.lineTo(b.x1+(b.x2-b.x1)*u+(Math.random()-.5)*14,b.y1+(b.y2-b.y1)*u+(Math.random()-.5)*14)}X.lineTo(b.x2,b.y2);X.stroke()}
+  /* bomb explosions (user 2026-12-19): a fireball disk filling the blast radius, its edge ring, and a white shockwave racing out */
+  for(const b of BOOMS){const u=b.t/b.d,grow=Math.min(1,b.t/.22),R=b.R*(1-Math.pow(1-grow,3));
+    X.save();X.globalCompositeOperation='lighter';const fg=X.createRadialGradient(b.x,b.y,0,b.x,b.y,R);fg.addColorStop(0,`rgba(255,250,220,${.85*(1-u)})`);fg.addColorStop(.45,`rgba(255,170,60,${.6*(1-u)})`);fg.addColorStop(1,`rgba(255,80,40,${.25*(1-u)})`);X.fillStyle=fg;X.beginPath();X.arc(b.x,b.y,R,0,7);X.fill();X.restore();
+    X.globalAlpha=Math.max(0,1-u);X.strokeStyle='#ffb347';X.lineWidth=4*(1-u)+1.5;X.beginPath();X.arc(b.x,b.y,R,0,7);X.stroke();
+    const sw=b.R*(.6+2.4*Math.min(1,b.t/.55));X.globalAlpha=Math.max(0,1-b.t/.55)*.9;X.strokeStyle='#fff';X.lineWidth=7*(1-Math.min(1,b.t/.55))+1;X.beginPath();X.arc(b.x,b.y,sw,0,7);X.stroke();X.globalAlpha=1}
   for(const r of rings){X.globalAlpha=Math.max(0,r.l)*.5;X.strokeStyle=r.c;X.lineWidth=.6+2.4*r.l;X.beginPath();if(r.flat)X.ellipse(r.x,r.y,r.r,r.r*.16,0,0,7);else X.arc(r.x,r.y,r.r,0,7);X.stroke()}
   X.globalAlpha=1;X.globalCompositeOperation='source-over';
 
@@ -1898,7 +1903,8 @@ function releaseHeld(){if(!held)return;const o=held.o,sp=SPD*1.05;o.vx=Math.sin(
   held=null;sfx.fire();burst(o.x,o.y,'#ffd6dc',10,160);ringAt(o.x,o.y,'#ffd6dc',90);hud()}
 // Shockwave (world 7): a white hit wipes every node around it, 2 nodes wide the first time, then 1 node wide
 /* Bomb (Endless mode only, user 2026-12-19): the packet's first red hit explodes, wiping every node within ~4 nodes, red or white, armor included */
-function bombBlast(o,p){o.bomb=2;const R=100;flash=.5;flashC='255,170,60';shake=Math.max(shake,14);buzz(70);banner('BOOM!','#ffb347');
+let BOOMS=[];
+function bombBlast(o,p){o.bomb=2;const R=100;BOOMS.push({x:p.x,y:p.y,R,t:0,d:1.1});flash=.5;flashC='255,170,60';shake=Math.max(shake,14);buzz(70);banner('BOOM!','#ffb347');
   ringAt(p.x,p.y,'#ffb347',R*5);rings.push({x:p.x,y:p.y,r:PR,vr:R*5,l:1,d:.45,c:'#ff8a3d'});rings.push({x:p.x,y:p.y,r:PR,vr:R*3,l:1,d:.6,c:'#fff1c4'});
   burst(p.x,p.y,'#ff8a3d',60,380);burst(p.x,p.y,'#ffe08a',30,240);burst(p.x,p.y,'#ff3b4e',20,300);
   if(on()){try{osc(70,1.1,{v:1,slide:.25,rv:.4,att:.002});osc(140,.5,{v:.6,slide:.3,rv:.3,att:.002});hiss(.7,{v:.7,type:'lowpass',f0:900,q:.5,att:.002,rv:.4})}catch(_){}}
@@ -2200,6 +2206,7 @@ function update(dt){
   catchGlow=Math.max(0,catchGlow-dt*1.5);shake=Math.max(0,shake-dt*30);flash=Math.max(0,flash-dt*1.8);recoil=Math.max(0,recoil-dt*6);
   for(const p of parts){p.vy+=260*p.g*gdt;p.vx*=1-gdt*.8;p.x+=p.vx*gdt;p.y+=p.vy*gdt;p.l-=gdt/p.d}parts=parts.filter(p=>p.l>0);
   if(parts.length>760)parts.splice(0,parts.length-760);
+  for(const b of BOOMS)b.t+=gdt;BOOMS=BOOMS.filter(b=>b.t<b.d);
   for(const r of rings){r.r+=r.vr*gdt;r.vr*=1-gdt*2.5;r.l-=gdt/r.d}rings=rings.filter(r=>r.l>0);
   for(const p of pops){p.y-=(p.big?10:20)*dt;p.l-=dt/2.5}pops=pops.filter(p=>p.l>0);
 }
