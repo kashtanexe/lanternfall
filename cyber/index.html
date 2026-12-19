@@ -1843,7 +1843,7 @@ function chainUI(){const c=$('chain');if(hits<3||state!=='fly'){if(chainShown){c
 /* ---------- physics ---------- */
 function movePegs(h){for(const p of pegs){if(!p.m)continue;const q=mpos(p.m,T);p.vx=(q.x-p.x)/h;p.vy=(q.y-p.y)/h;p.x=q.x;p.y=q.y}}
 function integrate(b,h){b.vy+=G*h;const s=Math.hypot(b.vx,b.vy),mx=b.fast?1300:900;if(s>mx){b.vx*=mx/s;b.vy*=mx/s}b.x+=b.vx*h;b.y+=b.vy*h;
-  const br=b.r||BR;if(b.x<br){b.x=br;b.vx=Math.abs(b.vx)*E}if(b.x>W-br){b.x=W-br;b.vx=-Math.abs(b.vx)*E}if(b.y<br){b.y=br;b.vy=Math.abs(b.vy)*E}/* walls as bouncy as nodes (user 2026-12-19 05:04) */}
+  const br=b.r||BR;if(b.x<br){b.x=br;b.vx=Math.abs(b.vx)*.9}if(b.x>W-br){b.x=W-br;b.vx=-Math.abs(b.vx)*.9}if(b.y<br){b.y=br;b.vy=Math.abs(b.vy)*.9}/* springy walls kept on purpose: fun (user 2026-12-19 05:06) */}
 function collide(b,list,rad,cb){
   for(const p of list){if(p.gone)continue;const dx=b.x-p.x,dy=b.y-p.y,rr=(b.r||BR)+(p.r||rad),d2=dx*dx+dy*dy;if(d2>=rr*rr)continue;
     if(b.pierce&&p.t==='o'&&!p.lit&&!p.boss&&!p.m){if(cb)cb(p,250);continue} // Zero Trust: drill through threats
